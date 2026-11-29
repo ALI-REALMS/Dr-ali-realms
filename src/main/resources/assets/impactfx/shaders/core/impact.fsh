@@ -359,7 +359,7 @@ void main() {
     }
     float mask = 1.0 - smoothstep(-0.015 - pw, 0.015 + pw, edge);
 
-    if (P8.x > 0.5 && P8.y < 0.5) {
+    if (P8.x > 0.5) {
         // shader pack: depth based silhouettes may be missing, so add a colour based one inside the character capsule:
         // a pixel belongs to the character when it differs from the backdrop seen just left / right of the body
         float Rf = R * 1.4;
@@ -386,11 +386,19 @@ void main() {
             vec3 b3 = texture(Sampler0, uv2 - o2).rgb, b4 = texture(Sampler0, uv2 + o2).rgb;
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
-            fm = max(fm, smoothstep(-0.95 * R + 0.04, -0.95 * R - 0.04, cb.x));   // solid core: head, torso, legs never get holes
-            mask = fm;
-            if (fm > 0.5) edge = -0.01;
-            else edge = max(cb.x, 0.0);
-        } else {
+            float core = smoothstep(-0.95 * R + 0.04, -0.95 * R - 0.04, cb.x);   // solid core: head, torso, legs never get holes
+            fm = max(fm, core);
+
+            if (P8.y > 0.5) {
+                // depth silhouette available: the core only guarantees the character never vanishes
+                mask = max(mask, core);
+                if (core > 0.5) edge = -0.01;
+            } else {
+                mask = fm;
+                if (fm > 0.5) edge = -0.01;
+                else edge = max(cb.x, 0.0);
+            }
+        } else if (P8.y < 0.5) {
             mask = 0.0;
             edge = max(cb.x, 0.0);
         }
