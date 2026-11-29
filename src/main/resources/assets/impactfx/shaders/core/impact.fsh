@@ -402,6 +402,33 @@ void main() {
         else if (aura > 0.001) edge = maskEdge(uv2, vec2(1.0 / asp, 1.0)) * 1.6;
     }
 
+    if (P8.x > 0.5) {
+        // shader pack: depth based silhouettes may be missing, so add a colour based one inside the character capsule:
+        // a pixel belongs to the character when it differs from the backdrop seen just left / right of the body
+        float Rf = R * 1.7;
+        vec2 c0 = rayBody(rd, Actor0, Rf, H, 1e9, 0.0), c1 = rayBody(rd, Actor1, Rf, H, 1e9, 0.0);
+        vec2 c2 = rayBody(rd, Actor2, Rf, H, 1e9, 0.0), c3 = rayBody(rd, Actor3, Rf, H, 1e9, 0.0);
+        vec2 c4 = rayBody(rd, Actor4, Rf, H, 1e9, 0.0), c5 = rayBody(rd, Actor5, Rf, H, 1e9, 0.0);
+        vec2 cb = c0;
+        if (c1.x < cb.x) cb = c1;
+        if (c2.x < cb.x) cb = c2;
+        if (c3.x < cb.x) cb = c3;
+        if (c4.x < cb.x) cb = c4;
+        if (c5.x < cb.x) cb = c5;
+        if (cb.x < 0.03 && cb.y > 0.1) {
+            vec4 vt = InvProj * vec4(0.0, 1.0, 0.5, 1.0);
+            float tanH = abs(vt.y / vt.z);
+            float ru = Rf / (cb.y * tanH) * 0.5;          // body radius in screen-height units
+            vec2 o1 = vec2(2.3 * ru / asp, 0.0), o2 = vec2(3.4 * ru / asp, 0.0);
+            vec3 b1 = texture(Sampler0, uv2 - o1).rgb, b2 = texture(Sampler0, uv2 + o1).rgb;
+            vec3 b3 = texture(Sampler0, uv2 - o2).rgb, b4 = texture(Sampler0, uv2 + o2).rgb;
+            float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
+            float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
+            mask = max(mask, fm);
+            if (fm > 0.5) edge = -0.01;
+        }
+    }
+
     vec3 bg = ColBg.rgb, ink = ColInk.rgb, acc = ColAccent.rgb;
     vec3 sceneP = post > 0.5 ? floor(scene * post + 0.5) / post : scene;
 
@@ -480,7 +507,7 @@ void main() {
         vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade));
         charCol = mix(onDark, onBright, smoothstep(0.35, 0.65, wl));
     }
-    if (cm == 3 && P8.y > 0.5) {
+    if (cm == 3 && (P8.y > 0.5 || P8.x > 0.5)) {
         // real silhouette known: show the character itself with all its detail, as a punchy negative
         vec3 neg = clamp((vec3(1.0) - scene - 0.5) * 1.3 + 0.5, 0.0, 1.0);
         charCol = mix(charCol, neg, 0.8);
