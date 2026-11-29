@@ -430,7 +430,7 @@ void main() {
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
             float core = smoothstep(-0.95 * R + 0.04, -0.95 * R - 0.04, cb.x);   // solid core: head, torso, legs never get holes
-            fm = max(fm, core);
+            // (the solid core oval is gone: only the real silhouettes are used)
 
             if (P8.y > 0.5) {
                 // depth silhouette available: union with the colour silhouette + core, so an empty depth mask never loses the character
