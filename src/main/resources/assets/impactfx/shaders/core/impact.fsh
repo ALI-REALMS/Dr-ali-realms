@@ -458,8 +458,22 @@ void main() {
     float gr = (vnoise(uv * vec2(asp, 1.0) * 420.0 + floor(t) * 7.3) - 0.5) * grain;
     vec3 charCol = ink;
     float wl = dot(world, vec3(0.299, 0.587, 0.114));
-    if (cm == 1) charCol = wl > 0.5 ? ink : ColInk2.rgb;
-    else if (cm == 2) charCol = vec3(1.0) - world;
+
+    // stable backdrop colour of this impact (not the per-pixel lines), so the character flips once per impact
+    vec3 paper = bg;
+    if (shape >= 5) paper = mix(bg, ColS2.rgb, P7.z);
+    else if (shape > 0) paper = mix(bg, ColBg.rgb, P7.z);
+    float pl = dot(paper, vec3(0.299, 0.587, 0.114));
+
+    if (cm == 1) charCol = pl > 0.5 ? ink : ColInk2.rgb;
+    else if (cm == 2) charCol = vec3(1.0) - paper;
+    else if (cm == 4) {
+        // detailed grey: the real character (eyes, body, hands) as grey tones, dark on a bright backdrop, light on a dark one
+        float g = clamp((dot(scene, vec3(0.299, 0.587, 0.114)) - 0.5) * 1.7 + 0.5, 0.0, 1.0);
+        vec3 hi = mix(ink, ColInk2.rgb, 0.55);
+        vec3 lo = mix(ColInk2.rgb, ink, 0.55);
+        charCol = pl > 0.5 ? mix(ink, hi, g) : mix(lo, ColInk2.rgb, g);
+    }
     else if (cm == 3) {
         float Ln = clamp((dot(scene, vec3(0.299, 0.587, 0.114)) - 0.05) / 0.85, 0.0, 1.0);
         vec3 onDark = ColInk2.rgb * mix(mix(0.5, 1.0, Ln), 1.0, shade) * (1.0 + 0.2 * shade);
