@@ -99,7 +99,7 @@ public class UIImpactClip extends UIClip<ImpactClip>
         this.fxOn = new UIButton(IKey.raw("Impact ON (show effect)"), (b) -> com.alirealms.impactfx.client.ImpactRenderer.enabled = true);
         this.fxOff = new UIButton(IKey.raw("Impact OFF (hide effect)"), (b) -> com.alirealms.impactfx.client.ImpactRenderer.enabled = false);
         this.inkAlt = this.color(c.inkAlt);
-        this.charMode = this.f(c.charMode, "Char mode (0 fixed,1 auto,2 invert bg,3 real inverted)", 0, 3);
+        this.charMode = this.f(c.charMode, "Char mode (0 fixed,1 auto flip,2 opposite bg,3 real negative,4 detailed grey)", 0, 4);
         this.charShade = this.f(c.charShade, "Shade strength (0 soft detail .. 1 solid)", 0, 1);
         this.accent = this.color(c.accent);
         this.starColor = this.color(c.starColor);
