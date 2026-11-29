@@ -424,8 +424,12 @@ void main() {
             vec3 b3 = texture(Sampler0, uv2 - o2).rgb, b4 = texture(Sampler0, uv2 + o2).rgb;
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
-            mask = max(mask, fm);
+            mask = P8.y > 0.5 ? max(mask, fm) : fm;      // without a depth silhouette the colour one replaces the blob
             if (fm > 0.5) edge = -0.01;
+            else if (P8.y < 0.5) edge = max(cb.x, 0.0);
+        } else if (P8.y < 0.5) {
+            mask = 0.0;
+            edge = max(cb.x, 0.0);
         }
     }
 
