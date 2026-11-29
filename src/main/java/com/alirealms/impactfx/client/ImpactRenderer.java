@@ -37,6 +37,18 @@ public final class ImpactRenderer
 {
     private static ShaderProgram program;
     private static SimpleFramebuffer copy;
+    private static ShaderProgram depthCopy;
+
+    /**
+     * Character mask: the depth buffer is copied right before and right after BBS draws the film actors.
+     * A pixel whose depth got nearer in between belongs to a character. The copy goes through a tiny
+     * shader (gl_FragDepth) so it works with whatever depth format the bound framebuffer has (shader packs).
+     */
+    private static SimpleFramebuffer depthPre;
+    private static SimpleFramebuffer depthPost;
+    private static boolean preDone;
+    private static boolean postDone;
+    private static volatile BaseFilmController lastController;
     private static volatile BaseFilmController pending;
     private static Quaternionf snapRot = new Quaternionf();
     private static Vec3d snapPos = Vec3d.ZERO;
@@ -51,6 +63,7 @@ public final class ImpactRenderer
         CoreShaderRegistrationCallback.EVENT.register((context) ->
             {
                 context.register(new Identifier("impactfx", "impact"), VertexFormats.POSITION, (p) -> program = p);
+                context.register(new Identifier("impactfx", "depthcopy"), VertexFormats.POSITION, (p) -> depthCopy = p);
                 context.register(new Identifier("impactfx", "glow"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glow = p);
                 context.register(new Identifier("impactfx", "glowlate"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glowLate = p);
             });
@@ -70,11 +83,31 @@ public final class ImpactRenderer
 
     if (pending != null)
     {
+        lastController = pending;
         snapRot = new Quaternionf(context.camera().getRotation());
         snapPos = context.camera().getPos();
         snapProj = new Matrix4f(RenderSystem.getProjectionMatrix());
     }
 });
+
+        /* depth snapshots around BBS's own listener: AFTER_ENTITIES normally, LAST with a shader pack */
+        Identifier early = new Identifier("impactfx", "mask_before");
+        Identifier late = new Identifier("impactfx", "mask_after");
+
+        WorldRenderEvents.START.register((context) ->
+        {
+            preDone = false;
+            postDone = false;
+        });
+
+        WorldRenderEvents.AFTER_ENTITIES.addPhaseOrdering(early, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        WorldRenderEvents.AFTER_ENTITIES.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, late);
+        WorldRenderEvents.AFTER_ENTITIES.register(early, (context) -> snapshot(true, false));
+        WorldRenderEvents.AFTER_ENTITIES.register(late, (context) -> snapshot(false, false));
+        WorldRenderEvents.LAST.addPhaseOrdering(early, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        WorldRenderEvents.LAST.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, late);
+        WorldRenderEvents.LAST.register(early, (context) -> snapshot(true, true));
+        WorldRenderEvents.LAST.register(late, (context) -> snapshot(false, true));
 
         WorldRenderEvents.LAST.register((context) ->
         {
@@ -95,6 +128,170 @@ public final class ImpactRenderer
         });
 
         Gfx.initLate();
+    }
+
+    /** true when some film that is being rendered contains at least one impact clip */
+    private static boolean hasImpactClips()
+    {
+        try
+        {
+            BaseFilmController last = lastController;
+
+            if (last != null && last.film != null && last.film.camera != null && !last.film.camera.getClips(ImpactClip.class).isEmpty())
+            {
+                return true;
+            }
+
+            mchorse.bbs_mod.film.Films films = mchorse.bbs_mod.BBSModClient.getFilms();
+
+            if (films != null)
+            {
+                for (BaseFilmController controller : films.getControllers())
+                {
+                    if (controller != null && controller.film != null && controller.film.camera != null
+                        && !controller.film.camera.getClips(ImpactClip.class).isEmpty())
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        catch (RuntimeException ignored)
+        {
+            /* never break the world render because of a mask lookup */
+        }
+
+        return false;
+    }
+
+    private static SimpleFramebuffer ensure(SimpleFramebuffer fb, int w, int h)
+    {
+        if (fb == null)
+        {
+            return new SimpleFramebuffer(w, h, true, MinecraftClient.IS_SYSTEM_MAC);
+        }
+
+        if (fb.textureWidth != w || fb.textureHeight != h)
+        {
+            fb.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+        }
+
+        return fb;
+    }
+
+    /** copies the depth of the currently bound framebuffer into depthPre / depthPost */
+    private static void snapshot(boolean pre, boolean lastEvent)
+    {
+        if (lastEvent != Compat.iris() || depthCopy == null || !enabled || Compat.shadow())
+        {
+            return;
+        }
+
+        if (!pre && !preDone)
+        {
+            return;
+        }
+
+        try
+        {
+            if (pre && !hasImpactClips())
+            {
+                return;
+            }
+
+            int fbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+
+            if (fbo == 0 || type != GL11.GL_TEXTURE)
+            {
+                return;
+            }
+
+            int tex = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+            int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            int prevUnit = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
+
+            GlStateManager._bindTexture(tex);
+
+            int w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            int h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+
+            GlStateManager._bindTexture(prevTex);
+
+            if (w <= 0 || h <= 0)
+            {
+                return;
+            }
+
+            int[] vp = new int[4];
+
+            GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
+
+            boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+            int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+            boolean test = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+            boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+            boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+            SimpleFramebuffer target;
+
+            if (pre)
+            {
+                depthPre = ensure(depthPre, w, h);
+                target = depthPre;
+            }
+            else
+            {
+                depthPost = ensure(depthPost, w, h);
+                target = depthPost;
+            }
+
+            target.beginWrite(true);
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(519);
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+            RenderSystem.disableCull();
+            RenderSystem.setShader(() -> depthCopy);
+            RenderSystem.setShaderTexture(0, tex);
+
+            BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+
+            buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+            buffer.vertex(-1F, -1F, 0F).next();
+            buffer.vertex(1F, -1F, 0F).next();
+            buffer.vertex(1F, 1F, 0F).next();
+            buffer.vertex(-1F, 1F, 0F).next();
+            BufferRenderer.drawWithGlobalProgram(buffer.end());
+
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthFunc(depthFunc);
+            RenderSystem.depthMask(depthMask);
+
+            if (!test) RenderSystem.disableDepthTest();
+            if (blend) RenderSystem.enableBlend();
+            if (cull) RenderSystem.enableCull();
+
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
+            GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
+            GlStateManager._activeTexture(prevUnit);
+
+            if (pre)
+            {
+                preDone = true;
+                postDone = false;
+            }
+            else
+            {
+                postDone = true;
+            }
+        }
+        catch (Throwable t)
+        {
+            preDone = false;
+            postDone = false;
+        }
     }
 
     /** called from the InGameHud mixin (before BBS cancels the HUD); only used with a shader pack */
@@ -261,7 +458,10 @@ public final class ImpactRenderer
         u4("P5", c.centerX.get(), c.centerY.get(), c.grain.get(), c.posterize.get());
         u4("P6", c.shape.get(), c.shapeScale.get(), c.shapeSpeed.get(), c.shapeDensity.get());
         u4("P7", c.shapeGlow.get(), (float) Math.toRadians(c.shapeRot.get()), c.shapeFill.get(), Math.round(c.charMode.get()) + Math.min(1F, Math.max(0F, c.charShade.get())) * 0.99F);
-        u4("P8", Compat.iris() ? 1F : 0F, 0F, 0F, 0F);
+        boolean useMask = preDone && postDone && depthPre != null && depthPost != null
+            && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
+
+        u4("P8", Compat.iris() ? 1F : 0F, useMask ? 1F : 0F, useMask ? 1F / depthPre.textureWidth : 0F, useMask ? 1F / depthPre.textureHeight : 0F);
         color("ColS1", c.shapeCol1.get());
         color("ColS2", c.shapeCol2.get());
         color("ColBg", c.bg.get());
@@ -310,6 +510,8 @@ public final class ImpactRenderer
         RenderSystem.setShader(() -> program);
         RenderSystem.setShaderTexture(0, copy.getColorAttachment());
         RenderSystem.setShaderTexture(1, copy.getDepthAttachment());
+        RenderSystem.setShaderTexture(2, useMask ? depthPre.getDepthAttachment() : copy.getDepthAttachment());
+        RenderSystem.setShaderTexture(3, useMask ? depthPost.getDepthAttachment() : copy.getDepthAttachment());
 
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
 
