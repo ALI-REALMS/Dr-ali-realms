@@ -359,10 +359,10 @@ void main() {
     }
     float mask = 1.0 - smoothstep(-0.015 - pw, 0.015 + pw, edge);
 
-    if (P8.x > 0.5) {
+    if (P8.x > 0.5 && P8.y < 0.5) {
         // shader pack: depth based silhouettes may be missing, so add a colour based one inside the character capsule:
         // a pixel belongs to the character when it differs from the backdrop seen just left / right of the body
-        float Rf = R * 1.7;
+        float Rf = R * 1.4;
         float bt = cm == 3 ? max(0.03, 2.0 - H) : 0.0;               // height is trimmed from below
         float Ht = cm == 3 ? max(H, 2.0) + 0.1 - bt : H;
         vec4 T0 = vec4(Actor0.x, Actor0.y + bt, Actor0.z, Actor0.w), T1 = vec4(Actor1.x, Actor1.y + bt, Actor1.z, Actor1.w);
@@ -386,7 +386,7 @@ void main() {
             vec3 b3 = texture(Sampler0, uv2 - o2).rgb, b4 = texture(Sampler0, uv2 + o2).rgb;
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
-            fm = max(fm, smoothstep(-0.80 * R + 0.04, -0.80 * R - 0.04, cb.x));   // solid core: head, torso, legs never get holes
+            fm = max(fm, smoothstep(-0.95 * R + 0.04, -0.95 * R - 0.04, cb.x));   // solid core: head, torso, legs never get holes
             mask = fm;
             if (fm > 0.5) edge = -0.01;
             else edge = max(cb.x, 0.0);
@@ -460,8 +460,8 @@ void main() {
     else if (cm == 2) charCol = vec3(1.0) - world;
     else if (cm == 3) {
         float Ln = clamp((dot(scene, vec3(0.299, 0.587, 0.114)) - 0.05) / 0.85, 0.0, 1.0);
-        vec3 onDark = ColInk2.rgb * mix(mix(0.5, 1.0, Ln), 1.0, shade) * (1.0 + 0.2 * shade);
-        vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade));
+        vec3 onDark = ColInk2.rgb * mix(mix(0.5, 1.0, Ln), 1.0, 1.0 - (1.0 - shade) * (1.0 - shade)) * (1.0 + 0.2 * shade);
+        vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade) * (1.0 - shade));
         charCol = mix(onDark, onBright, smoothstep(0.45, 0.55, pl3));
     }
     if (cm == 3) gr = 0.0;
