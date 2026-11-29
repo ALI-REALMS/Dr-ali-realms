@@ -466,9 +466,28 @@ void main() {
         vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade));
         charCol = mix(onDark, onBright, smoothstep(0.35, 0.65, wl));
     }
+    if (cm == 3 && P8.y > 0.5) {
+        // real silhouette known: show the character itself with all its detail, as a punchy negative
+        vec3 neg = clamp((vec3(1.0) - scene - 0.5) * 1.3 + 0.5, 0.0, 1.0);
+        charCol = mix(charCol, neg, 0.8);
+    }
     if (cm == 3) gr = 0.0;
     vec3 actor = clamp(charCol + gr, 0.0, 1.0);
     vec3 col = mix(world, actor, mask);
+
+    if (P8.y > 0.5) {
+        // thin outline around the real silhouette, opposite in brightness to the character, so it never melts into the lines
+        vec2 kk = vec2(1.0 / asp, 1.0);
+        float cov = 0.0;
+        for (int j = 0; j < 8; j++) {
+            float an = float(j) * 0.785398;
+            vec2 dv = vec2(cos(an), sin(an)) * kk;
+            cov = max(cov, maskRaw(uv2 + dv * 0.004));
+            cov = max(cov, maskRaw(uv2 + dv * 0.008));
+        }
+        vec3 rc = dot(actor, vec3(0.299, 0.587, 0.114)) > 0.5 ? vec3(0.0) : vec3(1.0);
+        col = mix(col, rc, cov * (1.0 - mask));
+    }
 
     // aura glow around the actor
     float halo = aura * exp(-max(edge, 0.0) / max(auraW, 0.001)) * (1.0 - mask);
