@@ -2,6 +2,8 @@
 
 uniform sampler2D Sampler0;   // scene color copy
 uniform sampler2D Sampler1;   // scene depth copy
+uniform sampler2D Sampler2;   // depth before the film actors were drawn
+uniform sampler2D Sampler3;   // depth after
 
 uniform mat4 InvProj;
 uniform mat4 CamRot;
@@ -13,7 +15,7 @@ uniform vec4 P4; // speedLines, shockwave, inkBurst, flash
 uniform vec4 P5; // centerX, centerY, grain, posterize
 uniform vec4 P6; // shape, scale, speed, density
 uniform vec4 P7; // glow, rotation(rad), fill, -
-uniform vec4 P8; // shaderPack(1 = no usable depth), -, -, -
+uniform vec4 P8; // shaderPack(1 = no usable depth), real character mask available, mask texel w, texel h
 uniform vec4 ColS1;
 uniform vec4 ColS2;
 uniform vec4 ColBg;
@@ -289,6 +291,39 @@ float shEye(vec2 q, float t, float grow, float sc, float spd, float dens, float 
     return max(outer, inside * (1.0 - 0.75 * rays));
 }
 
+// ---- real character mask: pixels whose depth got nearer while BBS drew the film actors ----
+float linDepth(float d) {
+    vec4 v = InvProj * vec4(0.0, 0.0, d * 2.0 - 1.0, 1.0);
+    return abs(v.z / v.w);
+}
+float maskRaw(vec2 u) {
+    float a = texture(Sampler2, u).r;
+    float b = texture(Sampler3, u).r;
+    if (b >= 0.99999) return 0.0;
+    float la = linDepth(a), lb = linDepth(b);
+    return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
+}
+float maskSmooth(vec2 u, vec2 px) {
+    float m = 0.0;
+    for (int i = -1; i <= 1; i++)
+        for (int j = -1; j <= 1; j++)
+            m += maskRaw(u + vec2(float(i), float(j)) * px);
+    return smoothstep(0.32, 0.68, m / 9.0);
+}
+// distance (screen-height units) to the nearest character pixel, 100 when none is close
+float maskEdge(vec2 u, vec2 k) {
+    for (int i = 1; i <= 6; i++) {
+        float r = float(i) * 0.012;
+        float m = 0.0;
+        for (int j = 0; j < 8; j++) {
+            float a = float(j) * 0.785398;
+            m = max(m, maskRaw(u + vec2(cos(a), sin(a)) * r * k));
+        }
+        if (m > 0.5) return r;
+    }
+    return 100.0;
+}
+
 void main() {
     float t = P0.x, prog = P0.y, amt = P0.z, asp = P0.w;
     int mode = int(P1.x + 0.5);
@@ -356,6 +391,16 @@ void main() {
         edge += ((n1 - 0.5) * distort * 0.35 + (n2 - 0.5) * distort * 0.10) * min(1.0, 8.0 / max(rb.y, 1.0) + 0.2);
     }
     float mask = 1.0 - smoothstep(-0.015 - pw, 0.015 + pw, edge);
+
+    if (P8.y > 0.5) {
+        // real silhouette of the characters (wobbles a little like a hand drawn edge)
+        vec2 nq = uv * vec2(asp, 1.0) * 9.0;
+        vec2 wob = (vec2(vnoise(nq + tq * 1.7), vnoise(nq + 17.0 - tq * 1.3)) - 0.5) * distort * 0.006;
+        mask = maskSmooth(uv2 + wob, P8.zw);
+        edge = 100.0;
+        if (mask > 0.5) edge = -0.01;
+        else if (aura > 0.001) edge = maskEdge(uv2, vec2(1.0 / asp, 1.0)) * 1.6;
+    }
 
     vec3 bg = ColBg.rgb, ink = ColInk.rgb, acc = ColAccent.rgb;
     vec3 sceneP = post > 0.5 ? floor(scene * post + 0.5) / post : scene;

@@ -1,0 +1,8 @@
+{
+ "vertex": "impactfx:depthcopy",
+ "fragment": "impactfx:depthcopy",
+ "samplers": [
+  {"name": "Sampler0"}
+ ],
+ "uniforms": []
+}

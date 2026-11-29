@@ -7,6 +7,12 @@
   },
   {
    "name": "Sampler1"
+  },
+  {
+   "name": "Sampler2"
+  },
+  {
+   "name": "Sampler3"
   }
  ],
  "uniforms": [
