@@ -429,14 +429,14 @@ void main() {
             vec3 b3 = texture(Sampler0, uv2 - o2).rgb, b4 = texture(Sampler0, uv2 + o2).rgb;
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
-            mask = P8.y > 0.5 ? max(mask, fm) : fm;      // without a depth silhouette the colour one replaces the blob
+            fm = max(fm, smoothstep(-0.80 * R + 0.04, -0.80 * R - 0.04, cb.x));   // solid core: head, torso, legs never get holes
+            mask = fm;
             if (fm > 0.5) edge = -0.01;
-            else if (P8.y < 0.5) edge = max(cb.x, 0.0);
-        } else if (P8.y < 0.5) {
+            else edge = max(cb.x, 0.0);
+        } else {
             mask = 0.0;
             edge = max(cb.x, 0.0);
         }
-        if (cm == 3 && P8.y > 0.5) mask *= smoothstep(0.03, -0.03, cb.x);
     }
 
     vec3 bg = ColBg.rgb, ink = ColInk.rgb, acc = ColAccent.rgb;
@@ -492,6 +492,10 @@ void main() {
         }
     }
 
+    vec3 paper3 = bg;
+    if (shape >= 5) paper3 = mix(bg, ColS2.rgb, P7.z);
+    else if (shape > 0) paper3 = mix(bg, ColBg.rgb, P7.z);
+    float pl3 = dot(paper3, vec3(0.299, 0.587, 0.114));
     float gr = (vnoise(uv * vec2(asp, 1.0) * 420.0 + floor(t) * 7.3) - 0.5) * grain;
     vec3 charCol = ink;
     float wl = dot(world, vec3(0.299, 0.587, 0.114));
@@ -515,13 +519,13 @@ void main() {
         float Ln = clamp((dot(scene, vec3(0.299, 0.587, 0.114)) - 0.05) / 0.85, 0.0, 1.0);
         vec3 onDark = ColInk2.rgb * mix(mix(0.5, 1.0, Ln), 1.0, shade) * (1.0 + 0.2 * shade);
         vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade));
-        charCol = mix(onDark, onBright, smoothstep(0.35, 0.65, wl));
+        charCol = mix(onDark, onBright, smoothstep(0.45, 0.55, pl3));
     }
     if (cm == 3) gr = 0.0;
     vec3 actor = clamp(charCol + gr, 0.0, 1.0);
     vec3 col = mix(world, actor, mask);
 
-    if (P8.y > 0.5) {
+    if (P8.y > 0.5 && P8.x < 0.5) {
         // thin outline around the real silhouette, opposite in brightness to the character, so it never melts into the lines
         vec2 kk = vec2(1.0 / asp, 1.0);
         float cov = 0.0;
