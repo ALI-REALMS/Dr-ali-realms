@@ -363,9 +363,14 @@ void main() {
         // shader pack: depth based silhouettes may be missing, so add a colour based one inside the character capsule:
         // a pixel belongs to the character when it differs from the backdrop seen just left / right of the body
         float Rf = R * 1.7;
-        vec2 c0 = rayBody(rd, Actor0, Rf, H, 1e9, 0.0), c1 = rayBody(rd, Actor1, Rf, H, 1e9, 0.0);
-        vec2 c2 = rayBody(rd, Actor2, Rf, H, 1e9, 0.0), c3 = rayBody(rd, Actor3, Rf, H, 1e9, 0.0);
-        vec2 c4 = rayBody(rd, Actor4, Rf, H, 1e9, 0.0), c5 = rayBody(rd, Actor5, Rf, H, 1e9, 0.0);
+        float bt = cm == 3 ? max(0.03, 2.0 - H) : 0.0;               // height is trimmed from below
+        float Ht = cm == 3 ? max(H, 2.0) + 0.1 - bt : H;
+        vec4 T0 = vec4(Actor0.x, Actor0.y + bt, Actor0.z, Actor0.w), T1 = vec4(Actor1.x, Actor1.y + bt, Actor1.z, Actor1.w);
+        vec4 T2 = vec4(Actor2.x, Actor2.y + bt, Actor2.z, Actor2.w), T3 = vec4(Actor3.x, Actor3.y + bt, Actor3.z, Actor3.w);
+        vec4 T4 = vec4(Actor4.x, Actor4.y + bt, Actor4.z, Actor4.w), T5 = vec4(Actor5.x, Actor5.y + bt, Actor5.z, Actor5.w);
+        vec2 c0 = rayBody(rd, T0, Rf, Ht, 1e9, 0.0), c1 = rayBody(rd, T1, Rf, Ht, 1e9, 0.0);
+        vec2 c2 = rayBody(rd, T2, Rf, Ht, 1e9, 0.0), c3 = rayBody(rd, T3, Rf, Ht, 1e9, 0.0);
+        vec2 c4 = rayBody(rd, T4, Rf, Ht, 1e9, 0.0), c5 = rayBody(rd, T5, Rf, Ht, 1e9, 0.0);
         vec2 cb = c0;
         if (c1.x < cb.x) cb = c1;
         if (c2.x < cb.x) cb = c2;
@@ -388,6 +393,7 @@ void main() {
             mask = 0.0;
             edge = max(cb.x, 0.0);
         }
+        if (cm == 3 && P8.y > 0.5) mask *= smoothstep(0.03, -0.03, cb.x);
     }
 
     vec3 bg = ColBg.rgb, ink = ColInk.rgb, acc = ColAccent.rgb;
