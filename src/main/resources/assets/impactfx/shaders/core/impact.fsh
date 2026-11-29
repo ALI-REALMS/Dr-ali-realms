@@ -390,9 +390,9 @@ void main() {
             fm = max(fm, core);
 
             if (P8.y > 0.5) {
-                // depth silhouette available: the core only guarantees the character never vanishes
-                mask = max(mask, core);
-                if (core > 0.5) edge = -0.01;
+                // depth silhouette available: union with the colour silhouette + core, so an empty depth mask never loses the character
+                mask = max(mask, fm);
+                if (fm > 0.5) edge = -0.01;
             } else {
                 mask = fm;
                 if (fm > 0.5) edge = -0.01;
