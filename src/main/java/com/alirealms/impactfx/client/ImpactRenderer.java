@@ -38,6 +38,12 @@ public final class ImpactRenderer
     private static ShaderProgram program;
     private static SimpleFramebuffer copy;
     private static ShaderProgram depthCopy;
+    private static ShaderProgram auraProg;
+
+    /* body-aura requests (Power FX type 6), filled while the film renders, drawn after the world */
+    private static final java.util.List<float[]> auraReq = new java.util.ArrayList<>();
+    private static Matrix4f auraProj = new Matrix4f();
+    private static volatile long auraSeen;
 
     /**
      * Character mask: the depth buffer is copied right before and right after BBS draws the film actors.
@@ -64,6 +70,7 @@ public final class ImpactRenderer
             {
                 context.register(Identifier.of("impactfx", "impact"), VertexFormats.POSITION, (p) -> program = p);
                 context.register(Identifier.of("impactfx", "depthcopy"), VertexFormats.POSITION, (p) -> depthCopy = p);
+                context.register(Identifier.of("impactfx", "aura"), VertexFormats.POSITION, (p) -> auraProg = p);
                 context.register(Identifier.of("impactfx", "glow"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glow = p);
                 context.register(Identifier.of("impactfx", "glowlate"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glowLate = p);
             });
@@ -96,6 +103,7 @@ public final class ImpactRenderer
 
         WorldRenderEvents.START.register((context) ->
         {
+            auraReq.clear();
             preDone = false;
             postDone = false;
         });
@@ -115,6 +123,7 @@ public final class ImpactRenderer
                so the effect is drawn later, from the HUD callback */
             if (!Compat.iris())
             {
+                runAura(MinecraftClient.getInstance().getFramebuffer());
                 run(false);
             }
         });
@@ -133,6 +142,11 @@ public final class ImpactRenderer
     /** true when some film that is being rendered contains at least one impact clip */
     private static boolean hasImpactClips()
     {
+        if (System.nanoTime() - auraSeen < 400_000_000L)
+        {
+            return true;
+        }
+
         try
         {
             BaseFilmController last = lastController;
@@ -293,12 +307,123 @@ public final class ImpactRenderer
         }
     }
 
+    /** Power FX "Body aura": remember where the actor is on screen; drawn later around its real silhouette */
+    public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
+                               float gain, float time, float flame, float lightning, float glowWidth, float seed)
+    {
+        Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f vp = new Matrix4f(proj).mul(view);
+        org.joml.Vector4f foot = new org.joml.Vector4f(ox, oy, oz, 1F);
+        org.joml.Vector4f head = new org.joml.Vector4f(ox, oy + actorHeight, oz, 1F);
+
+        vp.transform(foot);
+        vp.transform(head);
+
+        if (foot.w < 0.05F || head.w < 0.05F)
+        {
+            return;
+        }
+
+        auraProj = proj;
+        auraSeen = System.nanoTime();
+        auraReq.add(new float[] {
+            foot.x / foot.w * 0.5F + 0.5F, foot.y / foot.w * 0.5F + 0.5F,
+            head.x / head.w * 0.5F + 0.5F, head.y / head.w * 0.5F + 0.5F,
+            ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
+            ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
+            gain, time, flame, lightning, glowWidth, seed
+        });
+    }
+
+    private static void au4(String name, float a, float b, float c, float d)
+    {
+        GlUniform u = auraProg.getUniform(name);
+
+        if (u != null)
+        {
+            u.set(a, b, c, d);
+        }
+    }
+
+    private static void runAura(Framebuffer target)
+    {
+        try
+        {
+            boolean ok = auraProg != null && !auraReq.isEmpty() && preDone && postDone && depthPre != null && depthPost != null
+                && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
+
+            if (!ok)
+            {
+                return;
+            }
+
+            MinecraftClient mc = MinecraftClient.getInstance();
+            int w = target.textureWidth;
+            int h = target.textureHeight;
+
+            target.beginWrite(false);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
+            RenderSystem.setShader(() -> auraProg);
+            RenderSystem.setShaderTexture(0, depthPre.getDepthAttachment());
+            RenderSystem.setShaderTexture(1, depthPost.getDepthAttachment());
+
+            GlUniform g = auraProg.getUniform("InvProj");
+
+            if (g != null)
+            {
+                g.set(new Matrix4f(auraProj).invert());
+            }
+
+            for (float[] r : auraReq)
+            {
+                au4("AP0", r[0], r[1], r[2], r[3]);
+                au4("AP1", r[10], 1F, r[12], r[13]);
+                au4("AP2", r[4], r[5], r[6], r[11]);
+                au4("AP3", r[7], r[8], r[9], r[15]);
+                au4("AP4", 1F / depthPre.textureWidth, 1F / depthPre.textureHeight, w / (float) h, r[14]);
+
+                BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+
+                buffer.vertex(-1F, -1F, 0F);
+                buffer.vertex(1F, -1F, 0F);
+                buffer.vertex(1F, 1F, 0F);
+                buffer.vertex(-1F, 1F, 0F);
+                BufferRenderer.drawWithGlobalProgram(buffer.end());
+            }
+
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+
+            if (target != mc.getFramebuffer())
+            {
+                mc.getFramebuffer().beginWrite(true);
+            }
+        }
+        catch (Throwable t)
+        {
+            /* never break rendering because of the aura */
+        }
+        finally
+        {
+            auraReq.clear();
+        }
+    }
+
     /** called from the InGameHud mixin (before BBS cancels the HUD); only used with a shader pack */
     public static void renderHud()
     {
         if (Compat.iris())
         {
-            Gfx.flushLate(hudTarget());
+            Framebuffer target = hudTarget();
+
+            Gfx.flushLate(target);
+            runAura(target);
             run(true);
         }
     }

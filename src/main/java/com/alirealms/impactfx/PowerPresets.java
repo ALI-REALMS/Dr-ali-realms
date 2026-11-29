@@ -3,7 +3,8 @@ package com.alirealms.impactfx;
 public final class PowerPresets
 {
     public static final String[] NAMES = {
-        "Golden aura", "Blue energy pillar", "Red shockwave", "Charge-up (white)", "Energy burst (purple)", "Dark orb"
+        "Golden aura", "Blue energy pillar", "Red shockwave", "Charge-up (white)", "Energy burst (purple)", "Dark orb",
+        "Body aura: ice flame", "Body aura: red lightning", "Body aura: blue", "Body aura: white flame", "Body aura: pink"
     };
 
     private PowerPresets() {}
@@ -33,6 +34,21 @@ public final class PowerPresets
                 break;
             case 5:
                 c.type.set(5); c.core.set(0xD9A0FF); c.edge.set(0x2A0050); c.radius.set(0.9F); c.height.set(1.8F);
+                break;
+            case 6:
+                c.type.set(6); c.core.set(0xFFFFFF); c.edge.set(0x3FB4FF); c.count.set(24);
+                break;
+            case 7:
+                c.type.set(6); c.core.set(0xFFB0A0); c.edge.set(0xFF1010); c.count.set(70);
+                break;
+            case 8:
+                c.type.set(6); c.core.set(0x9FC0FF); c.edge.set(0x1530FF); c.count.set(1);
+                break;
+            case 9:
+                c.type.set(6); c.core.set(0xFFFFFF); c.edge.set(0xB0C0D0); c.count.set(1);
+                break;
+            case 10:
+                c.type.set(6); c.core.set(0xFFC0D8); c.edge.set(0xFF2060); c.count.set(10);
                 break;
             default:
                 break;
