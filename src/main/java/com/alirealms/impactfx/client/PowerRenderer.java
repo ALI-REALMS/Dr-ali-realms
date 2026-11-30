@@ -150,15 +150,6 @@ public final class PowerRenderer
             float time = rel / 20F * clip.speed.get();
             float progress = Math.min(1F, Math.max(0F, rel / duration));
 
-            if (clip.type.get() == 6)
-            {
-                /* body aura: drawn later as a screen effect around the real silhouette of the actor */
-                ImpactRenderer.addAura(base, ox, oy, oz, clip.height.get(), clip.core.get(), clip.edge.get(), gain, time,
-                    clip.scale.get(), Math.min(1F, clip.count.get() / 60F), clip.radius.get(), clip.seed.get(), clip.bodyW.get());
-
-                continue;
-            }
-
             Gfx.begin();
 
             switch (clip.type.get())
@@ -168,6 +159,7 @@ public final class PowerRenderer
                 case 2: rings(clip, ox, oy, oz, time); break;
                 case 3: charge(clip, ox, oy, oz, time); break;
                 case 4: burst(clip, ox, oy, oz, time, progress); break;
+                case 6: bodyAura(clip, ox, oy, oz, time); break;
                 default: ball(clip, ox, oy, oz, time); break;
             }
 
@@ -288,6 +280,226 @@ public final class PowerRenderer
         vert(x + rx * width, y, z + rz * width, 0F, alpha);
         vert(x + rx * width * 0.15F + sway, y + height, z + rz * width * 0.15F, t, 0F);
         vert(x - rx * width * 0.15F + sway, y + height, z - rz * width * 0.15F, t, 0F);
+    }
+
+    /* ------------------------------------------------------------ body aura (real 3D, follows the actor from every angle) */
+
+    private static final float[] PU = {-0.03F, 0F, 0.15F, 0.37F, 0.45F, 0.72F, 0.78F, 0.80F, 0.92F, 1F, 1.03F};
+    private static final float[] PR = {0F, 0.12F, 0.15F, 0.17F, 0.24F, 0.26F, 0.20F, 0.17F, 0.17F, 0.10F, 0F};
+
+    /** body radius (in character heights) at height u (0 feet .. 1 head top); k widens the arms/torso */
+    private static float prof(float u, float k)
+    {
+        if (u <= PU[0]) return 0F;
+        if (u >= PU[PU.length - 1]) return 0F;
+
+        for (int i = 0; i < PU.length - 1; i++)
+        {
+            if (u <= PU[i + 1])
+            {
+                float t = (u - PU[i]) / (PU[i + 1] - PU[i]);
+                t = t * t * (3F - 2F * t);
+                float r0 = PR[i], r1 = PR[i + 1];
+
+                if (i >= 3 && i <= 5) { r0 *= k; }
+                if (i >= 2 && i <= 4) { r1 *= k; }
+
+                return r0 + (r1 - r0) * t;
+            }
+        }
+
+        return 0F;
+    }
+
+    private static float shellR(float u, float H, float off, float k)
+    {
+        float cap = Math.max(0F, Math.min(1F, Math.min((u + 0.03F) / 0.05F, (1.03F - u) / 0.05F)));
+
+        return (prof(u, k) * H + off) * cap;
+    }
+
+    /** one point of a shell around the body; alpha is strongest where the surface is seen edge-on, so the aura hugs the silhouette from any side */
+    private static void shellV(float ox, float oy, float oz, float H, float off, float k, float a, float u, float tcol, float alpha, float time)
+    {
+        float r = shellR(u, H, off, k);
+        float e = 0.012F;
+        float drdy = (shellR(u + e, H, off, k) - shellR(u - e, H, off, k)) / (2F * e * H);
+        float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+        float nx = ca, ny = -drdy, nz = sa;
+        float nl = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+
+        nx /= nl; ny /= nl; nz /= nl;
+
+        float px = ox + ca * r, py = oy + u * H, pz = oz + sa * r;
+        float vl = (float) Math.sqrt(px * px + py * py + pz * pz);
+        float d = Math.abs(nx * px + ny * py + nz * pz) / Math.max(vl, 1e-4F);
+        float f = 1F - Math.min(1F, d);
+        float flick = 0.8F + 0.2F * (float) Math.sin(time * 7F + u * 11F + a * 2F);
+        float low = 0.55F + 0.45F * Math.min(1F, u * 2.2F);
+
+        vert(px, py, pz, tcol, alpha * (0.2F + 0.8F * (float) Math.pow(f, 2F)) * flick * low);
+    }
+
+    private static void shell(float ox, float oy, float oz, float H, float off, float k, float tcol, float alpha, float time)
+    {
+        int nt = 28, ny = 24;
+
+        for (int j = 0; j < ny; j++)
+        {
+            float u0 = -0.03F + 1.06F * j / ny, u1 = -0.03F + 1.06F * (j + 1) / ny;
+
+            for (int i = 0; i < nt; i++)
+            {
+                float a0 = i * TAU / nt, a1 = (i + 1) * TAU / nt;
+
+                shellV(ox, oy, oz, H, off, k, a0, u0, tcol, alpha, time);
+                shellV(ox, oy, oz, H, off, k, a1, u0, tcol, alpha, time);
+                shellV(ox, oy, oz, H, off, k, a1, u1, tcol, alpha, time);
+                shellV(ox, oy, oz, H, off, k, a0, u1, tcol, alpha, time);
+            }
+        }
+    }
+
+    /** a jagged lightning bolt as camera facing strips */
+    private static void boltStrip(float x0, float y0, float z0, float x1, float y1, float z1, float w, boolean hot, float alpha)
+    {
+        float sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
+        float vx = -(x0 + x1) * 0.5F, vy = -(y0 + y1) * 0.5F, vz = -(z0 + z1) * 0.5F;
+        float cx = sy * vz - sz * vy, cy = sz * vx - sx * vz, cz = sx * vy - sy * vx;
+        float cl = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+
+        if (cl < 1e-6F) return;
+
+        cx = cx / cl * w; cy = cy / cl * w; cz = cz / cl * w;
+
+        if (hot)
+        {
+            vertHot(x0 - cx, y0 - cy, z0 - cz, alpha); vertHot(x0 + cx, y0 + cy, z0 + cz, alpha);
+            vertHot(x1 + cx, y1 + cy, z1 + cz, alpha); vertHot(x1 - cx, y1 - cy, z1 - cz, alpha);
+        }
+        else
+        {
+            vert(x0 - cx, y0 - cy, z0 - cz, 1F, alpha); vert(x0 + cx, y0 + cy, z0 + cz, 1F, alpha);
+            vert(x1 + cx, y1 + cy, z1 + cz, 1F, alpha); vert(x1 - cx, y1 - cy, z1 - cz, 1F, alpha);
+        }
+    }
+
+    private static void bolt(float x, float y, float z, float dx, float dy, float dz, float len, int segs, float H, float seedv, float alpha)
+    {
+        for (int s = 0; s < segs; s++)
+        {
+            float rx = hash(seedv + s * 3.1F) - 0.5F, ry = hash(seedv + s * 5.7F) - 0.5F, rz = hash(seedv + s * 8.3F) - 0.5F;
+
+            dx = dx * 0.55F + rx * 1.5F; dy = dy * 0.55F + ry * 1.5F; dz = dz * 0.55F + rz * 1.5F;
+
+            float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+            dx /= dl; dy /= dl; dz /= dl;
+
+            float nx = x + dx * len, ny = y + dy * len, nz = z + dz * len;
+            float fade = 1F - 0.55F * s / segs;
+
+            boltStrip(x, y, z, nx, ny, nz, H * 0.014F, false, alpha * 0.45F * fade);
+            boltStrip(x, y, z, nx, ny, nz, H * 0.004F, true, alpha * fade);
+
+            if (s == 2 || s == 5)
+            {
+                float bx = nx, by = ny, bz = nz;
+                float ex = dx + (hash(seedv + s * 11.3F) - 0.5F) * 2.4F, ey = dy + (hash(seedv + s * 13.9F) - 0.5F) * 2.4F, ez = dz + (hash(seedv + s * 17.1F) - 0.5F) * 2.4F;
+                float el = (float) Math.sqrt(ex * ex + ey * ey + ez * ez);
+
+                ex /= el; ey /= el; ez /= el;
+
+                for (int q = 0; q < 3; q++)
+                {
+                    ex += (hash(seedv + s * 7.7F + q * 2.3F) - 0.5F) * 1.2F; ey += (hash(seedv + s * 9.1F + q * 4.1F) - 0.5F) * 1.2F; ez += (hash(seedv + s * 6.3F + q * 3.7F) - 0.5F) * 1.2F;
+
+                    float l2 = (float) Math.sqrt(ex * ex + ey * ey + ez * ez);
+
+                    ex /= l2; ey /= l2; ez /= l2;
+
+                    float px = bx + ex * len * 0.8F, py = by + ey * len * 0.8F, pz = bz + ez * len * 0.8F;
+
+                    boltStrip(bx, by, bz, px, py, pz, H * 0.01F, false, alpha * 0.35F * fade);
+                    boltStrip(bx, by, bz, px, py, pz, H * 0.003F, true, alpha * 0.8F * fade);
+                    bx = px; by = py; bz = pz;
+                }
+            }
+
+            x = nx; y = ny; z = nz;
+        }
+    }
+
+    private static void bodyAura(PowerClip c, float ox, float oy, float oz, float time)
+    {
+        float H = Math.max(0.2F, c.height.get());
+        float k = Math.max(0.3F, c.bodyW.get() / 0.5F);
+        float gw = Math.max(0.1F, c.radius.get() / 0.8F);
+        float sc = c.scale.get();
+        int seed = c.seed.get();
+        float L = Math.min(1F, c.count.get() / 60F);
+
+        /* soft glow shells hugging the whole body (head, torso, arms, legs), the aura reads from every direction */
+        shell(ox, oy, oz, H, 0.015F * H * gw, k, 0F, 0.9F, time);
+        shell(ox, oy, oz, H, 0.05F * H * gw, k, 0.35F, 0.6F, time);
+        shell(ox, oy, oz, H, 0.10F * H * gw, k, 0.7F, 0.38F, time);
+        shell(ox, oy, oz, H, 0.17F * H * gw, k, 1F, 0.22F, time);
+
+        groundDisc(ox, oy + 0.02F, oz, H * 0.32F * gw, 0.28F + 0.08F * (float) Math.sin(time * 6F));
+
+        /* flame tongues rising along the body all around */
+        int nT = 70;
+
+        for (int i = 0; i < nT; i++)
+        {
+            float ph = fract(time * 0.8F + hash(i * 1.37F + seed));
+            float ang = hash(i * 2.11F + seed) * TAU;
+            boolean crown = i % 6 == 0;
+            float u0 = crown ? 0.9F + 0.1F * hash(i * 4.9F + seed) : 0.02F + 0.9F * hash(i * 3.7F + seed);
+            float r = prof(u0, k) * H + 0.06F * H * gw;
+            float tl = H * (crown ? 0.34F : 0.2F + 0.22F * hash(i * 5.3F + seed)) * sc;
+            float w = H * (crown ? 0.075F : 0.055F) * (0.8F + 0.5F * hash(i * 6.1F + seed)) * (1F - ph * 0.45F) * gw;
+            float sway = (float) Math.sin(time * 5F + i) * 0.04F * H;
+            float fx = ox + (float) Math.cos(ang) * r, fz = oz + (float) Math.sin(ang) * r;
+            float fy = oy + u0 * H + ph * tl * 0.75F;
+
+            flame(fx, fy, fz, w, tl, sway, 1F, (float) Math.pow(1F - ph, 1.15F) * 0.85F);
+        }
+
+        /* lightning */
+        if (L > 0.03F)
+        {
+            float ft = (float) Math.floor(time * 11F);
+            int nb = 2 + (int) (L * 4F + 0.5F);
+
+            for (int b = 0; b < nb; b++)
+            {
+                float sv = b * 7.13F + ft * 3.7F + seed;
+
+                if (hash(sv + 3.3F) > 0.5F + 0.5F * L)
+                {
+                    continue;
+                }
+
+                float u = 0.08F + 0.84F * hash(sv + 1.1F);
+                float ang = hash(sv + 2.2F) * TAU;
+                float r = prof(u, k) * H;
+                float ca = (float) Math.cos(ang), sa = (float) Math.sin(ang);
+
+                bolt(ox + ca * r, oy + u * H, oz + sa * r, ca, (hash(sv + 4.4F) - 0.5F) * 0.8F, sa, H * 0.07F, 9, H, sv, 1F);
+            }
+        }
+
+        /* embers */
+        for (int e = 0; e < 14; e++)
+        {
+            float ph = fract(time * 0.55F + hash(e * 2.9F + seed));
+            float ang = hash(e * 4.3F + seed) * TAU;
+            float u = hash(e * 6.7F + seed) * 0.5F + ph * 0.55F;
+            float r = prof(Math.min(u, 0.99F), k) * H * (1.15F + 0.4F * ph);
+
+            glow(ox + (float) Math.cos(ang) * r, oy + u * H, oz + (float) Math.sin(ang) * r, H * 0.011F, 1F, 0.95F * (1F - ph));
+        }
     }
 
     /* ------------------------------------------------------------ effects */
