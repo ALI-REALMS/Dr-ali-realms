@@ -577,7 +577,7 @@ public final class ImpactRenderer
         ImpactClip c = best;
 
         u4("P0", time, progress, amount, w / (float) h);
-        u4("P1", c.mode.get(), c.threshold.get(), c.worldMix.get(), c.distort.get());
+        u4("P1", c.mode.get() + (c.sceneHide.get() > 0.5F ? 10 : 0), c.threshold.get(), c.worldMix.get(), c.distort.get());
         u4("P2", c.actorRadius.get(), c.actorHeight.get(), c.aura.get(), c.auraWidth.get());
         u4("P3", c.starCount.get(), c.starSize.get(), c.starSeed.get(), c.starRate.get());
         u4("P4", c.speedLines.get(), c.shockwave.get(), c.inkBurst.get(), c.flash.get());
