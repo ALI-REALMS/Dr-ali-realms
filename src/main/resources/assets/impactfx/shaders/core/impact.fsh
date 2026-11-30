@@ -531,6 +531,7 @@ void main() {
 
     if (cm == 1) charCol = pl > 0.5 ? ink : ColInk2.rgb;
     else if (cm == 2) charCol = vec3(1.0) - paper;
+    else if (cm == 5) charCol = scene;   // natural: the character keeps its own colours
     else if (cm == 4) {
         // detailed grey: the real character (eyes, body, hands) as grey tones, dark on a bright backdrop, light on a dark one
         float g = clamp((dot(scene, vec3(0.299, 0.587, 0.114)) - 0.5) * 1.7 + 0.5, 0.0, 1.0);
@@ -544,7 +545,7 @@ void main() {
         vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade) * (1.0 - shade));
         charCol = mix(onDark, onBright, smoothstep(0.45, 0.55, pl3));
     }
-    if (cm == 3) gr = 0.0;
+    if (cm == 3 || cm == 5) gr = 0.0;
     vec3 actor = clamp(charCol + gr, 0.0, 1.0);
     vec3 col = mix(world, actor, mask);
 
@@ -559,7 +560,7 @@ void main() {
             cov = max(cov, maskRaw(uv2 + dv * 0.008));
         }
         vec3 rc = dot(actor, vec3(0.299, 0.587, 0.114)) > 0.5 ? vec3(0.0) : vec3(1.0);
-        col = mix(col, rc, cov * (1.0 - mask));
+        if (cm != 5) col = mix(col, rc, cov * (1.0 - mask));
     }
 
     // aura glow around the actor
