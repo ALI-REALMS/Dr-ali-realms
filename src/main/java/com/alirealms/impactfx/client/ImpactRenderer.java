@@ -310,7 +310,7 @@ public final class ImpactRenderer
 
     /** Power FX "Body aura": remember where the actor is on screen; drawn later around its real silhouette */
     public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
-                               float gain, float time, float flame, float lightning, float glowWidth, float seed)
+                               float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW)
     {
         Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
         Matrix4f vp = new Matrix4f(proj).mul(view);
@@ -332,7 +332,7 @@ public final class ImpactRenderer
             head.x / head.w * 0.5F + 0.5F, head.y / head.w * 0.5F + 0.5F,
             ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
-            gain, time, flame, lightning, glowWidth, seed
+            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight
         });
     }
 
@@ -386,6 +386,7 @@ public final class ImpactRenderer
                 au4("AP2", r[4], r[5], r[6], r[11]);
                 au4("AP3", r[7], r[8], r[9], r[15]);
                 au4("AP4", 1F / depthPre.textureWidth, 1F / depthPre.textureHeight, w / (float) h, r[14]);
+                au4("AP5", r[16], r[17], 0F, 0F);
 
                 BufferBuilder buffer = Tessellator.getInstance().getBuffer();
 
