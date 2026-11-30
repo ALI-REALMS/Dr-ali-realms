@@ -445,10 +445,6 @@ void main() {
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
             float core = smoothstep(-0.95 * R + 0.04, -0.95 * R - 0.04, cb.x);   // solid core: head, torso, legs never get holes
-            float cd = min(min(rayCore(rd, T0, R * 0.4, Ht), rayCore(rd, T1, R * 0.4, Ht)),
-                           min(min(rayCore(rd, T2, R * 0.4, Ht), rayCore(rd, T3, R * 0.4, Ht)),
-                               min(rayCore(rd, T4, R * 0.4, Ht), rayCore(rd, T5, R * 0.4, Ht))));
-            fm = max(fm, smoothstep(0.02, -0.02, cd));      // clean fill, no oval caps
 
             if (P8.y > 0.5) {
                 // depth silhouette available: union with the colour silhouette + core, so an empty depth mask never loses the character
