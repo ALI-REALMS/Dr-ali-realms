@@ -481,13 +481,14 @@ void main() {
     float wl = dot(world, vec3(0.299, 0.587, 0.114));
     if (cm == 1) charCol = wl > 0.5 ? ink : ColInk2.rgb;
     else if (cm == 2) charCol = vec3(1.0) - world;
+    else if (cm == 5) charCol = scene;   // natural colours
     else if (cm == 3) {
         float Ln = clamp((dot(scene, vec3(0.299, 0.587, 0.114)) - 0.05) / 0.85, 0.0, 1.0);
         vec3 onDark = ColInk2.rgb * mix(mix(0.5, 1.0, Ln), 1.0, 1.0 - (1.0 - shade) * (1.0 - shade)) * (1.0 + 0.2 * shade);
         vec3 onBright = mix(ColInk.rgb, vec3(0.3), pow(1.0 - Ln, 1.6) * (1.0 - shade) * (1.0 - shade));
         charCol = mix(onDark, onBright, smoothstep(0.45, 0.55, pl3));
     }
-    if (cm == 3) gr = 0.0;
+    if (cm == 3 || cm == 5) gr = 0.0;
     vec3 actor = clamp(charCol + gr, 0.0, 1.0);
     vec3 col = mix(world, actor, mask);
 
