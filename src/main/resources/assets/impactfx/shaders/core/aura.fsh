@@ -61,7 +61,7 @@ float maskA(vec2 u) {
         if (b >= 0.99999) return 0.0;
         vec3 d = worldAt(u, b) - AP6.xyz;
         if (length(d.xz) > hw) return 0.0;
-        if (d.y < -0.35 || d.y > AP5.y + 0.35) return 0.0;
+        if (d.y < -0.35 || d.y > AP5.y * 1.5 + 0.35) return 0.0;
         float a = texture(Sampler0, u).r;
         float la = linDepth(a), lb = linDepth(b);
         return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
@@ -89,7 +89,7 @@ void main() {
     footP = AP0.xy; headP = AP0.zw;
     ctr = (footP + headP) * 0.5;
     ah = max(abs(headP.y - footP.y), 0.02);
-    hw = AP5.x * 1.3;
+    hw = max(AP5.x * 2.2, 0.9);   // generous: arms stretched out must stay inside
 
     float reg = regionAt(uv);
     if (reg <= 0.001) discard;

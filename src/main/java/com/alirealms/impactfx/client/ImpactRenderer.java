@@ -314,24 +314,36 @@ public final class ImpactRenderer
                                float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW)
     {
         Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
-        Matrix4f vp = new Matrix4f(proj).mul(view);
-        org.joml.Vector4f foot = new org.joml.Vector4f(ox, oy, oz, 1F);
-        org.joml.Vector4f head = new org.joml.Vector4f(ox, oy + actorHeight, oz, 1F);
 
-        vp.transform(foot);
-        vp.transform(head);
+        /* where the actor is on screen and how big: from its centre only, so it also works when the feet or the
+           head are outside the screen or even behind the camera (close camera, looking up / down) */
+        org.joml.Vector4f vc = new org.joml.Vector4f(ox, oy + actorHeight * 0.5F, oz, 1F);
 
-        if (foot.w < 0.05F || head.w < 0.05F)
+        view.transform(vc);
+
+        float dist = Math.max(-vc.z, 0.3F);
+        float ah = actorHeight * proj.m11() / (2F * dist);
+        float cx = 0.5F;
+        float cy = 0.5F;
+
+        if (-vc.z > 0.3F)
         {
-            return;
+            org.joml.Vector4f cc = new org.joml.Vector4f(vc);
+
+            proj.transform(cc);
+            cx = cc.x / cc.w * 0.5F + 0.5F;
+            cy = cc.y / cc.w * 0.5F + 0.5F;
         }
+
+        org.joml.Vector4f foot = new org.joml.Vector4f(cx, cy - ah * 0.5F, 0F, 1F);
+        org.joml.Vector4f head = new org.joml.Vector4f(cx, cy + ah * 0.5F, 0F, 1F);
 
         auraProj = proj;
         auraView = new Matrix4f(view);
         auraSeen = System.nanoTime();
         auraReq.add(new float[] {
-            foot.x / foot.w * 0.5F + 0.5F, foot.y / foot.w * 0.5F + 0.5F,
-            head.x / head.w * 0.5F + 0.5F, head.y / head.w * 0.5F + 0.5F,
+            foot.x, foot.y,
+            head.x, head.y,
             ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
             gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz
