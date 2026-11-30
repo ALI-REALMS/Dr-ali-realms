@@ -4,12 +4,14 @@
 uniform sampler2D Sampler0;   // depth before the actors were drawn
 uniform sampler2D Sampler1;   // depth after
 uniform mat4 InvProj;
+uniform mat4 InvView;   // camera-relative world <- view
 uniform vec4 AP0;   // foot.xy, head.xy (uv)
 uniform vec4 AP1;   // brightness*envelope, speed, flame scale, lightning amount
 uniform vec4 AP2;   // core rgb, time
 uniform vec4 AP3;   // edge rgb, seed
 uniform vec4 AP4;   // texel w, texel h, aspect, glow width
 uniform vec4 AP5;   // body half width (m), actor height (m), -, -
+uniform vec4 AP6;   // actor position (camera relative world), 1 = analytic body (no usable depth, e.g. shader packs)
 in vec2 uv;
 out vec4 fragColor;
 
@@ -37,22 +39,42 @@ float linDepth(float d) {
 vec2 ctr, footP, headP;
 float ah, asp, hw;
 
+// everything that is attached to this actor is measured in 3D, so the aura looks the same from every camera angle
+vec2 an(vec2 u) { return (u - ctr) * vec2(asp, 1.0) / ah; }   // noise space glued to the actor (no swimming when the camera moves)
+
 float regionAt(vec2 u) {
+    // generous screen-space bound, only used to skip pixels far away from the actor
     vec2 d = vec2((u.x - ctr.x) * asp, u.y - ctr.y);
-    vec2 rr = vec2(ah * 0.8, ah * 1.3);
-    return 1.0 - smoothstep(0.8, 1.0, length(d / rr));
+    vec2 rr = vec2(ah * (0.7 + 1.6 * AP5.x / max(AP5.y, 0.1)), ah * 1.45);
+    return 1.0 - smoothstep(0.88, 1.0, length(d / rr));
 }
-// silhouette of THIS actor only: nearer depth after the film was drawn, inside the actor's column
+vec3 worldAt(vec2 u, float d) {
+    vec4 v = InvProj * vec4(u * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+    v /= v.w;
+    return (InvView * vec4(v.xyz, 1.0)).xyz;
+}
+// silhouette of THIS actor only
 float maskA(vec2 u) {
-    float b = texture(Sampler1, u).r;
-    if (b >= 0.99999) return 0.0;
-    float ty = clamp((u.y - footP.y) / (headP.y - footP.y), 0.0, 1.0);
-    float ax = mix(footP.x, headP.x, ty);
-    if (abs((u.x - ax) * asp) > hw) return 0.0;
-    if (u.y < footP.y - 0.03 * ah || u.y > headP.y + 0.3 * ah) return 0.0;
-    float a = texture(Sampler0, u).r;
-    float la = linDepth(a), lb = linDepth(b);
-    return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
+    if (AP6.w < 0.5) {
+        // real silhouette: depth got nearer while the film was drawn, and the surface lies in this actor's 3D cylinder
+        float b = texture(Sampler1, u).r;
+        if (b >= 0.99999) return 0.0;
+        vec3 d = worldAt(u, b) - AP6.xyz;
+        if (length(d.xz) > hw) return 0.0;
+        if (d.y < -0.35 || d.y > AP5.y + 0.35) return 0.0;
+        float a = texture(Sampler0, u).r;
+        float la = linDepth(a), lb = linDepth(b);
+        return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
+    }
+    // no usable depth: body-shaped ellipsoid hit by the pixel ray
+    vec3 rd = normalize(worldAt(u, 1.0));
+    float rx = clamp(hw * 0.55, 0.25, 0.5), ry = max(AP5.y * 0.5, 0.3);
+    vec3 c = AP6.xyz + vec3(0.0, ry, 0.0);
+    vec3 o = -c / vec3(rx, ry, rx);
+    vec3 dd = rd / vec3(rx, ry, rx);
+    float qa = dot(dd, dd), qb = dot(o, dd), qc = dot(o, o) - 1.0;
+    float disc = qb * qb - qa * qc;
+    return (disc > 0.0 && (-qb - sqrt(disc)) / qa > 0.0) ? 1.0 : 0.0;
 }
 
 // distance from p to segment a-b
@@ -67,7 +89,7 @@ void main() {
     footP = AP0.xy; headP = AP0.zw;
     ctr = (footP + headP) * 0.5;
     ah = max(abs(headP.y - footP.y), 0.02);
-    hw = AP5.x / max(AP5.y, 0.1) * ah;
+    hw = AP5.x * 1.3;
 
     float reg = regionAt(uv);
     if (reg <= 0.001) discard;
@@ -107,13 +129,13 @@ void main() {
     float fl = 0.0;
     for (int i = 0; i < 22; i++) {
         float t = (float(i) + 0.5 + (hash(uv * 311.0 + 0.37) - 0.5) * 0.8) / 22.0;
-        float sw = (fbm(vec2(uv.x * asp * 7.0 + seed, uv.y * 3.5 - time * 1.5)) - 0.5) * 0.55 * t * ah;
+        float sw = (fbm(vec2(an(uv).x * 3.5 + seed, an(uv).y * 1.75 - time * 1.5)) - 0.5) * 0.55 * t * ah;
         float jx = (fract(float(i) * 0.7548776 + hash(uv * 97.0) * 0.12) - 0.5) * 2.0 * gw * 2.2 * (1.0 - 0.6 * t);   // wraps the flames round the body sides
         float m = maskA(uv - vec2((sw + jx) / asp, t * FH));
         fl += m * pow(1.0 - t, 1.3);
     }
     fl = clamp(fl / 22.0 / 0.43, 0.0, 1.0);
-    float n2 = fbm(vec2(uv.x * asp * 15.0 + seed * 1.7, uv.y * 8.0 - time * 2.7));
+    float n2 = fbm(vec2(an(uv).x * 7.5 + seed * 1.7, an(uv).y * 4.0 - time * 2.7));
     float tongues = clamp((fl - 0.22 + (n2 - 0.5) * 0.75) * 2.6, 0.0, 1.0);
     tongues = tongues * tongues * (3.0 - 2.0 * tongues) * outside;
     float heat = clamp(fl * 1.2 + glow * 0.8, 0.0, 1.0);
@@ -135,7 +157,7 @@ void main() {
             vec2 o = vec2(0.0);
             for (int c = 0; c < 5; c++) {
                 vec2 r = hash2(hb + float(c) * 5.7);
-                vec2 cand = vec2(ctr.x + (r.x - 0.5) * hw * 1.6 / asp, mix(footP.y, headP.y, 0.1 + 0.8 * r.y));
+                vec2 cand = vec2(ctr.x + (r.x - 0.5) * 0.3 * ah / asp, mix(footP.y, headP.y, 0.1 + 0.8 * r.y));
                 o = cand;
                 if (maskA(cand) > 0.5) break;
             }
@@ -171,7 +193,7 @@ void main() {
     }
 
     // ---- embers drifting up
-    vec2 g = uv * vec2(asp, 1.0) * vec2(30.0, 18.0) + vec2(0.0, -time * 2.2);
+    vec2 g = an(uv) * vec2(15.0, 9.0) + vec2(0.0, -time * 2.2);
     vec2 id = floor(g), f = fract(g);
     float rn = hash(id + seed);
     vec2 p = vec2(hash(id + 7.3), hash(id + 1.9)) * 0.6 + 0.2;
