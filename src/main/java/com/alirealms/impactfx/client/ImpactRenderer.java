@@ -369,10 +369,10 @@ public final class ImpactRenderer
                 return;
             }
 
-            boolean depthOk = preDone && postDone && depthPre != null && depthPost != null
-                && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
-            /* shader packs: the depth silhouette is unreliable, use the body-shaped fallback */
-            boolean analytic = !depthOk;
+            /* same method as the 1.21.11 build: the depth of the finished scene inside the actor's body cylinder
+               (no before/after snapshots); the shader falls back to a body shape only when there is no depth at all */
+            boolean depthOk = false;
+            boolean analytic = false;
 
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = target.textureWidth;
