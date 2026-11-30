@@ -53,28 +53,33 @@ vec3 worldAt(vec2 u, float d) {
     v /= v.w;
     return (InvView * vec4(v.xyz, 1.0)).xyz;
 }
-// silhouette of THIS actor only
-float maskA(vec2 u) {
-    if (AP6.w < 0.5) {
-        // real silhouette: depth got nearer while the film was drawn, and the surface lies in this actor's 3D cylinder
-        float b = texture(Sampler1, u).r;
-        if (b >= 0.99999) return 0.0;
-        vec3 d = worldAt(u, b) - AP6.xyz;
-        if (length(d.xz) > hw) return 0.0;
-        if (d.y < -0.35 || d.y > AP5.y * 1.5 + 0.35) return 0.0;
-        float a = texture(Sampler0, u).r;
-        float la = linDepth(a), lb = linDepth(b);
-        return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
-    }
-    // no usable depth: body-shaped ellipsoid hit by the pixel ray
+float useDepth = 0.0;
+
+// real silhouette: depth got nearer while the film was drawn, and the surface lies in this actor's 3D cylinder
+float maskDepth(vec2 u) {
+    float b = texture(Sampler1, u).r;
+    if (b >= 0.99999) return 0.0;
+    vec3 d = worldAt(u, b) - AP6.xyz;
+    if (length(d.xz) > hw) return 0.0;
+    if (d.y < -0.35 || d.y > AP5.y * 1.5 + 0.35) return 0.0;
+    float a = texture(Sampler0, u).r;
+    float la = linDepth(a), lb = linDepth(b);
+    return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
+}
+// body-shaped ellipsoid hit by the pixel ray (only when no depth silhouette exists at all)
+float maskBody(vec2 u) {
     vec3 rd = normalize(worldAt(u, 1.0));
-    float rx = clamp(hw * 0.55, 0.25, 0.5), ry = max(AP5.y * 0.5, 0.3);
+    float rx = clamp(hw * 0.4, 0.25, 0.5), ry = max(AP5.y * 0.5, 0.3);
     vec3 c = AP6.xyz + vec3(0.0, ry, 0.0);
     vec3 o = -c / vec3(rx, ry, rx);
     vec3 dd = rd / vec3(rx, ry, rx);
     float qa = dot(dd, dd), qb = dot(o, dd), qc = dot(o, o) - 1.0;
     float disc = qb * qb - qa * qc;
     return (disc > 0.0 && (-qb - sqrt(disc)) / qa > 0.0) ? 1.0 : 0.0;
+}
+// silhouette of THIS actor only
+float maskA(vec2 u) {
+    return useDepth > 0.5 ? maskDepth(u) : maskBody(u);
 }
 
 // distance from p to segment a-b
@@ -93,6 +98,16 @@ void main() {
 
     float reg = regionAt(uv);
     if (reg <= 0.001) discard;
+
+    // does the depth silhouette contain this actor at all? (shader packs may give an empty one) -> otherwise use the body shape
+    if (AP6.w < 0.5) {
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                vec2 pu = ctr + vec2((float(i) / 7.0 - 0.5) * 0.9 * ah / asp, (float(j) / 7.0 - 0.5) * 0.95 * ah);
+                if (maskDepth(pu) > 0.5) useDepth = 1.0;
+            }
+        }
+    }
 
     float time = AP2.w;
     float seed = AP3.w;

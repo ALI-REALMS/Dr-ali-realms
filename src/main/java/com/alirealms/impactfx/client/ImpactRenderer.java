@@ -372,7 +372,7 @@ public final class ImpactRenderer
             boolean depthOk = preDone && postDone && depthPre != null && depthPost != null
                 && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
             /* shader packs: the depth silhouette is unreliable, use the body-shaped fallback */
-            boolean analytic = Compat.iris() || !depthOk;
+            boolean analytic = !depthOk;
 
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = target.textureWidth;
