@@ -19,7 +19,7 @@ public class UIPowerClip extends UIClip<PowerClip>
     /* assigned in registerUI(), which the super constructor calls (no initializers on purpose) */
     private List<UIElement> presetButtons;
 
-    public UITrackpad type, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed;
+    public UITrackpad type, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, bodyW;
     public UIPropTransform xform;
     public UIColor core, edge;
 
@@ -70,6 +70,7 @@ public class UIPowerClip extends UIClip<PowerClip>
         this.speed = this.f(c.speed, "Speed", 0, 10);
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
+        this.bodyW = this.f(c.bodyW, "Body half width (body aura: keeps neighbours out)", 0.1, 5);
         this.xform = this.transform(c.xform);
         this.core = this.color(c.core);
         this.edge = this.color(c.edge);
@@ -85,6 +86,6 @@ public class UIPowerClip extends UIClip<PowerClip>
         this.panels.add(this.section(IKey.raw("Transform: move / rotate / scale (like a character)"), this.xform));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
-        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.count, this.speed, this.intensity, this.seed));
+        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.count, this.speed, this.intensity, this.seed, this.bodyW));
     }
 }
