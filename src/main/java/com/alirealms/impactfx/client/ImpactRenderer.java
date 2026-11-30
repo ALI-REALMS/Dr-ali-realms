@@ -55,6 +55,9 @@ public final class ImpactRenderer
     private static SimpleFramebuffer depthPost;
     private static boolean preDone;
     private static boolean postDone;
+    private static SimpleFramebuffer auraDepth;
+    private static boolean auraSnap;
+    private static boolean auraSnapOk;
     private static volatile BaseFilmController lastController;
     private static volatile BaseFilmController pending;
     private static Quaternionf snapRot = new Quaternionf();
@@ -202,14 +205,14 @@ public final class ImpactRenderer
             return;
         }
 
-        if (!pre && !preDone)
+        if (!pre && !preDone && !auraSnap)
         {
             return;
         }
 
         try
         {
-            if (pre && !hasImpactClips())
+            if (pre && !auraSnap && !hasImpactClips())
             {
                 return;
             }
@@ -250,7 +253,12 @@ public final class ImpactRenderer
 
             SimpleFramebuffer target;
 
-            if (pre)
+            if (auraSnap)
+            {
+                auraDepth = ensure(auraDepth, w, h);
+                target = auraDepth;
+            }
+            else if (pre)
             {
                 depthPre = ensure(depthPre, w, h);
                 target = depthPre;
@@ -292,7 +300,11 @@ public final class ImpactRenderer
             GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
             GlStateManager._activeTexture(prevUnit);
 
-            if (pre)
+            if (auraSnap)
+            {
+                auraSnapOk = true;
+            }
+            else if (pre)
             {
                 preDone = true;
                 postDone = false;
@@ -304,8 +316,11 @@ public final class ImpactRenderer
         }
         catch (Throwable t)
         {
-            preDone = false;
-            postDone = false;
+            if (!auraSnap)
+            {
+                preDone = false;
+                postDone = false;
+            }
         }
     }
 
@@ -373,6 +388,25 @@ public final class ImpactRenderer
                (no before/after snapshots); the shader falls back to a body shape only when there is no depth at all */
             boolean depthOk = false;
             boolean analytic = false;
+            boolean fresh = false;
+
+            if (!Compat.iris())
+            {
+                /* depth of the framebuffer the finished scene (with the actors) is in right now */
+                auraSnap = true;
+                auraSnapOk = false;
+
+                try
+                {
+                    snapshot(false, false);
+                }
+                finally
+                {
+                    auraSnap = false;
+                }
+
+                fresh = auraSnapOk && auraDepth != null;
+            }
 
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = target.textureWidth;
@@ -385,8 +419,10 @@ public final class ImpactRenderer
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
             RenderSystem.setShader(() -> auraProg);
-            RenderSystem.setShaderTexture(0, depthOk ? depthPre.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
-            RenderSystem.setShaderTexture(1, depthOk ? depthPost.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
+            int dTex = fresh ? auraDepth.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment();
+
+            RenderSystem.setShaderTexture(0, dTex);
+            RenderSystem.setShaderTexture(1, dTex);
 
             GlUniform g = auraProg.getUniform("InvProj");
 
