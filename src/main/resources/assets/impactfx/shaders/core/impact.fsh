@@ -77,6 +77,19 @@ vec2 rayBody(vec3 d, vec4 act, float R, float H, float sceneDist, float band) {
     return vec2(dist, s);
 }
 
+// narrow vertical band around the character axis without end caps: fills holes in head / torso / legs
+float rayCore(vec3 d, vec4 act, float Rr, float H) {
+    if (act.w < 0.5) return 100.0;
+    vec3 A = act.xyz, v = vec3(0.0, H, 0.0), w0 = -A;
+    float b = dot(d, v), c = H * H, dd = dot(d, w0), e = dot(v, w0);
+    float D = c - b * b;
+    if (D < 1e-6) return 100.0;
+    float t = (e - b * dd) / D;
+    if (t < 0.02 || t > 0.98) return 100.0;
+    float s = max(b * t - dd, 0.0);
+    return length(s * d - (A + t * v)) - Rr;
+}
+
 // distance from a surface point to the character cylinder (ground excluded) - used by the "real character" mode
 float cylDist(vec3 wp, vec4 act, float Rc, float H) {
     if (act.w < 0.5) return 100.0;
@@ -326,8 +339,10 @@ float maskEdge(vec2 u, vec2 k) {
 
 void main() {
     float t = P0.x, prog = P0.y, amt = P0.z, asp = P0.w;
-    int mode = int(P1.x + 0.5);
-    float th = P1.y, worldMix = P1.z, distort = P1.w;
+    int mode0 = int(P1.x + 0.5);
+    bool hideScene = mode0 >= 10;                       // "hide backdrop detail": flat, clean backdrop
+    int mode = hideScene ? mode0 - 10 : mode0;
+    float th = P1.y, worldMix = hideScene ? 0.0 : P1.z, distort = P1.w;
     float R = P2.x, H = P2.y, aura = P2.z, auraW = P2.w * 0.01;
     float nStars = P3.x, starSize = P3.y, seed = P3.z, rate = P3.w;
     float lines = P4.x, shock = P4.y, burst = P4.z, flash = P4.w;
@@ -430,7 +445,10 @@ void main() {
             float dd = min(min(length(scene - b1), length(scene - b2)), min(length(scene - b3), length(scene - b4)));
             float fm = smoothstep(0.10, 0.22, dd) * smoothstep(0.03, -0.03, cb.x);
             float core = smoothstep(-0.95 * R + 0.04, -0.95 * R - 0.04, cb.x);   // solid core: head, torso, legs never get holes
-            // (the solid core oval is gone: only the real silhouettes are used)
+            float cd = min(min(rayCore(rd, T0, R * 0.4, Ht), rayCore(rd, T1, R * 0.4, Ht)),
+                           min(min(rayCore(rd, T2, R * 0.4, Ht), rayCore(rd, T3, R * 0.4, Ht)),
+                               min(rayCore(rd, T4, R * 0.4, Ht), rayCore(rd, T5, R * 0.4, Ht))));
+            fm = max(fm, smoothstep(0.02, -0.02, cd));      // clean fill, no oval caps
 
             if (P8.y > 0.5) {
                 // depth silhouette available: union with the colour silhouette + core, so an empty depth mask never loses the character
@@ -464,6 +482,7 @@ void main() {
         world = bg;
     }
     world = mix(world, sceneP, worldMix);
+    if (hideScene) world = bg;
 
     // overlay shapes (behind the characters)
     int shape = int(P6.x + 0.5);
