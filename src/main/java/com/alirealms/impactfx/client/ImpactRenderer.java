@@ -43,6 +43,7 @@ public final class ImpactRenderer
     /* body-aura requests (Power FX type 6), filled while the film renders, drawn after the world */
     private static final java.util.List<float[]> auraReq = new java.util.ArrayList<>();
     private static Matrix4f auraProj = new Matrix4f();
+    private static Matrix4f auraView = new Matrix4f();
     private static volatile long auraSeen;
 
     /**
@@ -325,13 +326,14 @@ public final class ImpactRenderer
         }
 
         auraProj = proj;
+        auraView = new Matrix4f(view);
         auraSeen = System.nanoTime();
         auraReq.add(new float[] {
             foot.x / foot.w * 0.5F + 0.5F, foot.y / foot.w * 0.5F + 0.5F,
             head.x / head.w * 0.5F + 0.5F, head.y / head.w * 0.5F + 0.5F,
             ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
-            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight
+            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz
         });
     }
 
@@ -349,13 +351,15 @@ public final class ImpactRenderer
     {
         try
         {
-            boolean ok = auraProg != null && !auraReq.isEmpty() && preDone && postDone && depthPre != null && depthPost != null
-                && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
-
-            if (!ok)
+            if (auraProg == null || auraReq.isEmpty())
             {
                 return;
             }
+
+            boolean depthOk = preDone && postDone && depthPre != null && depthPost != null
+                && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
+            /* shader packs: the depth silhouette is unreliable, use the body-shaped fallback */
+            boolean analytic = Compat.iris() || !depthOk;
 
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = target.textureWidth;
@@ -368,8 +372,8 @@ public final class ImpactRenderer
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
             RenderSystem.setShader(() -> auraProg);
-            RenderSystem.setShaderTexture(0, depthPre.getDepthAttachment());
-            RenderSystem.setShaderTexture(1, depthPost.getDepthAttachment());
+            RenderSystem.setShaderTexture(0, depthOk ? depthPre.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
+            RenderSystem.setShaderTexture(1, depthOk ? depthPost.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
 
             GlUniform g = auraProg.getUniform("InvProj");
 
@@ -378,14 +382,22 @@ public final class ImpactRenderer
                 g.set(new Matrix4f(auraProj).invert());
             }
 
+            g = auraProg.getUniform("InvView");
+
+            if (g != null)
+            {
+                g.set(new Matrix4f(auraView).invert());
+            }
+
             for (float[] r : auraReq)
             {
                 au4("AP0", r[0], r[1], r[2], r[3]);
                 au4("AP1", r[10], 1F, r[12], r[13]);
                 au4("AP2", r[4], r[5], r[6], r[11]);
                 au4("AP3", r[7], r[8], r[9], r[15]);
-                au4("AP4", 1F / depthPre.textureWidth, 1F / depthPre.textureHeight, w / (float) h, r[14]);
+                au4("AP4", depthOk ? 1F / depthPre.textureWidth : 0F, depthOk ? 1F / depthPre.textureHeight : 0F, w / (float) h, r[14]);
                 au4("AP5", r[16], r[17], 0F, 0F);
+                au4("AP6", r[18], r[19], r[20], analytic ? 1F : 0F);
 
                 BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
 
