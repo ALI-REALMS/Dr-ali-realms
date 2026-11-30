@@ -417,6 +417,7 @@ void main() {
         else if (aura > 0.001) edge = maskEdge(uv2, vec2(1.0 / asp, 1.0)) * 1.6;
     }
 
+    float gate = 1.0;
     if (P8.x > 0.5) {
         // shader pack: depth based silhouettes may be missing, so add a colour based one inside the character capsule:
         // a pixel belongs to the character when it differs from the backdrop seen just left / right of the body
@@ -456,6 +457,12 @@ void main() {
                 else edge = max(cb.x, 0.0);
             }
         } else if (P8.y < 0.5) {
+            mask = 0.0;
+            edge = max(cb.x, 0.0);
+        }
+        if (P8.y > 0.5 && !(cb.x < R * 0.6 && cb.y > 0.1)) {
+            // shader packs: the depth difference can leak onto the floor and walls, so only trust it close to a character
+            gate = 0.0;
             mask = 0.0;
             edge = max(cb.x, 0.0);
         }
@@ -554,6 +561,7 @@ void main() {
         vec2 kk = vec2(1.0 / asp, 1.0);
         float cov = 0.0;
         for (int j = 0; j < 8; j++) {
+            if (gate < 0.5) break;
             float an = float(j) * 0.785398;
             vec2 dv = vec2(cos(an), sin(an)) * kk;
             cov = max(cov, maskRaw(uv2 + dv * 0.004));
