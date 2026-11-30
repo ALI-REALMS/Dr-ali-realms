@@ -607,7 +607,7 @@ public final class ImpactRenderer
         u4("P5", c.centerX.get(), c.centerY.get(), c.grain.get(), c.posterize.get());
         u4("P6", c.shape.get(), c.shapeScale.get(), c.shapeSpeed.get(), c.shapeDensity.get());
         u4("P7", c.shapeGlow.get(), (float) Math.toRadians(c.shapeRot.get()), c.shapeFill.get(), Math.round(c.charMode.get()) + Math.min(1F, Math.max(0F, c.charShade.get())) * 0.99F);
-        boolean useMask = preDone && postDone && depthPre != null && depthPost != null
+        boolean useMask = !Compat.iris() && preDone && postDone && depthPre != null && depthPost != null
             && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
 
         u4("P8", Compat.iris() ? 1F : 0F, useMask ? 1F : 0F, useMask ? 1F / depthPre.textureWidth : 0F, useMask ? 1F / depthPre.textureHeight : 0F);
