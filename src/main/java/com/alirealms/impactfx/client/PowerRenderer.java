@@ -154,7 +154,7 @@ public final class PowerRenderer
             {
                 /* body aura: drawn later as a screen effect around the real silhouette of the actor */
                 ImpactRenderer.addAura(m, ox, oy, oz, clip.height.get(), clip.core.get(), clip.edge.get(), gain, time,
-                    clip.scale.get(), Math.min(1F, clip.count.get() / 60F), clip.radius.get(), clip.seed.get());
+                    clip.scale.get(), Math.min(1F, clip.count.get() / 60F), clip.radius.get(), clip.seed.get(), clip.bodyW.get());
 
                 continue;
             }
