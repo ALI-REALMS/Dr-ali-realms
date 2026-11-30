@@ -15,7 +15,7 @@ public class ImpactClip extends CameraClip
     public final ValueInt bg = new ValueInt("bg", 0xFFFFFF);
     public final ValueInt ink = new ValueInt("ink", 0x000000);
     /** character colour: 0 fixed, 1 auto contrast, 2 invert backdrop, 3 real character inverted */
-    public final ValueFloat charMode = new ValueFloat("charMode", 3F, 0F, 4F);
+    public final ValueFloat charMode = new ValueFloat("charMode", 3F, 0F, 5F);
     /** 1 = hide the scene detail in the backdrop (flat clean backdrop) */
     public final ValueFloat sceneHide = new ValueFloat("sceneHide", 0F, 0F, 1F);
     public final ValueFloat charShade = new ValueFloat("charShade", 0.85F, 0F, 1F);
