@@ -66,6 +66,14 @@ float maskDepth(vec2 u) {
     float la = linDepth(a), lb = linDepth(b);
     return (la - lb > 0.02 + 0.004 * lb) ? 1.0 : 0.0;
 }
+// surface of the final scene depth that lies inside this actor's body cylinder (works when no before/after silhouette exists, e.g. shader packs)
+float maskScene(vec2 u) {
+    float b = texture(Sampler1, u).r;
+    if (b >= 0.99999) return 0.0;
+    vec3 d = worldAt(u, b) - AP6.xyz;
+    if (length(d.xz) > 0.55) return 0.0;
+    return (d.y > 0.1 && d.y < AP5.y * 1.1 + 0.1) ? 1.0 : 0.0;
+}
 // body-shaped ellipsoid hit by the pixel ray (only when no depth silhouette exists at all)
 float maskBody(vec2 u) {
     vec3 rd = normalize(worldAt(u, 1.0));
@@ -79,6 +87,7 @@ float maskBody(vec2 u) {
 }
 // silhouette of THIS actor only
 float maskA(vec2 u) {
+    if (useDepth > 1.5) return maskScene(u);
     return useDepth > 0.5 ? maskDepth(u) : maskBody(u);
 }
 
@@ -99,15 +108,16 @@ void main() {
     float reg = regionAt(uv);
     if (reg <= 0.001) discard;
 
-    // does the depth silhouette contain this actor at all? (shader packs may give an empty one) -> otherwise use the body shape
-    if (AP6.w < 0.5) {
-        for (int i = 0; i < 8; i++) {
-            for (int j = 0; j < 8; j++) {
-                vec2 pu = ctr + vec2((float(i) / 7.0 - 0.5) * 0.9 * ah / asp, (float(j) / 7.0 - 0.5) * 0.95 * ah);
-                if (maskDepth(pu) > 0.5) useDepth = 1.0;
-            }
+    // which silhouette is usable? 1 = depth got nearer around the actor, 2 = final scene depth inside the body cylinder, else body shape
+    float hitsS = 0.0;
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 8; j++) {
+            vec2 pu = ctr + vec2((float(i) / 7.0 - 0.5) * 0.9 * ah / asp, (float(j) / 7.0 - 0.5) * 0.95 * ah);
+            if (AP6.w < 0.5 && maskDepth(pu) > 0.5) useDepth = 1.0;
+            hitsS += maskScene(pu);
         }
     }
+    if (useDepth < 0.5 && hitsS >= 3.0) useDepth = 2.0;
 
     float time = AP2.w;
     float seed = AP3.w;
