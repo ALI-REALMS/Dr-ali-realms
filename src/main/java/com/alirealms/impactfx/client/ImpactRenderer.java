@@ -25,6 +25,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.system.MemoryStack;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +45,12 @@ public final class ImpactRenderer
     private static Quaternionf snapRot = new Quaternionf();
     private static Vec3d snapPos = Vec3d.ZERO;
     private static Matrix4f snapProj = new Matrix4f();
+
+    private static RenderPipeline auraPipeline;
+    private static SimpleFramebuffer auraCopy;
+    private static final List<float[]> auraReq = new ArrayList<>();
+    private static Matrix4f auraProj = new Matrix4f();
+    private static Matrix4f auraView = new Matrix4f();
 
     public static volatile boolean enabled = true;
 
@@ -80,6 +87,7 @@ public final class ImpactRenderer
                so the effect is drawn later, from the HUD callback */
             if (!Compat.iris())
             {
+                runAura(MinecraftClient.getInstance().getFramebuffer());
                 run(false);
             }
         });
@@ -101,6 +109,7 @@ public final class ImpactRenderer
         if (Compat.iris())
         {
             Gfx.flushLate(hudTarget());
+            runAura(hudTarget());
             run(true);
         }
     }
@@ -123,6 +132,138 @@ public final class ImpactRenderer
         {}
 
         return main;
+    }
+
+    /** Power FX "Body aura": remember where the actor is on screen; drawn later around its silhouette */
+    public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
+                               float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW)
+    {
+        Matrix4f proj = new Matrix4f(Gfx.projection());
+
+        /* where the actor is on screen and how big: from its centre only, so it also works when the feet or the
+           head are outside the screen or even behind the camera */
+        org.joml.Vector4f vc = new org.joml.Vector4f(ox, oy + actorHeight * 0.5F, oz, 1F);
+
+        view.transform(vc);
+
+        float dist = Math.max(-vc.z, 0.3F);
+        float ah = actorHeight * proj.m11() / (2F * dist);
+        float cx = 0.5F;
+        float cy = 0.5F;
+
+        if (-vc.z > 0.3F)
+        {
+            org.joml.Vector4f cc = new org.joml.Vector4f(vc);
+
+            proj.transform(cc);
+            cx = cc.x / cc.w * 0.5F + 0.5F;
+            cy = cc.y / cc.w * 0.5F + 0.5F;
+        }
+
+        if (auraReq.size() > 16)
+        {
+            auraReq.clear();
+        }
+
+        auraProj = proj;
+        auraView = new Matrix4f(view);
+        auraReq.add(new float[] {
+            cx, cy - ah * 0.5F,
+            cx, cy + ah * 0.5F,
+            ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
+            ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
+            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz
+        });
+    }
+
+    private static void runAura(Framebuffer target)
+    {
+        try
+        {
+            if (auraReq.isEmpty() || !enabled)
+            {
+                return;
+            }
+
+            MinecraftClient mc = MinecraftClient.getInstance();
+            Framebuffer main = mc.getFramebuffer();
+            int w = main.textureWidth;
+            int h = main.textureHeight;
+
+            if (auraCopy == null)
+            {
+                auraCopy = new SimpleFramebuffer("impactfx aura depth", w, h, true);
+            }
+            else if (auraCopy.textureWidth != w || auraCopy.textureHeight != h)
+            {
+                auraCopy.resize(w, h);
+            }
+
+            auraCopy.copyDepthFrom(main);
+
+            if (auraPipeline == null)
+            {
+                auraPipeline = net.minecraft.client.gl.RenderPipelines.register(RenderPipeline.builder()
+                    .withLocation(Identifier.of("impactfx", "pipeline/aura"))
+                    .withVertexShader(Identifier.of("impactfx", "core/impact"))
+                    .withFragmentShader(Identifier.of("impactfx", "core/aura"))
+                    .withSampler("Sampler0")
+                    .withSampler("Sampler1")
+                    .withUniform("AuraData", UniformType.UNIFORM_BUFFER)
+                    .withVertexFormat(net.minecraft.client.render.VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withCull(false)
+                    .withBlend(com.mojang.blaze3d.pipeline.BlendFunction.LIGHTNING)
+                    .build());
+            }
+
+            CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+            Matrix4f invProj = new Matrix4f(auraProj).invert();
+            Matrix4f invView = new Matrix4f(auraView).invert();
+            float aspect = target.textureWidth / (float) target.textureHeight;
+
+            for (float[] r : auraReq)
+            {
+                GpuBuffer ubo;
+
+                try (MemoryStack stack = MemoryStack.stackPush())
+                {
+                    Std140Builder b = Std140Builder.onStack(stack, 128 + 7 * 16);
+
+                    b.putMat4f(invProj);
+                    b.putMat4f(invView);
+                    b.putVec4(r[0], r[1], r[2], r[3]);
+                    b.putVec4(r[10], 1F, r[12], r[13]);
+                    b.putVec4(r[4], r[5], r[6], r[11]);
+                    b.putVec4(r[7], r[8], r[9], r[15]);
+                    b.putVec4(0F, 0F, aspect, r[14]);
+                    b.putVec4(r[16], r[17], 0F, 0F);
+                    b.putVec4(r[18], r[19], r[20], 0F);
+
+                    ubo = RenderSystem.getDevice().createBuffer(() -> "impactfx aura", GpuBuffer.USAGE_UNIFORM, b.get());
+                }
+
+                try (RenderPass pass = encoder.createRenderPass(() -> "impactfx aura", target.getColorAttachmentView(), OptionalInt.empty()))
+                {
+                    pass.setPipeline(auraPipeline);
+                    pass.setUniform("AuraData", ubo);
+                    pass.bindTexture("Sampler0", auraCopy.getDepthAttachmentView(), RenderSystem.getSamplerCache().get(FilterMode.NEAREST));
+                    pass.bindTexture("Sampler1", auraCopy.getDepthAttachmentView(), RenderSystem.getSamplerCache().get(FilterMode.NEAREST));
+                    pass.draw(0, 3);
+                }
+
+                ubo.close();
+            }
+        }
+        catch (Throwable ignored)
+        {
+            /* never break rendering because of the aura */
+        }
+        finally
+        {
+            auraReq.clear();
+        }
     }
 
     private static void u4(String name, float a, float b, float c, float d)

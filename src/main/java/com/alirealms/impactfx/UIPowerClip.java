@@ -19,7 +19,7 @@ public class UIPowerClip extends UIClip<PowerClip>
     /* assigned in registerUI(), which the super constructor calls (no initializers on purpose) */
     private List<UIElement> presetButtons;
 
-    public UITrackpad type, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed;
+    public UITrackpad type, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, bodyW;
     public UIPropTransform xform;
     public UIColor core, edge;
 
@@ -58,18 +58,19 @@ public class UIPowerClip extends UIClip<PowerClip>
             }));
         }
 
-        this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball", 0, 5);
+        this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball|6 Body aura", 0, 6);
         this.actor = this.i(c.actor, "Replay number (follows it)", 1, 64);
         this.offX = this.f(c.offX, "Offset X", -50, 50);
         this.offY = this.f(c.offY, "Offset Y", -50, 50);
         this.offZ = this.f(c.offZ, "Offset Z", -50, 50);
-        this.radius = this.f(c.radius, "Radius", 0.05, 30);
-        this.height = this.f(c.height, "Height", 0.1, 100);
-        this.scale = this.f(c.scale, "Size", 0.05, 30);
-        this.count = this.i(c.count, "Count", 1, 120);
+        this.radius = this.f(c.radius, "Radius (body aura: glow width)", 0.05, 30);
+        this.height = this.f(c.height, "Height (body aura: character height)", 0.1, 100);
+        this.scale = this.f(c.scale, "Size (body aura: flame height)", 0.05, 30);
+        this.count = this.i(c.count, "Count (body aura: lightning)", 1, 120);
         this.speed = this.f(c.speed, "Speed", 0, 10);
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
+        this.bodyW = this.f(c.bodyW, "Body half width (body aura: keeps neighbours out)", 0.1, 5);
         this.xform = this.transform(c.xform);
         this.core = this.color(c.core);
         this.edge = this.color(c.edge);
@@ -85,6 +86,6 @@ public class UIPowerClip extends UIClip<PowerClip>
         this.panels.add(this.section(IKey.raw("Transform: move / rotate / scale (like a character)"), this.xform));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
-        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.count, this.speed, this.intensity, this.seed));
+        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.count, this.speed, this.intensity, this.seed, this.bodyW));
     }
 }

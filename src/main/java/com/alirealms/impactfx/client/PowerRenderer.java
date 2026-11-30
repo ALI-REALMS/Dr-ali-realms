@@ -149,6 +149,15 @@ public final class PowerRenderer
             float time = rel / 20F * clip.speed.get();
             float progress = Math.min(1F, Math.max(0F, rel / duration));
 
+            if (clip.type.get() == 6)
+            {
+                /* body aura: drawn later as a screen effect around the silhouette of the actor */
+                ImpactRenderer.addAura(base, ox, oy, oz, clip.height.get(), clip.core.get(), clip.edge.get(), gain, time,
+                    clip.scale.get(), Math.min(1F, clip.count.get() / 60F), clip.radius.get(), clip.seed.get(), clip.bodyW.get());
+
+                continue;
+            }
+
             Gfx.begin();
 
             switch (clip.type.get())

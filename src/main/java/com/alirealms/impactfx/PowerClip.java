@@ -12,9 +12,9 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 /** 3D energy / power effect that follows a replay (actor) of the film. */
 public class PowerClip extends CameraClip
 {
-    public static final String[] TYPES = {"Aura", "Energy pillar", "Shockwave rings", "Charge-up orbs", "Energy burst", "Energy ball"};
+    public static final String[] TYPES = {"Aura", "Energy pillar", "Shockwave rings", "Charge-up orbs", "Energy burst", "Energy ball", "Body aura (flames)"};
 
-    public final ValueInt type = new ValueInt("type", 0, 0, 5);
+    public final ValueInt type = new ValueInt("type", 0, 0, 6);
     /** 1-based number of the replay in the film (first replay = 1). */
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     public final ValueFloat offX = new ValueFloat("offX", 0F, -50F, 50F);
@@ -26,6 +26,8 @@ public class PowerClip extends CameraClip
     public final ValueInt count = new ValueInt("count", 24, 1, 120);
     public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 10F);
     public final ValueFloat intensity = new ValueFloat("intensity", 1F, 0F, 3F);
+    /** body aura: half width (metres) of the column around the actor; keeps neighbours' silhouettes out of this aura */
+    public final ValueFloat bodyW = new ValueFloat("bodyW", 0.5F, 0.1F, 5F);
     public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
     /** position / rotation / size of the effect, edited like a character's transform */
     public final ValueTransform xform = new ValueTransform("xform", new Transform());
@@ -48,6 +50,7 @@ public class PowerClip extends CameraClip
         this.add(this.speed);
         this.add(this.intensity);
         this.add(this.seed);
+        this.add(this.bodyW);
         this.add(this.xform);
         this.add(this.core);
         this.add(this.edge);
