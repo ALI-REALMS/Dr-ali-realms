@@ -104,7 +104,11 @@ public final class ImpactRenderer
 
         WorldRenderEvents.START.register((context) ->
         {
-            auraReq.clear();
+            if (auraReq.size() > 16)
+            {
+                auraReq.clear();
+            }
+
             preDone = false;
             postDone = false;
         });
@@ -341,6 +345,11 @@ public final class ImpactRenderer
         auraProj = proj;
         auraView = new Matrix4f(view);
         auraSeen = System.nanoTime();
+        if (auraReq.size() > 16)
+        {
+            auraReq.clear();
+        }
+
         auraReq.add(new float[] {
             foot.x, foot.y,
             head.x, head.y,

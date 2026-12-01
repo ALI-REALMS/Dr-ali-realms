@@ -235,5 +235,10 @@ void main() {
     col += hot * em * 1.4;
 
     col *= AP1.x * reg;
+    // DEBUG (1.20.1 only, temporary): magenta = actor centre, cyan = feet, yellow = head
+    vec2 dk = vec2(asp, 1.0);
+    if (length((uv - ctr) * dk) < 0.012) col = vec3(2.0, 0.0, 2.0);
+    if (length((uv - footP) * dk) < 0.01) col = vec3(0.0, 2.0, 2.0);
+    if (length((uv - headP) * dk) < 0.01) col = vec3(2.0, 2.0, 0.0);
     fragColor = vec4(1.0 - exp(-col * 1.1), 1.0);
 }
