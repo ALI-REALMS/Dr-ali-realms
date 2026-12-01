@@ -55,9 +55,6 @@ public final class ImpactRenderer
     private static SimpleFramebuffer depthPost;
     private static boolean preDone;
     private static boolean postDone;
-    private static SimpleFramebuffer auraDepth;
-    private static boolean auraSnap;
-    private static boolean auraSnapOk;
     private static volatile BaseFilmController lastController;
     private static volatile BaseFilmController pending;
     private static Quaternionf snapRot = new Quaternionf();
@@ -205,14 +202,14 @@ public final class ImpactRenderer
             return;
         }
 
-        if (!pre && !preDone && !auraSnap)
+        if (!pre && !preDone)
         {
             return;
         }
 
         try
         {
-            if (pre && !auraSnap && !hasImpactClips())
+            if (pre && !hasImpactClips())
             {
                 return;
             }
@@ -253,12 +250,7 @@ public final class ImpactRenderer
 
             SimpleFramebuffer target;
 
-            if (auraSnap)
-            {
-                auraDepth = ensure(auraDepth, w, h);
-                target = auraDepth;
-            }
-            else if (pre)
+            if (pre)
             {
                 depthPre = ensure(depthPre, w, h);
                 target = depthPre;
@@ -300,11 +292,7 @@ public final class ImpactRenderer
             GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
             GlStateManager._activeTexture(prevUnit);
 
-            if (auraSnap)
-            {
-                auraSnapOk = true;
-            }
-            else if (pre)
+            if (pre)
             {
                 preDone = true;
                 postDone = false;
@@ -316,11 +304,8 @@ public final class ImpactRenderer
         }
         catch (Throwable t)
         {
-            if (!auraSnap)
-            {
-                preDone = false;
-                postDone = false;
-            }
+            preDone = false;
+            postDone = false;
         }
     }
 
@@ -384,29 +369,10 @@ public final class ImpactRenderer
                 return;
             }
 
-            /* same method as the 1.21.11 build: the depth of the finished scene inside the actor's body cylinder
-               (no before/after snapshots); the shader falls back to a body shape only when there is no depth at all */
-            boolean depthOk = false;
-            boolean analytic = false;
-            boolean fresh = false;
-
-            if (!Compat.iris())
-            {
-                /* depth of the framebuffer the finished scene (with the actors) is in right now */
-                auraSnap = true;
-                auraSnapOk = false;
-
-                try
-                {
-                    snapshot(false, false);
-                }
-                finally
-                {
-                    auraSnap = false;
-                }
-
-                fresh = auraSnapOk && auraDepth != null;
-            }
+            boolean depthOk = preDone && postDone && depthPre != null && depthPost != null
+                && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight;
+            /* shader packs: the depth silhouette is unreliable, use the body-shaped fallback */
+            boolean analytic = !depthOk;
 
             MinecraftClient mc = MinecraftClient.getInstance();
             int w = target.textureWidth;
@@ -419,10 +385,8 @@ public final class ImpactRenderer
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
             RenderSystem.setShader(() -> auraProg);
-            int dTex = fresh ? auraDepth.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment();
-
-            RenderSystem.setShaderTexture(0, dTex);
-            RenderSystem.setShaderTexture(1, dTex);
+            RenderSystem.setShaderTexture(0, depthOk ? depthPre.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
+            RenderSystem.setShaderTexture(1, depthOk ? depthPost.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
 
             GlUniform g = auraProg.getUniform("InvProj");
 
@@ -474,6 +438,12 @@ public final class ImpactRenderer
         }
         finally
         {
+            /* whatever happened above, leave the GL state the way the rest of the frame expects it */
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
             auraReq.clear();
         }
     }
