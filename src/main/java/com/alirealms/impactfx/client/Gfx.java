@@ -94,6 +94,11 @@ final class Gfx
         additive = true;
     }
 
+    /** depth test is always off in this pipeline */
+    static void depth(boolean on)
+    {
+    }
+
     /** normal alpha blending (for dark voids) */
     static void blendNormal()
     {
