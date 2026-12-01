@@ -86,7 +86,7 @@ public class UIImpactClip extends UIClip<ImpactClip>
         this.centerX = this.f(c.centerX, "Center X", 0, 1);
         this.centerY = this.f(c.centerY, "Center Y", 0, 1);
 
-        this.shape = this.i(c.shape, "Shape 0 off|1 Star|2 Bolt|3 Rain|4 Splat|5 Ink|6 Slash|7 Eye", 0, 7);
+        this.shape = this.i(c.shape, "Shape 0 off|1 Star|2 Bolt|3 Rain|4 Splat|5 Ink|6 Slash|7 Eye|8 Crack", 0, 8);
         this.shapeScale = this.f(c.shapeScale, "Shape size", 0.2, 3);
         this.shapeSpeed = this.f(c.shapeSpeed, "Shape speed", 0, 5);
         this.shapeDensity = this.f(c.shapeDensity, "Shape density", 0.2, 3);
