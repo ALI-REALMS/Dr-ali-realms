@@ -397,6 +397,8 @@ public final class SlashRenderer
             return;
         }
 
+        /* draw over the character: the blade starts inside the arm, so depth testing would hide it while waving */
+        Gfx.depth(false);
         Gfx.begin();
 
         /* the blade itself, visible even when the hand is not moving */
@@ -425,12 +427,31 @@ public final class SlashRenderer
             prev = cur;
         }
 
+        /* camera-facing streak along the path of the tip: always visible, also for small waves */
+        prev = null;
+
+        for (double[] cur : hist)
+        {
+            if (prev != null)
+            {
+                float a0 = (float) Math.pow(clamp01(1F - (rel - (float) prev[0]) / life), 1.3);
+                float a1 = (float) Math.pow(clamp01(1F - (rel - (float) cur[0]) / life), 1.3);
+
+                RiftRenderer.ribbon((float) (prev[4] - cam.x), (float) (prev[5] - cam.y), (float) (prev[6] - cam.z),
+                    (float) (cur[4] - cam.x), (float) (cur[5] - cam.y), (float) (cur[6] - cam.z),
+                    reach * 0.07F * a0, reach * 0.07F * a1, 0.5F, a0, a1);
+            }
+
+            prev = cur;
+        }
+
         if (live)
         {
             PowerRenderer.glow((float) (tx - cam.x), (float) (ty - cam.y), (float) (tz - cam.z), reach * 0.12F, 0.5F, 0.9F);
         }
 
         Gfx.end();
+        Gfx.depth(true);
     }
 
     /**

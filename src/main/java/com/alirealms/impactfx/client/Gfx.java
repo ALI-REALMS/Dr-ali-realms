@@ -169,6 +169,24 @@ final class Gfx
         RenderSystem.enableDepthTest();
     }
 
+    /** depth test on/off for the geometry drawn next (shader-pack mode never uses it) */
+    static void depth(boolean on)
+    {
+        if (late)
+        {
+            return;
+        }
+
+        if (on)
+        {
+            RenderSystem.enableDepthTest();
+        }
+        else
+        {
+            RenderSystem.disableDepthTest();
+        }
+    }
+
     /** normal alpha blending (for dark voids) */
     static void blendNormal()
     {
