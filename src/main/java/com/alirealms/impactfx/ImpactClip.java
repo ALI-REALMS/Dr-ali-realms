@@ -46,8 +46,8 @@ public class ImpactClip extends CameraClip
     public final ValueFloat centerX = new ValueFloat("centerX", 0.5F, 0F, 1F);
     public final ValueFloat centerY = new ValueFloat("centerY", 0.5F, 0F, 1F);
 
-    /** overlay shape: 0 none, 1 starburst, 2 lightning burst, 3 light rain, 4 speed lines + splats, 5 radial ink, 6 diagonal ink, 7 ink eye */
-    public final ValueInt shape = new ValueInt("shape", 0, 0, 7);
+    /** overlay shape: 0 none, 1 starburst, 2 lightning burst, 3 light rain, 4 speed lines + splats, 5 radial ink, 6 diagonal ink, 7 ink eye, 8 block cracks on black */
+    public final ValueInt shape = new ValueInt("shape", 0, 0, 8);
     public final ValueFloat shapeScale = new ValueFloat("shapeScale", 1F, 0.2F, 3F);
     public final ValueFloat shapeSpeed = new ValueFloat("shapeSpeed", 1F, 0F, 5F);
     public final ValueFloat shapeDensity = new ValueFloat("shapeDensity", 1F, 0.2F, 3F);
