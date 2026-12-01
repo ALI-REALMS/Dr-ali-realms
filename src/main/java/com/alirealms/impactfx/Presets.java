@@ -4,7 +4,7 @@ public final class Presets
 {
     public static final String[] NAMES = {
         "Charcoal Slam", "Color Swap (aura)", "Manga Speed Lines", "Spider-Verse Pop", "White Flash Hit", "Negative Shock",
-        "Starburst Zoom", "Lightning Burst", "Light Rain", "Anime Splat Burst", "Manga Radial Ink", "Diagonal Ink Slash", "Ink Eye Burst"
+        "Starburst Zoom", "Lightning Burst", "Light Rain", "Anime Splat Burst", "Manga Radial Ink", "Diagonal Ink Slash", "Ink Eye Burst", "Block Crack (black)"
     };
 
     private Presets() {}
@@ -81,6 +81,10 @@ public final class Presets
             case 12: /* Ink Eye Burst */
                 c.shape.set(7); c.ink.set(0x000000); c.accent.set(0xFF5A1F); c.shapeCol1.set(0x1A0A06); c.shapeCol2.set(0xFFFFFF);
                 c.shapeFill.set(1F); c.grain.set(0.15F); c.duration.set(12);
+                break;
+            case 13: /* Block Crack (black) */
+                c.shape.set(8); c.bg.set(0x000000); c.ink.set(0x05060A); c.shapeCol1.set(0xFFFFFF); c.shapeCol2.set(0x9FC8FF);
+                c.shapeFill.set(1F); c.shapeDensity.set(2F); c.shapeGlow.set(1.2F); c.grain.set(0.05F); c.duration.set(40);
                 break;
             default:
                 break;

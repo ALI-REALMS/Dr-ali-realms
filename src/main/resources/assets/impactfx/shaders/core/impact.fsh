@@ -337,6 +337,41 @@ float maskEdge(vec2 u, vec2 k) {
     return 100.0;
 }
 
+const uint CRK[160] = uint[160](0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00004000u,0x00018000u,0x00020000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00001000u,0x00001000u,0x00046000u,0x00098000u,0x00010000u,0x00020000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00001000u,0x00001000u,0x00501000u,0x00A46000u,0x00098000u,0x00010000u,0x00010000u,0x00024000u,0x00008000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00004000u,0x00009000u,0x01041000u,0x02581400u,0x00A46800u,0x00098000u,0x00010000u,0x00010000u,0x00025000u,0x0000A000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00010000u,0x00024000u,0x04049000u,0x09041000u,0x02581500u,0x00A46A40u,0x00098080u,0x00010000u,0x00010000u,0x00025400u,0x0001A800u,0x00020000u,0x00000000u,0x00000000u,0x00000000u,0x00000000u,0x00051000u,0x000A6000u,0x14049000u,0x29041100u,0x02581500u,0x00A46A40u,0x00098090u,0x00010020u,0x00010400u,0x00025400u,0x0001A900u,0x00060200u,0x00080000u,0x00000000u,0x00000000u,0x00000400u,0x00051800u,0x000A6000u,0x14049100u,0x29041100u,0x02581500u,0x00646A40u,0x00898090u,0x00010110u,0x00050620u,0x000A5400u,0x0001A900u,0x00560240u,0x00A80080u,0x00000000u,0x00000000u,0x00000500u,0x00051A00u,0x040A6050u,0x141491A0u,0x69241100u,0x82581500u,0x00646A40u,0x00498490u,0x01810910u,0x02050620u,0x005A5400u,0x00A1A904u,0x00560258u,0x01A901A0u,0x02020200u,0x20021000u,0x01102540u,0x06251A84u,0x040A6058u,0x141491A4u,0x69241108u,0x82581500u,0x00646A40u,0x00498490u,0x11810910u,0x26050621u,0x045A5406u,0x08A1A904u,0x00560258u,0x05A90590u,0x1A010A20u,0x21121010u,0x01102560u,0x06251A84u,0x040A6058u,0x141491A5u,0x6924110Au,0x82581500u,0x00646A45u,0x4049849Au,0x91810910u,0x26050621u,0x045A5406u,0x58A1A904u,0xA0560258u,0x05A90590u,0x1A010A10u);
+int crackPx(int stage, ivec2 q) {
+    uint row = CRK[stage * 16 + q.y];
+    return int((row >> uint(q.x * 2)) & 3u);
+}
+// Minecraft block-break cracks on the (black) screen; the light-grey texels catch a moving light reflection
+vec3 shCrack(vec2 q, float t, float prog, float sc, float spd, float dens, float seed, vec3 c1, vec3 c2, float asp) {
+    float n = max(1.0, floor(dens / sc + 0.5));
+    float cols = n < 1.5 ? 1.0 : floor(n * asp + 0.5);
+    vec2 g = vec2((q.x / asp + 0.5) * cols, (q.y + 0.5) * n);
+    vec2 cell = floor(g);
+    vec2 f = fract(g);
+    float h = hash21(cell + seed);
+    if (h > 0.5) f.x = 1.0 - f.x;
+    if (fract(h * 7.0) > 0.5) f.y = 1.0 - f.y;
+    if (fract(h * 13.0) > 0.5) f = f.yx;
+    float delay = (cols * n) > 1.5 ? fract(h * 3.7) * 1.8 : 0.0;
+    float sg = clamp(prog / 0.7 * 10.0 - delay, 0.0, 9.99);
+    int st = int(sg);
+    ivec2 px = ivec2(min(f * 16.0, vec2(15.0)));
+    int s = crackPx(st, px);
+    if (s == 0) return vec3(0.0);
+    float lvl = s == 2 ? 1.0 : 0.38;
+    float a = 0.75;
+    float v = dot(q, vec2(cos(a), sin(a)));
+    float pos = fract(t * 0.012 * max(spd, 0.02) + 0.2);
+    float c = mix(-1.1, 1.1, pos);
+    float band = exp(-pow((v - c) / 0.2, 2.0));
+    float pos2 = fract(t * 0.007 * max(spd, 0.02) + 0.65);
+    float band2 = 0.5 * exp(-pow((v - mix(1.1, -1.1, pos2)) / 0.3, 2.0));
+    float sp = hash21(floor(f * 16.0) + cell * 17.0 + floor(t * 0.4));
+    float glint = 0.3 + 0.95 * max(band, band2) + 0.35 * step(0.94, sp);
+    return mix(c1, c2, clamp(band, 0.0, 1.0)) * lvl * glint;
+}
+
 void main() {
     float t = P0.x, prog = P0.y, amt = P0.z, asp = P0.w;
     int mode0 = int(P1.x + 0.5);
@@ -496,13 +531,14 @@ void main() {
         vec2 qs = rot2(p, rotA);
         float grow = 1.0 - pow(1.0 - clamp(prog / 0.2, 0.0, 1.0), 3.0);
 
-        if (shape <= 4) {
+        if (shape <= 4 || shape == 8) {
             vec3 add = vec3(0.0);
             world = mix(world, ColBg.rgb, fillA);
 
             if (shape == 1) add = shStarburst(qs, t, grow, sc, spd, dens, seed);
             else if (shape == 2) add = shLightning(qs, t, grow, sc, spd, dens, seed);
             else if (shape == 3) add = shRain(qs, t, sc, spd, dens, seed);
+            else if (shape == 8) add = shCrack(qs, t, prog, sc, spd, dens, seed, ColS1.rgb, ColS2.rgb, asp);
             else add = shSplat(qs, t, grow, sc, spd, dens, seed);
 
             world = clamp(world + add * glowK, 0.0, 1.0);
@@ -523,7 +559,7 @@ void main() {
     }
 
     vec3 paper3 = bg;
-    if (shape >= 5) paper3 = mix(bg, ColS2.rgb, P7.z);
+    if (shape >= 5 && shape != 8) paper3 = mix(bg, ColS2.rgb, P7.z);
     else if (shape > 0) paper3 = mix(bg, ColBg.rgb, P7.z);
     float pl3 = dot(paper3, vec3(0.299, 0.587, 0.114));
     float gr = (vnoise(uv * vec2(asp, 1.0) * 420.0 + floor(t) * 7.3) - 0.5) * grain;
@@ -532,7 +568,7 @@ void main() {
 
     // stable backdrop colour of this impact (not the per-pixel lines), so the character flips once per impact
     vec3 paper = bg;
-    if (shape >= 5) paper = mix(bg, ColS2.rgb, P7.z);
+    if (shape >= 5 && shape != 8) paper = mix(bg, ColS2.rgb, P7.z);
     else if (shape > 0) paper = mix(bg, ColBg.rgb, P7.z);
     float pl = dot(paper, vec3(0.299, 0.587, 0.114));
 
