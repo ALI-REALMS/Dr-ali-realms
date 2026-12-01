@@ -104,11 +104,7 @@ public final class ImpactRenderer
 
         WorldRenderEvents.START.register((context) ->
         {
-            if (auraReq.size() > 16)
-            {
-                auraReq.clear();
-            }
-
+            auraReq.clear();
             preDone = false;
             postDone = false;
         });

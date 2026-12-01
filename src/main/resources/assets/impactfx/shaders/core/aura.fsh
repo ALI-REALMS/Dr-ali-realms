@@ -74,16 +74,14 @@ float maskScene(vec2 u) {
     if (length(d.xz) > 0.55) return 0.0;
     return (d.y > 0.1 && d.y < AP5.y * 1.1 + 0.1) ? 1.0 : 0.0;
 }
-// body-shaped ellipsoid hit by the pixel ray (only when no depth silhouette exists at all)
+// body shape (head, torso+arms, legs) drawn straight in screen space around the actor: needs no depth and no world
+// reconstruction, so it still works when those are unusable (used only when no real silhouette was found)
 float maskBody(vec2 u) {
-    vec3 rd = normalize(worldAt(u, 1.0));
-    float rx = clamp(hw * 0.4, 0.25, 0.5), ry = max(AP5.y * 0.5, 0.3);
-    vec3 c = AP6.xyz + vec3(0.0, ry, 0.0);
-    vec3 o = -c / vec3(rx, ry, rx);
-    vec3 dd = rd / vec3(rx, ry, rx);
-    float qa = dot(dd, dd), qb = dot(o, dd), qc = dot(o, o) - 1.0;
-    float disc = qb * qb - qa * qc;
-    return (disc > 0.0 && (-qb - sqrt(disc)) / qa > 0.0) ? 1.0 : 0.0;
+    vec2 d = vec2((u.x - ctr.x) * asp, u.y - ctr.y);
+    float torso = length((d - vec2(0.0, 0.07 * ah)) / vec2(0.21 * ah, 0.21 * ah));
+    float head = length((d - vec2(0.0, 0.39 * ah)) / vec2(0.115 * ah, 0.115 * ah));
+    float legs = length((d - vec2(0.0, -0.27 * ah)) / vec2(0.115 * ah, 0.235 * ah));
+    return (torso < 1.0 || head < 1.0 || legs < 1.0) ? 1.0 : 0.0;
 }
 // silhouette of THIS actor only
 float maskA(vec2 u) {
