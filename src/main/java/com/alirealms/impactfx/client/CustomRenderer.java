@@ -186,7 +186,7 @@ public final class CustomRenderer
 
         if (!clips.isEmpty())
         {
-            toast("ALI custom fx v6", "hook reached, clips=" + clips.size());
+            toast("ALI custom fx v7", "hook reached, clips=" + clips.size());
         }
 
         if (clips.isEmpty())
@@ -232,23 +232,16 @@ public final class CustomRenderer
 
             if (clip.mode.get() == 0)
             {
-                org.joml.Vector3f fw = new org.joml.Vector3f();
-
-                context.camera().getRotation().transform(0F, 0F, 1F, fw);
-
-                double fxh = fw.x, fzh = fw.z, hl = Math.sqrt(fxh * fxh + fzh * fzh);
-
-                if (hl > 1e-4)
-                {
-                    fxh /= hl; fzh /= hl;
-                }
-
+                /* look direction from the camera yaw / pitch (Minecraft: yaw 0 looks along +Z) */
+                double yr = Math.toRadians(context.camera().getYaw()), pr = Math.toRadians(context.camera().getPitch());
+                double lx = -Math.sin(yr) * Math.cos(pr), ly = -Math.sin(pr), lz = Math.cos(yr) * Math.cos(pr);
+                double fxh = -Math.sin(yr), fzh = Math.cos(yr);
                 double d = clip.distance.get();
 
                 /* x = to the right of the camera, z = further away */
-                ox = cam.x + fw.x * d + clip.x.get() * fzh + clip.z.get() * fxh;
-                oy = cam.y + fw.y * d + clip.y.get();
-                oz = cam.z + fw.z * d - clip.x.get() * fxh + clip.z.get() * fzh;
+                ox = cam.x + lx * d + clip.x.get() * -fzh + clip.z.get() * fxh;
+                oy = cam.y + ly * d + clip.y.get();
+                oz = cam.z + lz * d + clip.x.get() * fxh + clip.z.get() * fzh;
                 shiftY = -clip.layers.get() * clip.spacing.get() * clip.scale.get() * 0.5D;
             }
             else if (clip.mode.get() == 2)
