@@ -121,8 +121,30 @@ public final class CustomRenderer
             float yawBase = clip.yaw.get();
 
             int actor = clip.actor.get();
+            double shiftY = 0;
 
-            if (actor > 0)
+            if (clip.mode.get() == 0)
+            {
+                org.joml.Vector3f fw = new org.joml.Vector3f();
+
+                context.camera().getRotation().transform(0F, 0F, 1F, fw);
+
+                double fxh = fw.x, fzh = fw.z, hl = Math.sqrt(fxh * fxh + fzh * fzh);
+
+                if (hl > 1e-4)
+                {
+                    fxh /= hl; fzh /= hl;
+                }
+
+                double d = clip.distance.get();
+
+                /* x = to the right of the camera, z = further away */
+                ox = cam.x + fw.x * d + clip.x.get() * fzh + clip.z.get() * fxh;
+                oy = cam.y + fw.y * d + clip.y.get();
+                oz = cam.z + fw.z * d - clip.x.get() * fxh + clip.z.get() * fzh;
+                shiftY = -clip.layers.get() * clip.spacing.get() * clip.scale.get() * 0.5D;
+            }
+            else if (clip.mode.get() == 2)
             {
                 if (actor > replays.size())
                 {
@@ -231,7 +253,7 @@ public final class CustomRenderer
                         ms.push();
                         ms.translate(ox - cam.x, oy - cam.y, oz - cam.z);
                         ms.multiply(new org.joml.Quaternionf().rotateY((float) Math.toRadians(-yawBase)));
-                        ms.translate(px + sx, py, pz + sz);
+                        ms.translate(px + sx, py + shiftY, pz + sz);
                         ms.translate(size * 0.5F, size * 0.5F, size * 0.5F);
 
                         if (spin != 0F)

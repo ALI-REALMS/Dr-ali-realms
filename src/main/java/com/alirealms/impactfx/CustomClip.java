@@ -17,8 +17,12 @@ public class CustomClip extends CameraClip
     public final ValueString toBlock = new ValueString("toBlock", "minecraft:cobblestone");
     /** 0 = stay cracked, 1 = vanish, 2 = turn into toBlock, 3 = shatter (fly apart) */
     public final ValueInt endMode = new ValueInt("endMode", 0, 0, 3);
-    /** 0 = world position, k = relative to replay k */
-    public final ValueInt actor = new ValueInt("actor", 0, 0, 64);
+    /** 0 = in front of the camera (default), 1 = world coordinates, 2 = relative to a replay */
+    public final ValueInt mode = new ValueInt("mode", 0, 0, 2);
+    /** mode 0: distance in front of the camera */
+    public final ValueFloat distance = new ValueFloat("distance", 4F, 0.5F, 100F);
+    /** mode 2: replay number */
+    public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     public final ValueFloat x = new ValueFloat("x", 0F, -100000F, 100000F);
     public final ValueFloat y = new ValueFloat("y", 0F, -100000F, 100000F);
     public final ValueFloat z = new ValueFloat("z", 0F, -100000F, 100000F);
@@ -52,6 +56,8 @@ public class CustomClip extends CameraClip
         this.add(this.block);
         this.add(this.toBlock);
         this.add(this.endMode);
+        this.add(this.mode);
+        this.add(this.distance);
         this.add(this.actor);
         this.add(this.x);
         this.add(this.y);

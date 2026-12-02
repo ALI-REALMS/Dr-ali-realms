@@ -35,7 +35,7 @@ public class UICustomClip extends UIClip<CustomClip>
     private String presetName = "my_effect";
 
     public UITextbox block, toBlock, name;
-    public UITrackpad endMode, actor, x, y, z, yaw, scale, cols, layers, rows, spacing, startDelay, breakTime, curve, stagger, stage, shake, debrisTime, burst, seed;
+    public UITrackpad endMode, mode, distance, actor, x, y, z, yaw, scale, cols, layers, rows, spacing, startDelay, breakTime, curve, stagger, stage, shake, debrisTime, burst, seed;
 
     public UICustomClip(CustomClip clip, IUIClipsDelegate editor)
     {
@@ -141,7 +141,9 @@ public class UICustomClip extends UIClip<CustomClip>
         this.load = new UIButton(IKey.raw("Load effect from file"), (b) -> this.loadFile());
 
         this.endMode = this.i(c.endMode, "When broken 0 stay|1 vanish|2 become block|3 shatter", 0, 3);
-        this.actor = this.i(c.actor, "Place relative to replay (0 = world coordinates)", 0, 64);
+        this.mode = this.i(c.mode, "Place 0 in front of camera|1 world coords|2 relative to replay", 0, 2);
+        this.distance = this.f(c.distance, "Distance in front of camera", 0.5, 100);
+        this.actor = this.i(c.actor, "Replay number (place mode 2)", 1, 64);
         this.x = this.f(c.x, "X", -100000, 100000);
         this.y = this.f(c.y, "Y", -100000, 100000);
         this.z = this.f(c.z, "Z", -100000, 100000);
@@ -174,7 +176,7 @@ public class UICustomClip extends UIClip<CustomClip>
         this.panels.add(this.section(IKey.raw("Turns into (when 'become block')"), this.toBlock));
         this.panels.add(this.section(IKey.raw("Pick the new block"), this.toButtons.toArray(new UIElement[0])));
         this.panels.add(this.section(IKey.raw("Shatter"), this.debrisTime, this.burst));
-        this.panels.add(this.section(IKey.raw("Place"), this.actor, this.x, this.y, this.z, this.yaw, this.scale));
+        this.panels.add(this.section(IKey.raw("Place (X Y Z = offset; mode 0 = from the camera, 1 = world, 2 = from replay)"), this.mode, this.distance, this.actor, this.x, this.y, this.z, this.yaw, this.scale));
         this.panels.add(this.section(IKey.raw("Grid of blocks"), this.cols, this.layers, this.rows, this.spacing, this.seed));
         this.panels.add(this.section(IKey.raw("Share: file name, then save / load (config/impactfx/custom)"), this.name, this.save, this.load));
     }
