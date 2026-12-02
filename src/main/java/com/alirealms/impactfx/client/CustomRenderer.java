@@ -31,6 +31,29 @@ public final class CustomRenderer
     private static final boolean DEBUG_MARKER = true;
     private static final java.util.List<float[]> markers = new java.util.ArrayList<>();
     private static CustomClip currentClip;
+    private static long lastToast;
+
+    /** visible in any screen (the film editor hides chat and the title does not refresh) */
+    private static void toast(String a, String b)
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - lastToast < 2500L)
+        {
+            return;
+        }
+
+        lastToast = now;
+
+        try
+        {
+            net.minecraft.client.toast.SystemToast.add(MinecraftClient.getInstance().getToastManager(),
+                net.minecraft.client.toast.SystemToast.Type.PERIODIC_NOTIFICATION, net.minecraft.text.Text.literal(a), net.minecraft.text.Text.literal(b));
+        }
+        catch (Throwable ignored)
+        {}
+    }
+
     private static long lastStatus;
 
     private static void status(CustomClip clip, String text)
@@ -43,6 +66,7 @@ public final class CustomRenderer
         }
 
         lastStatus = now;
+        toast("ALI custom fx", text);
 
         try
         {
@@ -72,6 +96,8 @@ public final class CustomRenderer
                 catch (Throwable t)
                 {
                     /* never break the film render because of a bad block id etc.; tell the user once in a while */
+                    toast("ALI custom fx ERROR", String.valueOf(t));
+
                     long now = System.currentTimeMillis();
 
                     if (now - lastErr > 3000L)
@@ -157,6 +183,11 @@ public final class CustomRenderer
         }
 
         List<CustomClip> clips = controller.film.camera.getClips(CustomClip.class);
+
+        if (!clips.isEmpty())
+        {
+            toast("ALI custom fx v6", "hook reached, clips=" + clips.size());
+        }
 
         if (clips.isEmpty())
         {
