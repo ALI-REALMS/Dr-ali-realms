@@ -1,0 +1,88 @@
+package com.alirealms.impactfx;
+
+import mchorse.bbs_mod.camera.clips.CameraClip;
+import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
+
+/** Custom block effects: ready-to-place blocks with the Minecraft break (crack) animation. */
+public class CustomClip extends CameraClip
+{
+    /** block id, e.g. minecraft:stone */
+    public final ValueString block = new ValueString("block", "minecraft:stone");
+    /** block it turns into when endMode = 2 */
+    public final ValueString toBlock = new ValueString("toBlock", "minecraft:cobblestone");
+    /** 0 = stay cracked, 1 = vanish, 2 = turn into toBlock, 3 = shatter (fly apart) */
+    public final ValueInt endMode = new ValueInt("endMode", 0, 0, 3);
+    /** 0 = world position, k = relative to replay k */
+    public final ValueInt actor = new ValueInt("actor", 0, 0, 64);
+    public final ValueFloat x = new ValueFloat("x", 0F, -100000F, 100000F);
+    public final ValueFloat y = new ValueFloat("y", 0F, -100000F, 100000F);
+    public final ValueFloat z = new ValueFloat("z", 0F, -100000F, 100000F);
+    public final ValueFloat yaw = new ValueFloat("yaw", 0F, -360F, 360F);
+    public final ValueFloat scale = new ValueFloat("scale", 1F, 0.05F, 20F);
+    /** blocks along X / Y / Z */
+    public final ValueInt cols = new ValueInt("cols", 1, 1, 24);
+    public final ValueInt layers = new ValueInt("layers", 1, 1, 24);
+    public final ValueInt rows = new ValueInt("rows", 1, 1, 24);
+    public final ValueFloat spacing = new ValueFloat("spacing", 1F, 0.1F, 10F);
+    /** ticks after the clip starts before the cracks begin */
+    public final ValueInt startDelay = new ValueInt("startDelay", 0, 0, 2000);
+    /** ticks the cracks need to grow from nothing to fully broken (0 = until the clip ends) */
+    public final ValueInt breakTime = new ValueInt("breakTime", 20, 0, 2000);
+    /** 0 linear, 1 slow then fast, 2 fast then slow */
+    public final ValueInt curve = new ValueInt("curve", 0, 0, 2);
+    /** 0..1: each block starts its cracks at a different moment */
+    public final ValueFloat stagger = new ValueFloat("stagger", 0F, 0F, 1F);
+    /** -1 = automatic, 0..9 = hold this crack stage */
+    public final ValueInt stage = new ValueInt("stage", -1, -1, 9);
+    public final ValueFloat shake = new ValueFloat("shake", 0F, 0F, 1F);
+    /** shatter: ticks the pieces fly and how fast */
+    public final ValueInt debrisTime = new ValueInt("debrisTime", 14, 1, 200);
+    public final ValueFloat burst = new ValueFloat("burst", 1F, 0F, 10F);
+    public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
+
+    public CustomClip()
+    {
+        super();
+
+        this.add(this.block);
+        this.add(this.toBlock);
+        this.add(this.endMode);
+        this.add(this.actor);
+        this.add(this.x);
+        this.add(this.y);
+        this.add(this.z);
+        this.add(this.yaw);
+        this.add(this.scale);
+        this.add(this.cols);
+        this.add(this.layers);
+        this.add(this.rows);
+        this.add(this.spacing);
+        this.add(this.startDelay);
+        this.add(this.breakTime);
+        this.add(this.curve);
+        this.add(this.stagger);
+        this.add(this.stage);
+        this.add(this.shake);
+        this.add(this.debrisTime);
+        this.add(this.burst);
+        this.add(this.seed);
+
+        this.title.set(ImpactAddon.CUSTOM_LABEL);
+        this.duration.set(60);
+    }
+
+    @Override
+    protected void applyClip(ClipContext context, Position position)
+    {}
+
+    @Override
+    protected Clip create()
+    {
+        return new CustomClip();
+    }
+}
