@@ -81,9 +81,24 @@ public final class CustomRenderer
     /** real blocks placed by a clip: position -> block that was there before */
     private static final java.util.Map<CustomClip, java.util.Map<BlockPos, BlockState>> PLACED = new java.util.HashMap<>();
 
-    private static void place(MinecraftClient mc, CustomClip clip, BlockState st, double ox, double oy, double oz, int cols, int layers, int rows, float sp, float sc)
+    private static final java.util.Map<CustomClip, Integer> SWING = new java.util.HashMap<>();
+    /** cells that already broke / changed (real blocks) */
+    private static final java.util.Map<CustomClip, java.util.Set<BlockPos>> DONE = new java.util.HashMap<>();
+
+    private static int crackId(BlockPos pos)
+    {
+        return 1000000 + (int) (Math.abs(pos.asLong() * 31L) % 1000000L);
+    }
+
+    private static void place(MinecraftClient mc, CustomClip clip, BlockState st, BlockState to, double ox, double oy, double oz, int cols, int layers, int rows,
+                              float sp, float sc, float rel, int breakTime)
     {
         java.util.Map<BlockPos, BlockState> map = PLACED.computeIfAbsent(clip, (k) -> new java.util.HashMap<>());
+        java.util.Set<BlockPos> done = DONE.computeIfAbsent(clip, (k) -> new java.util.HashSet<>());
+        final net.minecraft.registry.RegistryKey<net.minecraft.world.World> key = mc.world.getRegistryKey();
+        int endMode = clip.endMode.get();
+        int seed = clip.seed.get();
+        float stagger = clip.stagger.get();
 
         for (int i = 0; i < cols; i++)
         {
@@ -91,27 +106,90 @@ public final class CustomRenderer
             {
                 for (int k = 0; k < rows; k++)
                 {
-                    BlockPos pos = BlockPos.ofFloored(ox + (i - (cols - 1) * 0.5F) * sp + sc * 0.5F, oy + j * sp + sc * 0.5F, oz + (k - (rows - 1) * 0.5F) * sp + sc * 0.5F);
+                    final BlockPos pos = BlockPos.ofFloored(ox + (i - (cols - 1) * 0.5F) * sp + sc * 0.5F, oy + j * sp + sc * 0.5F, oz + (k - (rows - 1) * 0.5F) * sp + sc * 0.5F);
+                    float h = hash(i, j, k, seed);
+                    float local = clip.stage.get() == -2 ? -1F : (rel - clip.startDelay.get() - h * stagger * breakTime * 0.6F) / breakTime;
+                    float p = clamp01(local);
+                    float shaped = clip.curve.get() == 1 ? p * p : clip.curve.get() == 2 ? 1F - (1F - p) * (1F - p) : p;
+                    boolean broken = clip.stage.get() == -1 && local >= 1F;
+                    int stage = clip.stage.get() >= 0 ? clip.stage.get() : (p <= 0F ? -1 : Math.min(9, (int) (shaped * 10F)));
 
-                    if (map.containsKey(pos))
+                    if (!map.containsKey(pos))
                     {
-                        continue;
+                        map.put(pos, mc.world.getBlockState(pos));
+
+                        mc.getServer().execute(() ->
+                        {
+                            net.minecraft.server.world.ServerWorld w = mc.getServer().getWorld(key);
+
+                            if (w != null)
+                            {
+                                w.setBlockState(pos, st);
+                            }
+                        });
                     }
 
-                    map.put(pos, mc.world.getBlockState(pos));
-
-                    final BlockPos fp = pos;
-                    final net.minecraft.registry.RegistryKey<net.minecraft.world.World> key = mc.world.getRegistryKey();
-
-                    mc.getServer().execute(() ->
+                    if (!broken && done.remove(pos))
                     {
-                        net.minecraft.server.world.ServerWorld w = mc.getServer().getWorld(key);
-
-                        if (w != null)
+                        /* scrubbed back before the break: bring the block back */
+                        mc.getServer().execute(() ->
                         {
-                            w.setBlockState(fp, st);
+                            net.minecraft.server.world.ServerWorld w = mc.getServer().getWorld(key);
+
+                            if (w != null)
+                            {
+                                w.setBlockState(pos, st);
+                            }
+                        });
+                    }
+
+                    if (broken)
+                    {
+                        if (done.add(pos))
+                        {
+                            mc.worldRenderer.setBlockBreakingInfo(crackId(pos), pos, 10);
+
+                            final int xp = clip.xp.get();
+
+                            mc.getServer().execute(() ->
+                            {
+                                net.minecraft.server.world.ServerWorld w = mc.getServer().getWorld(key);
+
+                                if (w == null)
+                                {
+                                    return;
+                                }
+
+                                if (endMode == 2)
+                                {
+                                    w.setBlockState(pos, to);
+                                }
+                                else if (endMode == 1 || endMode == 3)
+                                {
+                                    /* real break: particles, sound and an item the player can pick up */
+                                    w.breakBlock(pos, true);
+
+                                    if (xp > 0)
+                                    {
+                                        net.minecraft.entity.ExperienceOrbEntity.spawn(w, net.minecraft.util.math.Vec3d.ofCenter(pos), xp);
+                                    }
+                                }
+                            });
                         }
-                    });
+
+                        if (endMode == 0)
+                        {
+                            mc.worldRenderer.setBlockBreakingInfo(crackId(pos), pos, 9);
+                        }
+                    }
+                    else if (stage >= 0)
+                    {
+                        mc.worldRenderer.setBlockBreakingInfo(crackId(pos), pos, stage);
+                    }
+                    else
+                    {
+                        mc.worldRenderer.setBlockBreakingInfo(crackId(pos), pos, 10);
+                    }
                 }
             }
         }
@@ -121,6 +199,15 @@ public final class CustomRenderer
     private static void release(MinecraftClient mc, CustomClip clip)
     {
         java.util.Map<BlockPos, BlockState> map = PLACED.remove(clip);
+        DONE.remove(clip);
+
+        if (map != null && mc.worldRenderer != null)
+        {
+            for (BlockPos bp : map.keySet())
+            {
+                mc.worldRenderer.setBlockBreakingInfo(crackId(bp), bp, 10);
+            }
+        }
 
         if (map == null || mc.getServer() == null || mc.world == null)
         {
@@ -254,9 +341,33 @@ public final class CustomRenderer
             int seed = clip.seed.get();
             float stagger = clip.stagger.get();
 
+            /* a replay swings its arm while the cracks grow (mining animation) */
+            if (clip.swingActor.get() > 0 && clip.swingActor.get() <= replays.size() && clip.stage.get() == -1)
+            {
+                float t0 = rel - clip.startDelay.get();
+
+                if (t0 >= 0F && t0 <= breakTime && clip.swingEvery.get() > 0)
+                {
+                    int n = (int) (t0 / clip.swingEvery.get());
+                    Integer last = SWING.get(clip);
+
+                    if (last == null || last != n)
+                    {
+                        SWING.put(clip, n);
+
+                        IEntity sw = controller.getEntities().get(replays.get(clip.swingActor.get() - 1).getId());
+
+                        if (sw != null)
+                        {
+                            sw.swingArm();
+                        }
+                    }
+                }
+            }
+
             if (clip.real.get() == 1 && mc.getServer() != null)
             {
-                place(mc, clip, from, ox, oy, oz, cols, layers, rows, sp, sc);
+                place(mc, clip, from, to, ox, oy, oz, cols, layers, rows, sp, sc, rel, breakTime);
 
                 continue;
             }

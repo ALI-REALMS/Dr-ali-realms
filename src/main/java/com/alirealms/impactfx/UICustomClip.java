@@ -35,7 +35,7 @@ public class UICustomClip extends UIClip<CustomClip>
     private String presetName = "my_effect";
 
     public UITextbox block, toBlock, name;
-    public UITrackpad real, endMode, mode, distance, actor, x, y, z, yaw, scale, cols, layers, rows, spacing, startDelay, breakTime, curve, stagger, stage, shake, debrisTime, burst, seed;
+    public UITrackpad xp, swingActor, swingEvery, real, endMode, mode, distance, actor, x, y, z, yaw, scale, cols, layers, rows, spacing, startDelay, breakTime, curve, stagger, stage, shake, debrisTime, burst, seed;
 
     public UICustomClip(CustomClip clip, IUIClipsDelegate editor)
     {
@@ -176,6 +176,9 @@ public class UICustomClip extends UIClip<CustomClip>
             this.placeFromCamera();
         }
 
+        this.xp = this.i(c.xp, "Experience dropped when it breaks (real block)", 0, 100);
+        this.swingActor = this.i(c.swingActor, "Replay that swings its arm while breaking (0 = off)", 0, 64);
+        this.swingEvery = this.i(c.swingEvery, "Swing every (ticks)", 2, 40);
         this.endMode = this.i(c.endMode, "When broken 0 stay|1 vanish|2 become block|3 shatter", 0, 3);
         this.mode = this.i(c.mode, "Place 0 in front of camera|1 world coords|2 relative to replay", 0, 2);
         this.distance = this.f(c.distance, "Distance in front of camera", 0.5, 100);
@@ -208,7 +211,9 @@ public class UICustomClip extends UIClip<CustomClip>
         this.panels.add(this.section(IKey.raw("Block (id or pick one)"), this.block, this.real));
         this.panels.add(this.section(IKey.raw("Ready blocks"), this.blockButtons.toArray(new UIElement[0])));
         this.panels.add(this.section(IKey.raw("Timing"), this.startDelay, this.breakTime, this.curve, this.stagger, this.stage, this.shake));
-        this.panels.add(this.section(IKey.raw("When it breaks"), this.endMode));
+        this.panels.add(this.section(IKey.raw("When it breaks (real block: drops an item you can pick up)"), this.endMode, this.xp)
+        );
+        this.panels.add(this.section(IKey.raw("Character mining animation"), this.swingActor, this.swingEvery));
         this.panels.add(this.section(IKey.raw("Turns into (when 'become block')"), this.toBlock));
         this.panels.add(this.section(IKey.raw("Pick the new block"), this.toButtons.toArray(new UIElement[0])));
         this.panels.add(this.section(IKey.raw("Shatter"), this.debrisTime, this.burst));

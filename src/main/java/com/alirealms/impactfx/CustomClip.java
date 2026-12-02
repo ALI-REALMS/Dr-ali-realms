@@ -51,6 +51,11 @@ public class CustomClip extends CameraClip
     public final ValueInt real = new ValueInt("real", 0, 0, 1);
     /** set once the position was taken from the camera */
     public final ValueInt placed = new ValueInt("placed", 0, 0, 1);
+    /** experience dropped when a real block breaks */
+    public final ValueInt xp = new ValueInt("xp", 3, 0, 100);
+    /** replay number that swings its arm (mining) while the cracks grow, 0 = off */
+    public final ValueInt swingActor = new ValueInt("swingActor", 0, 0, 64);
+    public final ValueInt swingEvery = new ValueInt("swingEvery", 6, 2, 40);
     public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
 
     public CustomClip()
@@ -82,6 +87,9 @@ public class CustomClip extends CameraClip
         this.add(this.burst);
         this.add(this.real);
         this.add(this.placed);
+        this.add(this.xp);
+        this.add(this.swingActor);
+        this.add(this.swingEvery);
         this.add(this.seed);
 
         this.title.set(ImpactAddon.CUSTOM_LABEL + "");
