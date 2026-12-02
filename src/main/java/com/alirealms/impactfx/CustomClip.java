@@ -48,7 +48,7 @@ public class CustomClip extends CameraClip
     public final ValueInt debrisTime = new ValueInt("debrisTime", 14, 1, 200);
     public final ValueFloat burst = new ValueFloat("burst", 1F, 0F, 10F);
     /** 1 = place real blocks in the world (singleplayer) so they can be mined with a pickaxe */
-    public final ValueInt real = new ValueInt("real", 0, 0, 1);
+    public final ValueInt real = new ValueInt("real", 1, 0, 1);
     /** set once the position was taken from the camera */
     public final ValueInt placed = new ValueInt("placed", 0, 0, 1);
     /** experience dropped when a real block breaks */

@@ -268,7 +268,9 @@ public final class CustomRenderer
 
         for (CustomClip clip : clips)
         {
-            boolean on = clip.enabled.get(), in = clip.isInside(tick);
+            /* a real block already stands in the world before the clip starts (it is only broken at its time) */
+            boolean realMode = clip.real.get() == 1 && mc.getServer() != null;
+            boolean on = clip.enabled.get(), in = realMode ? tick < clip.tick.get() + clip.duration.get() : clip.isInside(tick);
 
             if (!on || !in || clip.real.get() == 0)
             {

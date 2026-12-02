@@ -23,8 +23,6 @@ public class ImpactAddon implements BBSAddonMod
     public static final String RIFT_LABEL = "ALI rift fx";
     public static final Link CUSTOM_ID = new Link("impactfx", "custom_fx");
     public static final String CUSTOM_LABEL = "ALI custom fx";
-    public static final Link MODEL_ID = new Link("impactfx", "model_fx");
-    public static final String MODEL_LABEL = "ALI model fx";
 
     @Subscribe
     public void registerClips(RegisterCameraClipsEvent event)
@@ -34,7 +32,6 @@ public class ImpactAddon implements BBSAddonMod
         event.factory.register(SLASH_ID, SlashClip.class, new ClipFactoryData(Icons.SHAPES, 0x4FC3F7));
         event.factory.register(RIFT_ID, RiftClip.class, new ClipFactoryData(Icons.PARTICLE, 0xB04CFF));
         event.factory.register(CUSTOM_ID, CustomClip.class, new ClipFactoryData(Icons.BLOCK, 0x66BB6A));
-        event.factory.register(MODEL_ID, ModelClip.class, new ClipFactoryData(Icons.SPHERE, 0xFF9800));
     }
 
     @Subscribe
@@ -45,7 +42,6 @@ public class ImpactAddon implements BBSAddonMod
         event.register(SlashClip.class, new UILabelRenderer<SlashClip>(SLASH_LABEL));
         event.register(RiftClip.class, new UILabelRenderer<RiftClip>(RIFT_LABEL));
         event.register(CustomClip.class, new UILabelRenderer<CustomClip>(CUSTOM_LABEL));
-        event.register(ModelClip.class, new UILabelRenderer<ModelClip>(MODEL_LABEL));
     }
 
     @Subscribe
@@ -56,7 +52,6 @@ public class ImpactAddon implements BBSAddonMod
         event.register(SlashClip.class, UISlashClip::new);
         event.register(RiftClip.class, UIRiftClip::new);
         event.register(CustomClip.class, UICustomClip::new);
-        event.register(ModelClip.class, UIModelClip::new);
     }
 
 
@@ -71,7 +66,6 @@ public class ImpactAddon implements BBSAddonMod
         name(event, map, SLASH_ID, SLASH_LABEL);
         name(event, map, RIFT_ID, RIFT_LABEL);
         name(event, map, CUSTOM_ID, CUSTOM_LABEL);
-        name(event, map, MODEL_ID, MODEL_LABEL);
 
         event.l10n.overwrite(map);
     }
