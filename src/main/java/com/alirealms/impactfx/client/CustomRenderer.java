@@ -28,6 +28,10 @@ import java.util.List;
 /** Draws the blocks of ALI custom fx clips, with the Minecraft break (crack) animation on them. */
 public final class CustomRenderer
 {
+    private static final boolean DEBUG_MARKER = true;
+    private static final java.util.List<float[]> markers = new java.util.ArrayList<>();
+    private static long lastErr;
+
     private CustomRenderer() {}
 
     public static void init()
@@ -42,7 +46,21 @@ public final class CustomRenderer
                 }
                 catch (Throwable t)
                 {
-                    /* never break the film render because of a bad block id etc. */
+                    /* never break the film render because of a bad block id etc.; tell the user once in a while */
+                    long now = System.currentTimeMillis();
+
+                    if (now - lastErr > 3000L)
+                    {
+                        lastErr = now;
+                        t.printStackTrace();
+
+                        MinecraftClient mc = MinecraftClient.getInstance();
+
+                        if (mc.inGameHud != null)
+                        {
+                            mc.inGameHud.getChatHud().addMessage(net.minecraft.text.Text.literal("[ALI custom fx] " + t));
+                        }
+                    }
                 }
             }
         });
@@ -107,6 +125,7 @@ public final class CustomRenderer
         BlockRenderManager brm = mc.getBlockRenderManager();
         VertexConsumerProvider.Immediate imm = mc.getBufferBuilders().getEntityVertexConsumers();
         boolean drew = false;
+        markers.clear();
 
         for (CustomClip clip : clips)
         {
@@ -171,6 +190,8 @@ public final class CustomRenderer
                 oz = ez - clip.x.get() * fx + clip.z.get() * fz;
                 yawBase += eyaw;
             }
+
+            markers.add(new float[] {(float) (ox - cam.x), (float) (oy + shiftY - cam.y), (float) (oz - cam.z)});
 
             BlockState from = state(clip.block.get());
             BlockState to = clip.endMode.get() == 2 ? state(clip.toBlock.get()) : from;
@@ -286,6 +307,27 @@ public final class CustomRenderer
         if (drew)
         {
             imm.draw();
+        }
+
+        if (DEBUG_MARKER)
+        {
+            /* temporary: a green glow at every custom fx origin, to tell "placed wrongly" from "block not drawn" */
+            context.camera().getRotation().transform(1F, 0F, 0F, PowerRenderer.camRight);
+            context.camera().getRotation().transform(0F, 1F, 0F, PowerRenderer.camUp);
+            PowerRenderer.m = ms.peek().getPositionMatrix();
+            PowerRenderer.cr = 0.4F; PowerRenderer.cg = 1F; PowerRenderer.cb = 0.4F;
+            PowerRenderer.er = 0.1F; PowerRenderer.eg = 0.8F; PowerRenderer.eb = 0.2F;
+            PowerRenderer.gain = 1F;
+            Gfx.setup();
+            Gfx.begin();
+
+            for (float[] mk : markers)
+            {
+                PowerRenderer.glow(mk[0], mk[1], mk[2], 0.25F, 0.5F, 0.9F);
+            }
+
+            Gfx.end();
+            Gfx.cleanup();
         }
     }
 }
