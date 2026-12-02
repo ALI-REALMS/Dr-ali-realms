@@ -84,7 +84,7 @@ public class CustomClip extends CameraClip
         this.add(this.placed);
         this.add(this.seed);
 
-        this.title.set(ImpactAddon.CUSTOM_LABEL + " v7");
+        this.title.set(ImpactAddon.CUSTOM_LABEL + "");
         this.duration.set(60);
     }
 
