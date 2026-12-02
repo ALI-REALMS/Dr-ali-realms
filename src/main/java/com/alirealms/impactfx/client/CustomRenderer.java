@@ -31,6 +31,30 @@ public final class CustomRenderer
     private static final boolean DEBUG_MARKER = true;
     private static final java.util.List<float[]> markers = new java.util.ArrayList<>();
     private static CustomClip currentClip;
+    private static long lastStatus;
+
+    private static void status(CustomClip clip, String text)
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - lastStatus < 1000L)
+        {
+            return;
+        }
+
+        lastStatus = now;
+
+        try
+        {
+            if (!clip.title.get().equals(text))
+            {
+                clip.title.set(text);
+            }
+        }
+        catch (Throwable ignored)
+        {}
+    }
+
     private static long lastErr;
 
     private CustomRenderer() {}
@@ -158,7 +182,11 @@ public final class CustomRenderer
 
         for (CustomClip clip : clips)
         {
-            if (!clip.enabled.get() || !clip.isInside(tick))
+            boolean on = clip.enabled.get(), in = clip.isInside(tick);
+
+            status(clip, "v5 hook ok | enabled=" + on + " inside=" + in + " tick=" + tick + " clipTick=" + clip.tick.get() + " dur=" + clip.duration.get());
+
+            if (!on || !in)
             {
                 continue;
             }
