@@ -318,7 +318,7 @@ public final class SlashRenderer
     }
 
     /** camera-relative matrix of the chosen bone; falls back to the actor's chest so an effect never silently disappears */
-    private static Matrix4f boneMatrix(BaseFilmController controller, SlashClip clip, Replay replay, IEntity entity, Vec3d cam, float partial,
+    static Matrix4f boneMatrix(BaseFilmController controller, SlashClip clip, Replay replay, IEntity entity, Vec3d cam, float partial,
                                        double ex, double ey, double ez)
     {
         Form form = entity.getForm();
