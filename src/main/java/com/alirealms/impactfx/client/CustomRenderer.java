@@ -16,7 +16,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.ModelBaker;
+import net.minecraft.client.render.model.ModelLoader;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
@@ -248,7 +248,7 @@ public final class CustomRenderer
 
                         if (stage >= 0)
                         {
-                            VertexConsumer vc = new OverlayVertexConsumer(imm.getBuffer(ModelBaker.BLOCK_DESTRUCTION_RENDER_LAYERS.get(stage)), ms.peek(), 1F);
+                            VertexConsumer vc = new OverlayVertexConsumer(imm.getBuffer(ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.get(stage)), ms.peek(), 1F);
                             BakedModel model = brm.getModel(st);
 
                             brm.getModelRenderer().render(ms.peek(), vc, st, model, 1F, 1F, 1F, light, OverlayTexture.DEFAULT_UV);
