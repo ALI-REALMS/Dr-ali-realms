@@ -28,59 +28,6 @@ import java.util.List;
 /** Draws the blocks of ALI custom fx clips, with the Minecraft break (crack) animation on them. */
 public final class CustomRenderer
 {
-    private static final boolean DEBUG_MARKER = true;
-    private static final java.util.List<float[]> markers = new java.util.ArrayList<>();
-    private static CustomClip currentClip;
-    private static long lastToast;
-
-    /** visible in any screen (the film editor hides chat and the title does not refresh) */
-    private static void toast(String a, String b)
-    {
-        long now = System.currentTimeMillis();
-
-        if (now - lastToast < 2500L)
-        {
-            return;
-        }
-
-        lastToast = now;
-
-        try
-        {
-            net.minecraft.client.toast.SystemToast.add(MinecraftClient.getInstance().getToastManager(),
-                net.minecraft.client.toast.SystemToast.Type.PERIODIC_NOTIFICATION, net.minecraft.text.Text.literal(a), net.minecraft.text.Text.literal(b));
-        }
-        catch (Throwable ignored)
-        {}
-    }
-
-    private static long lastStatus;
-
-    private static void status(CustomClip clip, String text)
-    {
-        long now = System.currentTimeMillis();
-
-        if (now - lastStatus < 1000L)
-        {
-            return;
-        }
-
-        lastStatus = now;
-        toast("ALI custom fx", text);
-
-        try
-        {
-            if (!clip.title.get().equals(text))
-            {
-                clip.title.set(text);
-            }
-        }
-        catch (Throwable ignored)
-        {}
-    }
-
-    private static long lastErr;
-
     private CustomRenderer() {}
 
     public static void init()
@@ -95,36 +42,7 @@ public final class CustomRenderer
                 }
                 catch (Throwable t)
                 {
-                    /* never break the film render because of a bad block id etc.; tell the user once in a while */
-                    toast("ALI custom fx ERROR", String.valueOf(t));
-
-                    long now = System.currentTimeMillis();
-
-                    if (now - lastErr > 3000L)
-                    {
-                        lastErr = now;
-                        t.printStackTrace();
-
-                        try
-                        {
-                            StackTraceElement[] st = t.getStackTrace();
-                            String where = st.length > 0 ? st[0].getClassName().replaceAll(".*\\.", "") + "." + st[0].getMethodName() + ":" + st[0].getLineNumber() : "";
-
-                            if (currentClip != null)
-                            {
-                                currentClip.title.set("ERR " + t.getClass().getSimpleName() + " " + t.getMessage() + " @" + where);
-                            }
-                        }
-                        catch (Throwable ignored)
-                        {}
-
-                        MinecraftClient mc = MinecraftClient.getInstance();
-
-                        if (mc.inGameHud != null)
-                        {
-                            mc.inGameHud.getChatHud().addMessage(net.minecraft.text.Text.literal("[ALI custom fx] " + t));
-                        }
-                    }
+                    /* never break the film render because of a bad block id etc. */
                 }
             }
         });
@@ -160,19 +78,75 @@ public final class CustomRenderer
         return b.getDefaultState();
     }
 
-    private static void drawMarker(WorldRenderContext context, MatrixStack ms, float x, float y, float z)
+    /** real blocks placed by a clip: position -> block that was there before */
+    private static final java.util.Map<CustomClip, java.util.Map<BlockPos, BlockState>> PLACED = new java.util.HashMap<>();
+
+    private static void place(MinecraftClient mc, CustomClip clip, BlockState st, double ox, double oy, double oz, int cols, int layers, int rows, float sp, float sc)
     {
-        context.camera().getRotation().transform(1F, 0F, 0F, PowerRenderer.camRight);
-        context.camera().getRotation().transform(0F, 1F, 0F, PowerRenderer.camUp);
-        PowerRenderer.m = ms.peek().getPositionMatrix();
-        PowerRenderer.cr = 0.4F; PowerRenderer.cg = 1F; PowerRenderer.cb = 0.4F;
-        PowerRenderer.er = 0.1F; PowerRenderer.eg = 0.8F; PowerRenderer.eb = 0.2F;
-        PowerRenderer.gain = 1F;
-        Gfx.setup();
-        Gfx.begin();
-        PowerRenderer.glow(x, y, z, 0.25F, 0.5F, 0.9F);
-        Gfx.end();
-        Gfx.cleanup();
+        java.util.Map<BlockPos, BlockState> map = PLACED.computeIfAbsent(clip, (k) -> new java.util.HashMap<>());
+
+        for (int i = 0; i < cols; i++)
+        {
+            for (int j = 0; j < layers; j++)
+            {
+                for (int k = 0; k < rows; k++)
+                {
+                    BlockPos pos = BlockPos.ofFloored(ox + (i - (cols - 1) * 0.5F) * sp + sc * 0.5F, oy + j * sp + sc * 0.5F, oz + (k - (rows - 1) * 0.5F) * sp + sc * 0.5F);
+
+                    if (map.containsKey(pos))
+                    {
+                        continue;
+                    }
+
+                    map.put(pos, mc.world.getBlockState(pos));
+
+                    final BlockPos fp = pos;
+                    final net.minecraft.registry.RegistryKey<net.minecraft.world.World> key = mc.world.getRegistryKey();
+
+                    mc.getServer().execute(() ->
+                    {
+                        net.minecraft.server.world.ServerWorld w = mc.getServer().getWorld(key);
+
+                        if (w != null)
+                        {
+                            w.setBlockState(fp, st);
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    /** puts back what was in the world before the clip placed its real blocks */
+    private static void release(MinecraftClient mc, CustomClip clip)
+    {
+        java.util.Map<BlockPos, BlockState> map = PLACED.remove(clip);
+
+        if (map == null || mc.getServer() == null || mc.world == null)
+        {
+            return;
+        }
+
+        final net.minecraft.registry.RegistryKey<net.minecraft.world.World> key = mc.world.getRegistryKey();
+
+        mc.getServer().execute(() ->
+        {
+            net.minecraft.server.world.ServerWorld w = mc.getServer().getWorld(key);
+
+            if (w == null)
+            {
+                return;
+            }
+
+            for (java.util.Map.Entry<BlockPos, BlockState> e : map.entrySet())
+            {
+                /* only if it is still our block (not mined by the player) */
+                if (!w.getBlockState(e.getKey()).isAir())
+                {
+                    w.setBlockState(e.getKey(), e.getValue());
+                }
+            }
+        });
     }
 
     private static void render(BaseFilmController controller, WorldRenderContext context)
@@ -183,11 +157,6 @@ public final class CustomRenderer
         }
 
         List<CustomClip> clips = controller.film.camera.getClips(CustomClip.class);
-
-        if (!clips.isEmpty())
-        {
-            toast("ALI custom fx v7", "hook reached, clips=" + clips.size());
-        }
 
         if (clips.isEmpty())
         {
@@ -209,13 +178,15 @@ public final class CustomRenderer
         BlockRenderManager brm = mc.getBlockRenderManager();
         VertexConsumerProvider.Immediate imm = mc.getBufferBuilders().getEntityVertexConsumers();
         boolean drew = false;
-        markers.clear();
 
         for (CustomClip clip : clips)
         {
             boolean on = clip.enabled.get(), in = clip.isInside(tick);
 
-            status(clip, "v5 hook ok | enabled=" + on + " inside=" + in + " tick=" + tick + " clipTick=" + clip.tick.get() + " dur=" + clip.duration.get());
+            if (!on || !in || clip.real.get() == 0)
+            {
+                release(mc, clip);
+            }
 
             if (!on || !in)
             {
@@ -272,8 +243,6 @@ public final class CustomRenderer
                 yawBase += eyaw;
             }
 
-            currentClip = clip;
-            drawMarker(context, ms, (float) (ox - cam.x), (float) (oy + shiftY - cam.y), (float) (oz - cam.z));
             BlockState from = state(clip.block.get());
             BlockState to = clip.endMode.get() == 2 ? state(clip.toBlock.get()) : from;
 
@@ -285,6 +254,13 @@ public final class CustomRenderer
             int seed = clip.seed.get();
             float stagger = clip.stagger.get();
 
+            if (clip.real.get() == 1 && mc.getServer() != null)
+            {
+                place(mc, clip, from, ox, oy, oz, cols, layers, rows, sp, sc);
+
+                continue;
+            }
+
             for (int i = 0; i < cols; i++)
             {
                 for (int j = 0; j < layers; j++)
@@ -292,7 +268,7 @@ public final class CustomRenderer
                     for (int k = 0; k < rows; k++)
                     {
                         float h = hash(i, j, k, seed);
-                        float local = (rel - clip.startDelay.get() - h * stagger * breakTime * 0.6F) / breakTime;
+                        float local = clip.stage.get() == -2 ? -1F : (rel - clip.startDelay.get() - h * stagger * breakTime * 0.6F) / breakTime;
                         float p = clamp01(local);
                         float shaped = clip.curve.get() == 1 ? p * p : clip.curve.get() == 2 ? 1F - (1F - p) * (1F - p) : p;
                         int stage = clip.stage.get() >= 0 ? clip.stage.get() : (p <= 0F ? -1 : Math.min(9, (int) (shaped * 10F)));
@@ -306,7 +282,7 @@ public final class CustomRenderer
                         double pz = (k - (rows - 1) * 0.5F) * sp;
                         float spin = 0F;
 
-                        if (broken && clip.stage.get() < 0)
+                        if (broken && clip.stage.get() == -1)
                         {
                             if (mode == 1)
                             {

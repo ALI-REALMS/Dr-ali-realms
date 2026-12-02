@@ -18,7 +18,7 @@ public class CustomClip extends CameraClip
     /** 0 = stay cracked, 1 = vanish, 2 = turn into toBlock, 3 = shatter (fly apart) */
     public final ValueInt endMode = new ValueInt("endMode", 0, 0, 3);
     /** 0 = in front of the camera (default), 1 = world coordinates, 2 = relative to a replay */
-    public final ValueInt mode = new ValueInt("mode", 0, 0, 2);
+    public final ValueInt mode = new ValueInt("mode", 1, 0, 2);
     /** mode 0: distance in front of the camera */
     public final ValueFloat distance = new ValueFloat("distance", 4F, 0.5F, 100F);
     /** mode 2: replay number */
@@ -41,12 +41,16 @@ public class CustomClip extends CameraClip
     public final ValueInt curve = new ValueInt("curve", 0, 0, 2);
     /** 0..1: each block starts its cracks at a different moment */
     public final ValueFloat stagger = new ValueFloat("stagger", 0F, 0F, 1F);
-    /** -1 = automatic, 0..9 = hold this crack stage */
-    public final ValueInt stage = new ValueInt("stage", -1, -1, 9);
+    /** -2 = no cracks, -1 = animate the cracks, 0..9 = hold this crack stage */
+    public final ValueInt stage = new ValueInt("stage", -2, -2, 9);
     public final ValueFloat shake = new ValueFloat("shake", 0F, 0F, 1F);
     /** shatter: ticks the pieces fly and how fast */
     public final ValueInt debrisTime = new ValueInt("debrisTime", 14, 1, 200);
     public final ValueFloat burst = new ValueFloat("burst", 1F, 0F, 10F);
+    /** 1 = place real blocks in the world (singleplayer) so they can be mined with a pickaxe */
+    public final ValueInt real = new ValueInt("real", 0, 0, 1);
+    /** set once the position was taken from the camera */
+    public final ValueInt placed = new ValueInt("placed", 0, 0, 1);
     public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
 
     public CustomClip()
@@ -76,6 +80,8 @@ public class CustomClip extends CameraClip
         this.add(this.shake);
         this.add(this.debrisTime);
         this.add(this.burst);
+        this.add(this.real);
+        this.add(this.placed);
         this.add(this.seed);
 
         this.title.set(ImpactAddon.CUSTOM_LABEL + " v7");

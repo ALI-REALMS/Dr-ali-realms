@@ -31,11 +31,11 @@ public class UICustomClip extends UIClip<CustomClip>
 
     private List<UIElement> blockButtons;
     private List<UIElement> toButtons;
-    private UIButton save, load;
+    private UIButton save, load, here;
     private String presetName = "my_effect";
 
     public UITextbox block, toBlock, name;
-    public UITrackpad endMode, mode, distance, actor, x, y, z, yaw, scale, cols, layers, rows, spacing, startDelay, breakTime, curve, stagger, stage, shake, debrisTime, burst, seed;
+    public UITrackpad real, endMode, mode, distance, actor, x, y, z, yaw, scale, cols, layers, rows, spacing, startDelay, breakTime, curve, stagger, stage, shake, debrisTime, burst, seed;
 
     public UICustomClip(CustomClip clip, IUIClipsDelegate editor)
     {
@@ -107,6 +107,30 @@ public class UICustomClip extends UIClip<CustomClip>
         }
     }
 
+    /** fixes the effect in the world, on the block grid, a few blocks in front of the camera */
+    private void placeFromCamera()
+    {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+
+        if (mc.gameRenderer == null || mc.gameRenderer.getCamera() == null)
+        {
+            return;
+        }
+
+        net.minecraft.client.render.Camera cam = mc.gameRenderer.getCamera();
+        double yr = Math.toRadians(cam.getYaw()), pr = Math.toRadians(cam.getPitch());
+        double d = this.clip.distance.get();
+        double px = cam.getPos().x - Math.sin(yr) * Math.cos(pr) * d;
+        double py = cam.getPos().y - Math.sin(pr) * d;
+        double pz = cam.getPos().z + Math.cos(yr) * Math.cos(pr) * d;
+
+        this.clip.mode.set(1);
+        this.clip.x.set((float) Math.floor(px));
+        this.clip.y.set((float) Math.floor(py));
+        this.clip.z.set((float) Math.floor(pz));
+        this.clip.placed.set(1);
+    }
+
     @Override
     protected void registerUI()
     {
@@ -140,6 +164,18 @@ public class UICustomClip extends UIClip<CustomClip>
         this.save = new UIButton(IKey.raw("Save effect to file"), (b) -> this.saveFile());
         this.load = new UIButton(IKey.raw("Load effect from file"), (b) -> this.loadFile());
 
+        this.real = this.i(c.real, "Real block 0 off | 1 on (singleplayer: mine it with a pickaxe)", 0, 1);
+        this.here = new UIButton(IKey.raw("Place in front of the camera now"), (b) ->
+        {
+            this.placeFromCamera();
+            this.fillData();
+        });
+
+        if (c.placed.get() == 0)
+        {
+            this.placeFromCamera();
+        }
+
         this.endMode = this.i(c.endMode, "When broken 0 stay|1 vanish|2 become block|3 shatter", 0, 3);
         this.mode = this.i(c.mode, "Place 0 in front of camera|1 world coords|2 relative to replay", 0, 2);
         this.distance = this.f(c.distance, "Distance in front of camera", 0.5, 100);
@@ -157,7 +193,7 @@ public class UICustomClip extends UIClip<CustomClip>
         this.breakTime = this.i(c.breakTime, "Break time (ticks, 0 = until the clip ends)", 0, 2000);
         this.curve = this.i(c.curve, "Speed 0 linear|1 slow then fast|2 fast then slow", 0, 2);
         this.stagger = this.f(c.stagger, "Stagger between blocks", 0, 1);
-        this.stage = this.i(c.stage, "Hold crack stage (-1 auto, 0..9)", -1, 9);
+        this.stage = this.i(c.stage, "Cracks -2 none | -1 animate | 0..9 hold stage", -2, 9);
         this.shake = this.f(c.shake, "Shake while cracking", 0, 1);
         this.debrisTime = this.i(c.debrisTime, "Shatter: flight time (ticks)", 1, 200);
         this.burst = this.f(c.burst, "Shatter: force", 0, 10);
@@ -169,14 +205,14 @@ public class UICustomClip extends UIClip<CustomClip>
     {
         super.registerPanels();
 
-        this.panels.add(this.section(IKey.raw("Block (id or pick one)"), this.block));
+        this.panels.add(this.section(IKey.raw("Block (id or pick one)"), this.block, this.real));
         this.panels.add(this.section(IKey.raw("Ready blocks"), this.blockButtons.toArray(new UIElement[0])));
         this.panels.add(this.section(IKey.raw("Timing"), this.startDelay, this.breakTime, this.curve, this.stagger, this.stage, this.shake));
         this.panels.add(this.section(IKey.raw("When it breaks"), this.endMode));
         this.panels.add(this.section(IKey.raw("Turns into (when 'become block')"), this.toBlock));
         this.panels.add(this.section(IKey.raw("Pick the new block"), this.toButtons.toArray(new UIElement[0])));
         this.panels.add(this.section(IKey.raw("Shatter"), this.debrisTime, this.burst));
-        this.panels.add(this.section(IKey.raw("Place (X Y Z = offset; mode 0 = from the camera, 1 = world, 2 = from replay)"), this.mode, this.distance, this.actor, this.x, this.y, this.z, this.yaw, this.scale));
+        this.panels.add(this.section(IKey.raw("Place (mode 1 = fixed in the world at X Y Z, 2 = follows a replay)"), this.here, this.mode, this.actor, this.x, this.y, this.z, this.yaw, this.scale));
         this.panels.add(this.section(IKey.raw("Grid of blocks"), this.cols, this.layers, this.rows, this.spacing, this.seed));
         this.panels.add(this.section(IKey.raw("Share: file name, then save / load (config/impactfx/custom)"), this.name, this.save, this.load));
     }
