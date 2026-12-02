@@ -30,6 +30,7 @@ public final class CustomRenderer
 {
     private static final boolean DEBUG_MARKER = true;
     private static final java.util.List<float[]> markers = new java.util.ArrayList<>();
+    private static CustomClip currentClip;
     private static long lastErr;
 
     private CustomRenderer() {}
@@ -53,6 +54,19 @@ public final class CustomRenderer
                     {
                         lastErr = now;
                         t.printStackTrace();
+
+                        try
+                        {
+                            StackTraceElement[] st = t.getStackTrace();
+                            String where = st.length > 0 ? st[0].getClassName().replaceAll(".*\\.", "") + "." + st[0].getMethodName() + ":" + st[0].getLineNumber() : "";
+
+                            if (currentClip != null)
+                            {
+                                currentClip.title.set("ERR " + t.getClass().getSimpleName() + " " + t.getMessage() + " @" + where);
+                            }
+                        }
+                        catch (Throwable ignored)
+                        {}
 
                         MinecraftClient mc = MinecraftClient.getInstance();
 
@@ -94,6 +108,21 @@ public final class CustomRenderer
         Block b = Registries.BLOCK.get(i);
 
         return b.getDefaultState();
+    }
+
+    private static void drawMarker(WorldRenderContext context, MatrixStack ms, float x, float y, float z)
+    {
+        context.camera().getRotation().transform(1F, 0F, 0F, PowerRenderer.camRight);
+        context.camera().getRotation().transform(0F, 1F, 0F, PowerRenderer.camUp);
+        PowerRenderer.m = ms.peek().getPositionMatrix();
+        PowerRenderer.cr = 0.4F; PowerRenderer.cg = 1F; PowerRenderer.cb = 0.4F;
+        PowerRenderer.er = 0.1F; PowerRenderer.eg = 0.8F; PowerRenderer.eb = 0.2F;
+        PowerRenderer.gain = 1F;
+        Gfx.setup();
+        Gfx.begin();
+        PowerRenderer.glow(x, y, z, 0.25F, 0.5F, 0.9F);
+        Gfx.end();
+        Gfx.cleanup();
     }
 
     private static void render(BaseFilmController controller, WorldRenderContext context)
@@ -191,8 +220,8 @@ public final class CustomRenderer
                 yawBase += eyaw;
             }
 
-            markers.add(new float[] {(float) (ox - cam.x), (float) (oy + shiftY - cam.y), (float) (oz - cam.z)});
-
+            currentClip = clip;
+            drawMarker(context, ms, (float) (ox - cam.x), (float) (oy + shiftY - cam.y), (float) (oz - cam.z));
             BlockState from = state(clip.block.get());
             BlockState to = clip.endMode.get() == 2 ? state(clip.toBlock.get()) : from;
 
@@ -309,25 +338,5 @@ public final class CustomRenderer
             imm.draw();
         }
 
-        if (DEBUG_MARKER)
-        {
-            /* temporary: a green glow at every custom fx origin, to tell "placed wrongly" from "block not drawn" */
-            context.camera().getRotation().transform(1F, 0F, 0F, PowerRenderer.camRight);
-            context.camera().getRotation().transform(0F, 1F, 0F, PowerRenderer.camUp);
-            PowerRenderer.m = ms.peek().getPositionMatrix();
-            PowerRenderer.cr = 0.4F; PowerRenderer.cg = 1F; PowerRenderer.cb = 0.4F;
-            PowerRenderer.er = 0.1F; PowerRenderer.eg = 0.8F; PowerRenderer.eb = 0.2F;
-            PowerRenderer.gain = 1F;
-            Gfx.setup();
-            Gfx.begin();
-
-            for (float[] mk : markers)
-            {
-                PowerRenderer.glow(mk[0], mk[1], mk[2], 0.25F, 0.5F, 0.9F);
-            }
-
-            Gfx.end();
-            Gfx.cleanup();
-        }
     }
 }
