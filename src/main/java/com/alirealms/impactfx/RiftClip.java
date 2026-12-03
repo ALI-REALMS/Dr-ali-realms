@@ -14,6 +14,8 @@ public class RiftClip extends CameraClip
 {
     /** 0 lens tear, 1 round portal, 2 three rifts, 3 lightning strike, 4 ground cracks, 5 wind vortex, 6 light slit, 7 energy burst, 8 electric sweep, 9 plasma orb, 10 spark shower */
     public final ValueInt type = new ValueInt("type", 0, 0, 12);
+    /** 0 = attached to the replay, 1 = free in the world (no character needed, Offset X/Y/Z are world coordinates) */
+    public final ValueInt free = new ValueInt("free", 0, 0, 1);
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     public final ValueFloat offX = new ValueFloat("offX", 0F, -50F, 50F);
     public final ValueFloat offY = new ValueFloat("offY", 1.3F, -50F, 50F);
@@ -41,6 +43,7 @@ public class RiftClip extends CameraClip
         super();
 
         this.add(this.type);
+        this.add(this.free);
         this.add(this.actor);
         this.add(this.offX);
         this.add(this.offY);
