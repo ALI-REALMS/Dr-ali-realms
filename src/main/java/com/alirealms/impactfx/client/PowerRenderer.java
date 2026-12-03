@@ -164,6 +164,14 @@ public final class PowerRenderer
                 continue;
             }
 
+            if (clip.type.get() == 7)
+            {
+                /* Matrix void manages its own batches (it must not run inside an open Gfx.begin) */
+                MatrixFx.run(base, ox, oy, oz, progress, time, clip.radius.get(), clip.height.get(), clip.count.get(), clip.seed.get(), gain);
+
+                continue;
+            }
+
             Gfx.begin();
 
             switch (clip.type.get())
@@ -173,7 +181,6 @@ public final class PowerRenderer
                 case 2: rings(clip, ox, oy, oz, time); break;
                 case 3: charge(clip, ox, oy, oz, time); break;
                 case 4: burst(clip, ox, oy, oz, time, progress); break;
-                case 7: MatrixFx.run(base, ox, oy, oz, progress, time, clip.radius.get(), clip.height.get(), clip.count.get(), clip.seed.get(), gain); break;
                 default: ball(clip, ox, oy, oz, time); break;
             }
 
