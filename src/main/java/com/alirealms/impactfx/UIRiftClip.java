@@ -18,7 +18,7 @@ public class UIRiftClip extends UIClip<RiftClip>
 {
     private List<UIElement> presetButtons;
 
-    public UITrackpad type, actor, offX, offY, offZ, dist, yaw, tilt, length, width, jagged, sparks, pulse, intensity, seed;
+    public UITrackpad type, free, actor, offX, offY, offZ, dist, yaw, tilt, length, width, jagged, sparks, pulse, intensity, seed;
     public UIPropTransform xform;
     public UIColor core, edge, voidColor;
 
@@ -58,6 +58,7 @@ public class UIRiftClip extends UIClip<RiftClip>
         }
 
         this.type = this.i(c.type, "Type 0 Tear|1 Portal|2 3 rifts|3 Lightning|4 Ground cracks|5 Wind orb|6 Light slit|7 Energy burst|8 Electric sweep|9 Plasma orb|10 Spark shower|11 Rune dome|12 Gold eye array", 0, 12);
+        this.free = this.i(c.free, "0 Attached to character | 1 Free in world (no character)", 0, 1);
         this.actor = this.i(c.actor, "Replay number (in front of it)", 1, 64);
         this.offX = this.f(c.offX, "Offset X", -50, 50);
         this.offY = this.f(c.offY, "Offset Y (height)", -50, 50);
@@ -84,7 +85,7 @@ public class UIRiftClip extends UIClip<RiftClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Presets"), this.presetButtons.toArray(new UIElement[0])));
-        this.panels.add(this.section(IKey.raw("Placement"), this.type, this.actor, this.dist, this.offX, this.offY, this.offZ, this.yaw, this.tilt));
+        this.panels.add(this.section(IKey.raw("Placement"), this.type, this.free, this.actor, this.dist, this.offX, this.offY, this.offZ, this.yaw, this.tilt));
         this.panels.add(this.section(IKey.raw("Transform: move / rotate / scale (like a character)"), this.xform));
         this.panels.add(this.section(IKey.raw("Core (glow) color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
