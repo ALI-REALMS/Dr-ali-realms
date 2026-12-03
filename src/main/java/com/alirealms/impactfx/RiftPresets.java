@@ -5,7 +5,7 @@ public final class RiftPresets
     public static final String[] NAMES = {
         "Purple space rift", "Red hell crack", "Blue dimension tear", "Green toxic portal", "Golden cracks", "Black void",
         "Blue lightning strike", "Gold lightning + cracks", "Ground cracks (dark)", "Wind shred orb", "Orange light slit", "Magenta energy burst", "Blue plasma burst", "Fire burst",
-        "Electric sweep (orange)", "Electric sweep (blue)", "Plasma orb", "Spark shower"
+        "Electric sweep (orange)", "Electric sweep (blue)", "Plasma orb", "Spark shower", "Rune circle + dome", "Gold eye array"
     };
 
     private RiftPresets() {}
@@ -88,6 +88,14 @@ public final class RiftPresets
             case 17:
                 c.type.set(10); c.core.set(0xFFF0C0); c.edge.set(0xFF8A20); c.voidColor.set(0x000000);
                 c.offY.set(0.1F); c.dist.set(3F); c.length.set(3F); c.width.set(0.6F); c.sparks.set(50);
+                break;
+            case 18:
+                c.type.set(11); c.core.set(0xFFFFFF); c.edge.set(0xA070FF); c.voidColor.set(0x14002A);
+                c.offY.set(0.05F); c.dist.set(4F); c.length.set(5F); c.width.set(4F); c.sparks.set(40); c.jagged.set(1F);
+                break;
+            case 19:
+                c.type.set(12); c.core.set(0xFFE890); c.edge.set(0xFF3010); c.voidColor.set(0x100300);
+                c.offY.set(0.05F); c.dist.set(4F); c.length.set(2F); c.width.set(4F); c.sparks.set(50); c.jagged.set(1F);
                 break;
             default:
                 break;

@@ -16,8 +16,8 @@ import java.util.List;
 public final class RiftRenderer
 {
     private static final float PI = (float) Math.PI;
-    private static float vr, vg, vb;      /* void color */
-    private static float voidAlpha;
+    static float vr, vg, vb;      /* void color */
+    static float voidAlpha;
 
     private RiftRenderer() {}
 
@@ -416,6 +416,8 @@ public final class RiftRenderer
             case 8: EnergyFx.sweep(c, x, y - c.offY.get() + 0.02F, z, y, rx, rz, p, time, L, W, jag, sparks, seed); break;
             case 9: EnergyFx.orb(c, x, y - c.offY.get() + 0.02F, z, y, p, time, W, jag, sparks, seed); break;
             case 10: EnergyFx.shower(c, x, y - c.offY.get() + 0.02F, z, y, p, time, L, W, sparks, seed); break;
+            case 11: ArrayFx.rune(x, y - c.offY.get() + 0.02F, z, p, time, L, W, sparks, seed); break;
+            case 12: ArrayFx.eye(x, y - c.offY.get() + 0.02F, z, p, time, L, W, sparks, seed); break;
             default: slit(c, x, y, z, rx, rz, p, time, L, W, jag, sparks, seed); break;
         }
     }
