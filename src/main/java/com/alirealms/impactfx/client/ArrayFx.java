@@ -281,8 +281,8 @@ final class ArrayFx
                 float hh = L * (1.4F + 1.2F * h(k * 3.3F + seed)) * rise;
                 float px = x + (float) Math.cos(an) * rr, pz = z + (float) Math.sin(an) * rr;
 
-                RiftRenderer.ribbonG(px, gy, pz, px, gy + hh, pz, W * 0.1F, W * 0.08F, 0.15F, 0.9F, 0.6F * pv, 0.05F * pv);
-                RiftRenderer.ribbonG(px, gy, pz, px, gy + hh * 0.9F, pz, W * 0.016F, W * 0.01F, 0F, 0.5F, 0.9F * pv, 0F);
+                RiftRenderer.ribbonG(px, gy, pz, px, gy + hh, pz, W * 0.16F, W * 0.14F, 0.15F, 0.9F, 0.32F * pv, 0.02F * pv);
+                RiftRenderer.ribbonG(px, gy, pz, px, gy + hh * 0.9F, pz, W * 0.05F, W * 0.04F, 0F, 0.5F, 0.55F * pv, 0F);
                 PowerRenderer.glow(px, gy + 0.05F, pz, W * 0.1F, 0.2F, 0.4F * pv);
             }
 
@@ -509,7 +509,7 @@ final class ArrayFx
                     float fl = 0.75F + 0.25F * (float) Math.sin(time * 3F + i * 1.7F + k);
                     float cs = R * (0.15F - k * 0.015F);
 
-                    fillEllipse(x + (float) Math.cos(an) * R * rr[k], gy + 0.03F, z + (float) Math.sin(an) * R * rr[k], cs * 1.1F, cs * 0.85F, an, false, 0.75F, 0.95F, 0.5F * md * fl, 0.26F * md * fl);
+                    fillEllipse(x + (float) Math.cos(an) * R * rr[k], gy + 0.03F, z + (float) Math.sin(an) * R * rr[k], cs * 1.1F, cs * 0.85F, an, false, 0.75F, 0.95F, 0.34F * md * fl, 0.12F * md * fl);
                 }
             }
 
@@ -541,21 +541,21 @@ final class ArrayFx
         if (gv > 0.01F)
         {
             float[] rad = {0.62F, 1.0F, 1.32F};
-            int[] cnt = {8, 14, 20};
-            float[] la = {0.075F, 0.15F, 0.14F};
+            int[] cnt = {7, 12, 16};
+            float[] la = {0.05F, 0.085F, 0.08F};
             float ex = ease((p - 0.4F) / 0.25F);
 
             for (int ringNo = 0; ringNo < 3; ringNo++)
             {
                 float rr = R * rad[ringNo] * (ringNo == 0 ? 1F : 0.55F + 0.45F * ex);
                 float dir = ringNo == 1 ? -1F : 1F;
-                float ea = R * la[ringNo], eb = ea * 0.32F;
+                float ea = R * la[ringNo], eb = ea * 0.42F;
 
                 for (int i = 0; i < cnt[ringNo]; i++)
                 {
                     float an = i * TAU / cnt[ringNo] + dir * time * 0.4F + ringNo;
                     float cx = x + (float) Math.cos(an) * rr, cz = z + (float) Math.sin(an) * rr;
-                    float ro = an + 1.5708F;
+                    float ro = an + 1.5708F + (h(i * 3.7F + ringNo * 9F + seed) - 0.5F) * 1.2F;
 
                     fillEllipse(cx, gy + 0.09F, cz, ea, eb, ro, false, 0.15F, 0.3F, 0.3F * gv, 0.12F * gv);
                     ellipseOutline(cx, gy + 0.1F, cz, ea, eb, ro, ea * 0.035F, 0.12F, 0.95F * gv);
