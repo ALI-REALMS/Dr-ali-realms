@@ -1,0 +1,97 @@
+package com.alirealms.impactfx;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.clips.UIClip;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+
+public class UIEffectClip extends UIClip<EffectClip>
+{
+    private UIButton here;
+
+    public UITrackpad mode, actor, x, y, z, radius, height, count, speed, intensity, seed;
+    public UIColor core, edge;
+
+    public UIEffectClip(EffectClip clip, IUIClipsDelegate editor)
+    {
+        super(clip, editor);
+    }
+
+    private UITrackpad f(ValueFloat v, String label, double min, double max)
+    {
+        return this.trackpad(v).limit(min, max).forcedLabel(IKey.raw(label));
+    }
+
+    private UITrackpad i(ValueInt v, String label, int min, int max)
+    {
+        return this.trackpad(v).limit(min, max).integer().forcedLabel(IKey.raw(label));
+    }
+
+    /** puts the effect on the ground a few blocks in front of the camera */
+    private void placeFromCamera()
+    {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+
+        if (mc.gameRenderer == null || mc.gameRenderer.getCamera() == null)
+        {
+            return;
+        }
+
+        net.minecraft.client.render.Camera cam = mc.gameRenderer.getCamera();
+        double yr = Math.toRadians(cam.getYaw());
+
+        this.clip.mode.set(0);
+        this.clip.x.set((float) (cam.getPos().x - Math.sin(yr) * 6D));
+        this.clip.y.set((float) Math.floor(cam.getPos().y - 1.5D));
+        this.clip.z.set((float) (cam.getPos().z + Math.cos(yr) * 6D));
+        this.clip.placed.set(1);
+    }
+
+    @Override
+    protected void registerUI()
+    {
+        super.registerUI();
+
+        EffectClip c = this.clip;
+
+        this.here = new UIButton(IKey.raw("Place on the ground in front of the camera now"), (b) ->
+        {
+            this.placeFromCamera();
+            this.fillData();
+        });
+
+        if (c.placed.get() == 0)
+        {
+            this.placeFromCamera();
+        }
+
+        this.mode = this.i(c.mode, "Place 0 fixed in the world | 1 on a replay", 0, 1);
+        this.actor = this.i(c.actor, "Replay number (place mode 1)", 1, 64);
+        this.x = this.f(c.x, "X (mode 1: offset)", -100000, 100000);
+        this.y = this.f(c.y, "Y (ground level)", -100000, 100000);
+        this.z = this.f(c.z, "Z (mode 1: offset)", -100000, 100000);
+        this.radius = this.f(c.radius, "Radius of the cracks", 1, 60);
+        this.height = this.f(c.height, "Height of the code rain", 4, 100);
+        this.count = this.i(c.count, "Amount of code columns", 1, 120);
+        this.speed = this.f(c.speed, "Speed", 0, 10);
+        this.intensity = this.f(c.intensity, "Brightness", 0, 3);
+        this.seed = this.i(c.seed, "Seed", 0, 9999);
+        this.core = this.color(c.core);
+        this.edge = this.color(c.edge);
+    }
+
+    @Override
+    protected void registerPanels()
+    {
+        super.registerPanels();
+
+        this.panels.add(this.section(IKey.raw("Matrix void (no character needed)"), this.here, this.mode, this.actor, this.x, this.y, this.z));
+        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed));
+        this.panels.add(this.section(IKey.raw("Core color"), this.core));
+        this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
+    }
+}
