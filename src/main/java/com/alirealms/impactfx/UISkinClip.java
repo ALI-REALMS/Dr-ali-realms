@@ -17,7 +17,7 @@ public class UISkinClip extends UIClip<SkinClip>
     public UITrackpad actor, tween, flashWidth, emissionPct, block, spread, originX, originY, seed;
     public UIToggle flash, emission;
     public UIColor flashColor;
-    public UIButton pickTo, pickFrom, clearFrom;
+    public UIButton pickTo, pickFrom, clearFrom, statusBtn;
 
     public UISkinClip(SkinClip clip, IUIClipsDelegate editor)
     {
@@ -67,6 +67,7 @@ public class UISkinClip extends UIClip<SkinClip>
             this.pickFrom.label = IKey.raw(name("From skin: ", null));
         });
 
+        this.statusBtn = new UIButton(IKey.raw("status"), (b) -> {});
         this.flash = this.toggle(IKey.raw("Dissipate flash"), c.flash);
         this.flashColor = this.color(c.flashColor);
         this.flashWidth = this.f(c.flashWidth, "Flash length", 0.02, 0.6);
@@ -85,9 +86,20 @@ public class UISkinClip extends UIClip<SkinClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Character"), this.actor));
-        this.panels.add(this.section(IKey.raw("Skins (pick ANY texture)"), this.pickTo, this.pickFrom, this.clearFrom));
+        this.panels.add(this.section(IKey.raw("Skins (pick ANY texture)"), this.pickTo, this.pickFrom, this.clearFrom, this.statusBtn));
         this.panels.add(this.section(IKey.raw("Transition"), this.tween, this.block, this.spread, this.originX, this.originY, this.seed));
         this.panels.add(this.section(IKey.raw("Flash"), this.flash, this.flashColor, this.flashWidth, this.emission, this.emissionPct));
+    }
+
+    @Override
+    public void render(mchorse.bbs_mod.ui.framework.UIContext context)
+    {
+        if (this.statusBtn != null)
+        {
+            this.statusBtn.label = IKey.raw("status: " + com.alirealms.impactfx.client.SkinRenderer.status);
+        }
+
+        super.render(context);
     }
 
     @Override
