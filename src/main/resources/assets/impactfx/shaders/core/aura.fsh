@@ -11,7 +11,7 @@ layout(std140) uniform AuraData {
     vec4 AP2;   // core rgb, time
     vec4 AP3;   // edge rgb, seed
     vec4 AP4;   // texel w, texel h, aspect, glow width
-    vec4 AP5;   // body half width (m), actor height (m)
+    vec4 AP5;   // body half width (m), actor height (m), fill mode
     vec4 AP6;   // actor position (camera relative world), w = 1 analytic body
 };
 
@@ -151,6 +151,13 @@ void main() {
     }
     g1 /= 24.0; g2 /= 24.0;
     float glow = (g1 * 0.7 + g2 * 0.7) * outside;
+
+    // ---- fill mode: the actor stays clearly visible as a solid, coloured silhouette (Matrix void)
+    if (AP5.z > 0.5) {
+        vec3 fc = AP3.rgb * m0 * 0.9 + AP2.rgb * rim * 1.3 + AP3.rgb * pow(glow, 1.3) * 0.9;
+        fragColor = vec4(fc * AP1.x * reg, 1.0);
+        return;
+    }
 
     // ---- flames: silhouette smeared upwards, torn into tongues by rising noise
     float FH = AP1.z * 0.58 * ah;

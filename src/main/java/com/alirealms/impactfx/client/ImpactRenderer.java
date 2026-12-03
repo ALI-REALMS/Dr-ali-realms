@@ -138,6 +138,13 @@ public final class ImpactRenderer
     public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
                                float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW)
     {
+        addAura(view, ox, oy, oz, actorHeight, core, edge, gain, time, flame, lightning, glowWidth, seed, bodyW, 0F);
+    }
+
+    /** fill = 1: instead of flames the actor's silhouette is filled with the edge colour (used by Matrix void) */
+    public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
+                               float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW, float fill)
+    {
         Matrix4f proj = new Matrix4f(Gfx.projection());
 
         /* where the actor is on screen and how big: from its centre only, so it also works when the feet or the
@@ -172,7 +179,7 @@ public final class ImpactRenderer
             cx, cy + ah * 0.5F,
             ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
-            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz
+            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz, fill
         });
     }
 
@@ -238,7 +245,7 @@ public final class ImpactRenderer
                     b.putVec4(r[4], r[5], r[6], r[11]);
                     b.putVec4(r[7], r[8], r[9], r[15]);
                     b.putVec4(0F, 0F, aspect, r[14]);
-                    b.putVec4(r[16], r[17], 0F, 0F);
+                    b.putVec4(r[16], r[17], r[21], 0F);
                     b.putVec4(r[18], r[19], r[20], 0F);
 
                     ubo = RenderSystem.getDevice().createBuffer(() -> "impactfx aura", GpuBuffer.USAGE_UNIFORM, b.get());
