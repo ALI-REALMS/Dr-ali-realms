@@ -102,27 +102,33 @@ public final class PowerRenderer
                 continue;
             }
 
-            int index = clip.actor.get() - 1;
+            boolean free = clip.free.get() == 1;
+            double x = 0, y = 0, z = 0;
 
-            if (index < 0 || index >= replays.size())
+            if (!free)
             {
-                continue;
-            }
+                int index = clip.actor.get() - 1;
 
-            IEntity entity = controller.getEntities().get(replays.get(index).getId());
+                if (index < 0 || index >= replays.size())
+                {
+                    continue;
+                }
 
-            if (entity == null)
-            {
-                continue;
-            }
+                IEntity entity = controller.getEntities().get(replays.get(index).getId());
 
-            double x = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
-            double y = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
-            double z = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
+                if (entity == null)
+                {
+                    continue;
+                }
 
-            if (Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(z))
-            {
-                continue;
+                x = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
+                y = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
+                z = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
+
+                if (Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(z))
+                {
+                    continue;
+                }
             }
 
             if (!began)
@@ -167,6 +173,7 @@ public final class PowerRenderer
                 case 2: rings(clip, ox, oy, oz, time); break;
                 case 3: charge(clip, ox, oy, oz, time); break;
                 case 4: burst(clip, ox, oy, oz, time, progress); break;
+                case 7: MatrixFx.run(base, ox, oy, oz, progress, time, clip.radius.get(), clip.height.get(), clip.count.get(), clip.seed.get(), gain); break;
                 default: ball(clip, ox, oy, oz, time); break;
             }
 
