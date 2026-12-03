@@ -38,7 +38,7 @@ final class ArrayFx
     /* ------------------------------------------------------------ primitives */
 
     /** flat feathered strip on the ground plane */
-    private static void strip(float y, float x0, float z0, float x1, float z1, float w0, float w1, float t, float a0, float a1)
+    static void strip(float y, float x0, float z0, float x1, float z1, float w0, float w1, float t, float a0, float a1)
     {
         float dx = x1 - x0, dz = z1 - z0;
         float l = (float) Math.sqrt(dx * dx + dz * dz);

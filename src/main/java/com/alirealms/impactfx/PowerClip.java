@@ -12,9 +12,11 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 /** 3D energy / power effect that follows a replay (actor) of the film. */
 public class PowerClip extends CameraClip
 {
-    public static final String[] TYPES = {"Aura", "Energy pillar", "Shockwave rings", "Charge-up orbs", "Energy burst", "Energy ball", "Body aura (flames)"};
+    public static final String[] TYPES = {"Aura", "Energy pillar", "Shockwave rings", "Charge-up orbs", "Energy burst", "Energy ball", "Body aura (flames)", "Matrix void"};
 
-    public final ValueInt type = new ValueInt("type", 0, 0, 6);
+    public final ValueInt type = new ValueInt("type", 0, 0, 7);
+    /** 0 = attached to the replay, 1 = free in the world (no character needed, Offset X/Y/Z are world coordinates) */
+    public final ValueInt free = new ValueInt("free", 0, 0, 1);
     /** 1-based number of the replay in the film (first replay = 1). */
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     public final ValueFloat offX = new ValueFloat("offX", 0F, -50F, 50F);
@@ -39,6 +41,7 @@ public class PowerClip extends CameraClip
         super();
 
         this.add(this.type);
+        this.add(this.free);
         this.add(this.actor);
         this.add(this.offX);
         this.add(this.offY);
