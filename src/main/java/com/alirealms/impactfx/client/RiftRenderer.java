@@ -88,28 +88,40 @@ public final class RiftRenderer
                 continue;
             }
 
-            int index = clip.actor.get() - 1;
+            boolean free = clip.free.get() == 1;
+            double x, y, z;
+            float ent;
 
-            if (index < 0 || index >= replays.size())
+            if (free)
             {
-                continue;
+                /* free in the world: no character needed, offsets are world coordinates */
+                x = 0; y = 0; z = 0; ent = 0F;
             }
-
-            IEntity entity = controller.getEntities().get(replays.get(index).getId());
-
-            if (entity == null)
+            else
             {
-                continue;
-            }
+                int index = clip.actor.get() - 1;
 
-            double x = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
-            double y = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
-            double z = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
-            float ent = entity.getPrevYaw() + (entity.getYaw() - entity.getPrevYaw()) * partial;
+                if (index < 0 || index >= replays.size())
+                {
+                    continue;
+                }
 
-            if (Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(z) || Float.isNaN(ent))
-            {
-                continue;
+                IEntity entity = controller.getEntities().get(replays.get(index).getId());
+
+                if (entity == null)
+                {
+                    continue;
+                }
+
+                x = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
+                y = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
+                z = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
+                ent = entity.getPrevYaw() + (entity.getYaw() - entity.getPrevYaw()) * partial;
+
+                if (Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(z) || Float.isNaN(ent))
+                {
+                    continue;
+                }
             }
 
             if (!began)
@@ -132,7 +144,7 @@ public final class RiftRenderer
             float yawRad = (float) Math.toRadians(ent + clip.yaw.get());
             float fx = -(float) Math.sin(yawRad), fz = (float) Math.cos(yawRad);
             float rx = fz, rz = -fx;                      /* horizontal right */
-            float dist = clip.dist.get();
+            float dist = free ? 0F : clip.dist.get();
             Transform xt = clip.xform.get();
             float[] lo = FxXform.local(xt, fx, fz, rx, rz);
             float cx = (float) (x - cam.x) + clip.offX.get() + fx * dist + lo[0];
