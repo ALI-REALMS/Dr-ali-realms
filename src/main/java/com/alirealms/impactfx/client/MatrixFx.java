@@ -44,12 +44,6 @@ final class MatrixFx
         /* ---- 1. black void around the camera (normal blending, no depth) ---- */
         float black = ease((p - 0.3F) / 0.16F) * (1F - ease((p - 0.9F) / 0.1F));
 
-        if (actor && black > 0.05F)
-        {
-            /* the character stays visible: solid silhouette in the edge colour on top of the black world */
-            ImpactRenderer.addAura(view, x, gy, z, actorH, coreRgb, edgeRgb, black, time, 1F, 0F, 1F, seed, bodyW, 1F);
-        }
-
         if (black > 0.01F)
         {
             Matrix4f keep = PowerRenderer.m;
@@ -148,113 +142,61 @@ final class MatrixFx
             Gfx.end();
         }
 
-        /* ---- 3. digital rain ---- */
+        /* ---- 3. digital rain: the code texture of the Matrix Void model on shells around the camera ---- */
         float rain = ease((p - 0.34F) / 0.14F) * (1F - ease((p - 0.88F) / 0.1F));
 
         if (rain > 0.01F)
         {
-            Gfx.blendAdd();
-            Gfx.begin();
+            float top = gy + H;
+            float[] radii = {7F, 12F, 19F, 30F};
+            float[] rep = {2.2F, 3.0F, 3.8F, 5.0F};
+            float[] sp = {0.16F, 0.11F, 0.075F, 0.05F};
 
-            int cols = Math.max(8, count * 3);
-            int cells = 14;
-            float spread = Math.max(R * 1.6F, 9F);
-
-            for (int k = 0; k < cols; k++)
+            for (int k = 0; k < radii.length; k++)
             {
-                float an = h(k * 4.3F + seed) * TAU;
-                float rr = (float) Math.sqrt(h(k * 6.1F + seed)) * spread * (k % 3 == 0 ? 2.2F : 1F);
-                float cx = x + (float) Math.cos(an) * rr, cz = z + (float) Math.sin(an) * rr;
-                float sp = (3F + 7F * h(k * 8.9F + seed)) * 1.0F;
-                float size = (0.28F + 0.22F * h(k * 2.9F + seed)) * (1F + rr * 0.05F);
-                float sc = size * 1.45F;
-                float span = H + cells * sc;
-                float head = H - ((time * sp + h(k * 1.9F + seed) * span) % span) + cells * sc * 0.5F;
-
-                for (int i = 0; i < cells; i++)
-                {
-                    float cy = gy + head + i * sc;
-
-                    if (cy < gy - 2F || cy > gy + H + 2F)
-                    {
-                        continue;
-                    }
-
-                    float camD = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
-                    float near = c01((camD - 2.5F) / 4F);
-
-                    if (near <= 0.01F)
-                    {
-                        continue;
-                    }
-
-                    float fade = (float) Math.pow(1F - (float) i / cells, 1.6F) * near;
-                    float edge = c01((cy - gy + 2F) / 3F) * c01((gy + H + 2F - cy) / 3F);
-                    float al = fade * rain * edge * (0.6F + 0.4F * h(k * 3.3F + i * 1.7F));
-                    float fl = (float) Math.floor(time * (2F + h(i * 3.1F + k) * 4F) + h(k * 5F + i * 9F) * 9F);
-
-                    glyph(cx, cy, cz, size, k * 37F + i * 5F + fl * 13.7F, i == 0 ? 0F : 0.75F, i == 0 ? 1F * rain * edge * near : al);
-                }
+                rainShell(base, radii[k], gy - 2F, top, rep[k], H / 16F * (1F + k * 0.4F), time * sp[k] * (1F + 0.3F * h(seed + k)), rain * (k == 0 ? 0.55F : 0.9F), h(seed + k * 7F));
             }
 
-            Gfx.end();
+            Gfx.blendAdd();
         }
 
         Gfx.depth(true);
     }
 
-    /** one random katakana-like glyph facing the camera */
-    private static void glyph(float cx, float cy, float cz, float size, float seed, float t, float a)
+    private static final net.minecraft.util.Identifier RAIN = new net.minecraft.util.Identifier("impactfx", "textures/matrix_rain.png");
+
+    /** a vertical cylinder around the camera showing the scrolling green code texture */
+    private static void rainShell(Matrix4f m, float r, float y0, float y1, float repU, float repV, float scroll, float a, float offU)
     {
-        if (a <= 0.01F)
+        net.minecraft.client.render.BufferBuilder bb = net.minecraft.client.render.Tessellator.getInstance().getBuffer();
+        int seg = 48;
+
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionTexColorProgram);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, RAIN);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
+        bb.begin(net.minecraft.client.render.VertexFormat.DrawMode.QUADS, net.minecraft.client.render.VertexFormats.POSITION_TEXTURE_COLOR);
+
+        for (int i = 0; i < seg; i++)
         {
-            return;
+            float a0 = i * TAU / seg, a1 = (i + 1) * TAU / seg;
+            float x0 = (float) Math.cos(a0) * r, z0 = (float) Math.sin(a0) * r, x1 = (float) Math.cos(a1) * r, z1 = (float) Math.sin(a1) * r;
+            float u0 = offU + (float) i / seg * repU, u1 = offU + (float) (i + 1) / seg * repU;
+            float vTop = scroll, vBot = scroll + repV;
+
+            /* the code falls: v grows downwards while the shell is scrolled */
+            bb.vertex(m, x0, y1, z0).texture(u0, vTop).color(1F, 1F, 1F, a * 0.35F).next();
+            bb.vertex(m, x1, y1, z1).texture(u1, vTop).color(1F, 1F, 1F, a * 0.35F).next();
+            bb.vertex(m, x1, y0, z1).texture(u1, vBot).color(1F, 1F, 1F, a).next();
+            bb.vertex(m, x0, y0, z0).texture(u0, vBot).color(1F, 1F, 1F, a).next();
         }
 
-        int bars = 3;
-        float w = size * 0.07F;
-
-        for (int k = 0; k < bars; k++)
-        {
-            int u0 = (int) (h(seed + k * 3.1F) * 3F) - 1, v0 = (int) (h(seed + k * 5.3F) * 3F) - 1;
-            int u1 = u0, v1 = v0;
-
-            if (h(seed + k * 7.7F) < 0.5F)
-            {
-                u1 = (int) (h(seed + k * 9.3F + 1F) * 3F) - 1;
-            }
-            else
-            {
-                v1 = (int) (h(seed + k * 9.3F + 2F) * 3F) - 1;
-            }
-
-            if (u1 == u0 && v1 == v0)
-            {
-                u1 = -u0 == 0 ? 1 : -u0;
-            }
-
-            bar(cx, cy, cz, u0 * size * 0.28F, v0 * size * 0.5F, u1 * size * 0.28F, v1 * size * 0.5F, w, t, a);
-        }
-    }
-
-    private static void bar(float cx, float cy, float cz, float u0, float v0, float u1, float v1, float w, float t, float a)
-    {
-        float du = u1 - u0, dv = v1 - v0;
-        float l = (float) Math.sqrt(du * du + dv * dv);
-
-        if (l < 1e-5F)
-        {
-            return;
-        }
-
-        float nu = -dv / l * w, nv = du / l * w;
-        float[] us = {u0 - nu, u0 + nu, u1 + nu, u1 - nu}, vs = {v0 - nv, v0 + nv, v1 + nv, v1 - nv};
-
-        for (int i = 0; i < 4; i++)
-        {
-            PowerRenderer.vert(cx + PowerRenderer.camRight.x * us[i] + PowerRenderer.camUp.x * vs[i], cy + PowerRenderer.camRight.y * us[i] + PowerRenderer.camUp.y * vs[i],
-                cz + PowerRenderer.camRight.z * us[i] + PowerRenderer.camUp.z * vs[i], t, a);
-        }
+        net.minecraft.client.render.BufferRenderer.drawWithGlobalProgram(bb.end());
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.enableCull();
     }
 
     /** branching cracks spreading from the centre; dark = black void strips, otherwise glowing green lines */
