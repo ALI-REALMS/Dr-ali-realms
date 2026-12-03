@@ -35,6 +35,9 @@ public final class SkinRenderer
     private static final Map<Link, int[]> cacheSize = new HashMap<>();
     private static final Map<String, Pixels> outPix = new HashMap<>();
 
+    /** shown in the clip panel so a failure is visible instead of silent */
+    public static String status = "waiting (play or scrub the film)";
+
     private SkinRenderer() {}
 
     public static void init()
@@ -50,6 +53,8 @@ public final class SkinRenderer
                 catch (Throwable t)
                 {
                     /* never break rendering because of a skin change */
+                    status = "ERROR: " + t;
+                    t.printStackTrace();
                 }
             }
         });
@@ -95,8 +100,15 @@ public final class SkinRenderer
             IEntity entity = controller.getEntities().get(replay.getId());
             Form form = entity == null ? null : entity.getForm();
 
+            if (entity == null)
+            {
+                status = "replay " + (a + 1) + " has no entity yet";
+            }
+
             if (!(form instanceof ModelForm))
             {
+                status = "replay " + (a + 1) + " has no model form (" + (form == null ? "null" : form.getClass().getSimpleName()) + ")";
+
                 continue;
             }
 
@@ -147,13 +159,19 @@ public final class SkinRenderer
 
                 if (from == null)
                 {
+                    status = "no 'From skin': pick one (the character has no skin file of its own)";
+
                     return;
                 }
 
                 if (!dissolve(key, dynLink, last, from, p))
                 {
+                    status = "cannot read a skin: " + (pixels(from) == null ? from : last.to.get());
+
                     return;
                 }
+
+                status = "dissolving " + (int) (p * 100) + "%";
 
                 want = dynLink;
             }
@@ -162,6 +180,11 @@ public final class SkinRenderer
         if (want != null && !want.equals(form.texture.get()))
         {
             form.texture.setRuntimeValue(want);
+        }
+
+        if (last == null || (now - last.tick.get()) / Math.max(1, last.duration.get()) >= 1F)
+        {
+            status = "idle: skin = " + want;
         }
     }
 
