@@ -33,6 +33,7 @@ public final class SkinRenderer
     private static final Map<String, String> lastSig = new HashMap<>();
     private static final Map<Link, float[]> cache = new HashMap<>();
     private static final Map<Link, int[]> cacheSize = new HashMap<>();
+    private static final Map<String, Pixels> outPix = new HashMap<>();
 
     private SkinRenderer() {}
 
@@ -206,18 +207,6 @@ public final class SkinRenderer
         {
             return null;
         }
-        finally
-        {
-            if (px != null)
-            {
-                try
-                {
-                    px.delete();
-                }
-                catch (Throwable ignored)
-                {}
-            }
-        }
     }
 
     private static float hash(int x, int y, int seed)
@@ -262,7 +251,14 @@ public final class SkinRenderer
         float fr = ((fc >> 16) & 255) / 255F * bright, fg = ((fc >> 8) & 255) / 255F * bright, fb = (fc & 255) / 255F * bright;
         float q = p * (1F + (flash ? fw : 0F));
         float smooth = p * p * (3F - 2F * p);
-        Pixels out = Pixels.fromSize(w, h);
+        Pixels out = outPix.get(key);
+
+        if (out == null || out.width != w || out.height != h)
+        {
+            out = Pixels.fromSize(w, h);
+            outPix.put(key, out);
+        }
+
         Color col = new Color();
 
         for (int y = 0; y < h; y++)
@@ -313,7 +309,8 @@ public final class SkinRenderer
             }
         }
 
-        try
+        out.rewindBuffer();
+
         {
             if (tex == null || tex.width != w || tex.height != h)
             {
@@ -338,10 +335,6 @@ public final class SkinRenderer
             }
 
             lastSig.put(key, sig);
-        }
-        finally
-        {
-            out.delete();
         }
 
         return true;
