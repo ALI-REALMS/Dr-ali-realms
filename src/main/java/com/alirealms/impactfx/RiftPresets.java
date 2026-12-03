@@ -95,7 +95,7 @@ public final class RiftPresets
                 break;
             case 19:
                 c.type.set(12); c.core.set(0xFFE890); c.edge.set(0xFF3010); c.voidColor.set(0x100300);
-                c.offY.set(0.05F); c.dist.set(4F); c.length.set(2F); c.width.set(4F); c.sparks.set(50); c.jagged.set(1F);
+                c.offY.set(0.05F); c.dist.set(4F); c.length.set(2F); c.width.set(5F); c.sparks.set(50); c.jagged.set(1F);
                 break;
             default:
                 break;
