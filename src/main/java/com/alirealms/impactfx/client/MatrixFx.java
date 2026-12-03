@@ -34,7 +34,8 @@ final class MatrixFx
      * @param radius crack / shard radius
      * @param height rain height
      */
-    static void run(Matrix4f base, float x, float gy, float z, float p, float time, float radius, float height, int count, int seed, float gain)
+    static void run(Matrix4f base, float x, float gy, float z, float p, float time, float radius, float height, int count, int seed, float gain,
+                    Matrix4f view, boolean actor, float actorH, float bodyW, int coreRgb, int edgeRgb)
     {
         float R = Math.max(1F, radius);
         float H = Math.max(4F, height);
@@ -42,6 +43,12 @@ final class MatrixFx
 
         /* ---- 1. black void around the camera (normal blending, no depth) ---- */
         float black = ease((p - 0.3F) / 0.16F) * (1F - ease((p - 0.9F) / 0.1F));
+
+        if (actor && black > 0.05F)
+        {
+            /* the character stays visible: solid silhouette in the edge colour on top of the black world */
+            ImpactRenderer.addAura(view, x, gy, z, actorH, coreRgb, edgeRgb, black, time, 1F, 0F, 1F, seed, bodyW, 1F);
+        }
 
         if (black > 0.01F)
         {
@@ -85,22 +92,22 @@ final class MatrixFx
             /* dark void inside the cracks */
             Gfx.blendNormal();
             Gfx.begin();
-            cracks(x, gy, z, R, grow, seed, mains, 0.2F, true, cv * 0.95F);
+            cracks(x, gy, z, R, grow, seed, mains, R * 0.04F, true, cv * 0.97F);
             Gfx.end();
 
             Gfx.blendAdd();
             Gfx.begin();
-            cracks(x, gy, z, R, grow, seed, mains, 0.07F, false, cv);
+            cracks(x, gy, z, R, grow, seed, mains, R * 0.014F, false, cv);
 
             /* shards */
-            int shards = 46;
+            int shards = 60;
 
             for (int k = 0; k < shards; k++)
             {
                 float an = h(k * 3.7F + seed) * TAU;
                 float d = (float) Math.sqrt(h(k * 5.3F + seed)) * R;
                 float dn = d / R;
-                float sz = R * (0.07F + 0.13F * h(k * 9.1F + seed));
+                float sz = R * (0.04F + 0.08F * h(k * 9.1F + seed));
                 float app = c01((grow * 1.15F - dn) / 0.25F);
                 float t = ease((p - 0.2F - dn * 0.14F) / 0.18F);
                 float al = app * (1F - t) * cv;
@@ -125,16 +132,16 @@ final class MatrixFx
 
                 for (int i = 0; i < 3; i++)
                 {
-                    PowerRenderer.vert(px[i], cy, pz[i], 0.8F, al * 0.5F);
+                    PowerRenderer.vert(px[i], cy, pz[i], 0.8F, al * 0.16F);
                 }
 
-                PowerRenderer.vert(px[2], cy, pz[2], 0.8F, al * 0.5F);
+                PowerRenderer.vert(px[2], cy, pz[2], 0.8F, al * 0.16F);
 
                 for (int i = 0; i < 3; i++)
                 {
                     int j = (i + 1) % 3;
 
-                    ArrayFx.strip(cy + 0.01F, px[i], pz[i], px[j], pz[j], 0.03F, 0.03F, 0.2F, al, al);
+                    ArrayFx.strip(cy + 0.01F, px[i], pz[i], px[j], pz[j], R * 0.006F, R * 0.006F, 0.2F, al * 0.8F, al * 0.8F);
                 }
             }
 
@@ -173,12 +180,20 @@ final class MatrixFx
                         continue;
                     }
 
-                    float fade = (float) Math.pow(1F - (float) i / cells, 1.6F);
+                    float camD = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+                    float near = c01((camD - 2.5F) / 4F);
+
+                    if (near <= 0.01F)
+                    {
+                        continue;
+                    }
+
+                    float fade = (float) Math.pow(1F - (float) i / cells, 1.6F) * near;
                     float edge = c01((cy - gy + 2F) / 3F) * c01((gy + H + 2F - cy) / 3F);
                     float al = fade * rain * edge * (0.6F + 0.4F * h(k * 3.3F + i * 1.7F));
                     float fl = (float) Math.floor(time * (2F + h(i * 3.1F + k) * 4F) + h(k * 5F + i * 9F) * 9F);
 
-                    glyph(cx, cy, cz, size, k * 37F + i * 5F + fl * 13.7F, i == 0 ? 0F : 0.75F, i == 0 ? 1F * rain * edge : al);
+                    glyph(cx, cy, cz, size, k * 37F + i * 5F + fl * 13.7F, i == 0 ? 0F : 0.75F, i == 0 ? 1F * rain * edge * near : al);
                 }
             }
 

@@ -312,6 +312,13 @@ public final class ImpactRenderer
     public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
                                float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW)
     {
+        addAura(view, ox, oy, oz, actorHeight, core, edge, gain, time, flame, lightning, glowWidth, seed, bodyW, 0F);
+    }
+
+    /** fill = 1: instead of flames the actor's silhouette is filled with the edge colour (used by Matrix void) */
+    public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
+                               float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW, float fill)
+    {
         Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
 
         /* where the actor is on screen and how big: from its centre only, so it also works when the feet or the
@@ -345,7 +352,7 @@ public final class ImpactRenderer
             head.x, head.y,
             ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F,
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
-            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz
+            gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz, fill
         });
     }
 
@@ -408,7 +415,7 @@ public final class ImpactRenderer
                 au4("AP2", r[4], r[5], r[6], r[11]);
                 au4("AP3", r[7], r[8], r[9], r[15]);
                 au4("AP4", depthOk ? 1F / depthPre.textureWidth : 0F, depthOk ? 1F / depthPre.textureHeight : 0F, w / (float) h, r[14]);
-                au4("AP5", r[16], r[17], 0F, 0F);
+                au4("AP5", r[16], r[17], r[21], 0F);
                 au4("AP6", r[18], r[19], r[20], analytic ? 1F : 0F);
 
                 BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
