@@ -83,7 +83,7 @@ public final class SkinRenderer
 
             for (SkinClip c : clips)
             {
-                if (c.enabled.get() && c.actor.get() == a + 1 && c.to.get() != null)
+                if (c.enabled.get() && c.actor.get() == a + 1 && c.toLink() != null)
                 {
                     mine.add(c);
                 }
@@ -143,7 +143,7 @@ public final class SkinRenderer
             /* before the first clip: the character wears its starting skin */
             SkinClip first = mine.get(0);
 
-            want = first.from.get() != null ? first.from.get() : original.get(key);
+            want = first.fromLink() != null ? first.fromLink() : original.get(key);
         }
         else
         {
@@ -151,11 +151,11 @@ public final class SkinRenderer
 
             if (p >= 1F)
             {
-                want = last.to.get();
+                want = last.toLink();
             }
             else
             {
-                Link from = last.from.get() != null ? last.from.get() : original.get(key);
+                Link from = last.fromLink() != null ? last.fromLink() : original.get(key);
 
                 if (from == null)
                 {
@@ -166,7 +166,7 @@ public final class SkinRenderer
 
                 if (!dissolve(key, dynLink, last, from, p))
                 {
-                    status = "cannot read a skin: " + (pixels(from) == null ? from : last.to.get());
+                    status = "cannot read a skin: " + (pixels(from) == null ? from : last.toLink());
 
                     return;
                 }
@@ -245,17 +245,17 @@ public final class SkinRenderer
     private static boolean dissolve(String key, Link dynLink, SkinClip c, Link from, float p)
     {
         float[] A = pixels(from);
-        float[] B = pixels(c.to.get());
+        float[] B = pixels(c.toLink());
 
         if (A == null || B == null)
         {
             return false;
         }
 
-        int[] sa = cacheSize.get(from), sb = cacheSize.get(c.to.get());
+        int[] sa = cacheSize.get(from), sb = cacheSize.get(c.toLink());
         int w = sa[0], h = sa[1];
 
-        String sig = from + "|" + c.to.get() + "|" + (int) (p * 1000F) + "|" + c.tween.get() + c.block.get() + c.spread.get() + c.originX.get() + c.originY.get()
+        String sig = from + "|" + c.toLink() + "|" + (int) (p * 1000F) + "|" + c.tween.get() + c.block.get() + c.spread.get() + c.originX.get() + c.originY.get()
             + c.seed.get() + c.flash.get() + c.flashColor.get() + c.flashWidth.get() + c.emission.get() + c.emissionPct.get();
         Texture tex = dyn.get(key);
 

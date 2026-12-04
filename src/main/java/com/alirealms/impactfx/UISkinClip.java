@@ -11,12 +11,14 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 
 public class UISkinClip extends UIClip<SkinClip>
 {
     public UITrackpad actor, tween, flashWidth, emissionPct, block, spread, originX, originY, seed;
     public UIToggle flash, emission;
     public UIColor flashColor;
+    public UITextbox toPath, fromPath;
     public UIButton pickTo, pickFrom, clearFrom, statusBtn;
 
     public UISkinClip(SkinClip clip, IUIClipsDelegate editor)
@@ -52,12 +54,22 @@ public class UISkinClip extends UIClip<SkinClip>
         this.pickTo = new UIButton(IKey.raw(name("To skin: ", c.to.get())), (b) ->
             UITexturePicker.open(this.getContext(), c.to.get(), (l) ->
             {
+                if (l != null && l.path != null && l.path.endsWith("error.png"))
+                {
+                    return;   /* BBS's "missing texture": not a real skin */
+                }
+
                 c.to.set(l);
                 this.pickTo.label = IKey.raw(name("To skin: ", l));
             }));
         this.pickFrom = new UIButton(IKey.raw(name("From skin: ", c.from.get())), (b) ->
             UITexturePicker.open(this.getContext(), c.from.get(), (l) ->
             {
+                if (l != null && l.path != null && l.path.endsWith("error.png"))
+                {
+                    return;
+                }
+
                 c.from.set(l);
                 this.pickFrom.label = IKey.raw(name("From skin: ", l));
             }));
@@ -67,6 +79,10 @@ public class UISkinClip extends UIClip<SkinClip>
             this.pickFrom.label = IKey.raw(name("From skin: ", null));
         });
 
+        this.toPath = this.textbox(300, c.toPath);
+        this.fromPath = this.textbox(300, c.fromPath);
+        this.toPath.tooltip(IKey.raw("Or type the path of the new skin, e.g. assets:textures/skin.png"));
+        this.fromPath.tooltip(IKey.raw("Or type the path of the starting skin"));
         this.statusBtn = new UIButton(IKey.raw("status"), (b) -> {});
         this.flash = this.toggle(IKey.raw("Dissipate flash"), c.flash);
         this.flashColor = this.color(c.flashColor);
@@ -86,7 +102,7 @@ public class UISkinClip extends UIClip<SkinClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Character"), this.actor));
-        this.panels.add(this.section(IKey.raw("Skins (pick ANY texture)"), this.pickTo, this.pickFrom, this.clearFrom, this.statusBtn));
+        this.panels.add(this.section(IKey.raw("Skins (pick ANY texture)"), this.pickTo, this.toPath, this.pickFrom, this.fromPath, this.clearFrom, this.statusBtn));
         this.panels.add(this.section(IKey.raw("Transition"), this.tween, this.block, this.spread, this.originX, this.originY, this.seed));
         this.panels.add(this.section(IKey.raw("Flash"), this.flash, this.flashColor, this.flashWidth, this.emission, this.emissionPct));
     }
