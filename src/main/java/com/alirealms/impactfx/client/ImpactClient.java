@@ -32,7 +32,6 @@ public class ImpactClient implements ClientModInitializer
         PowerRenderer.init();
         SlashRenderer.init();
         RiftRenderer.init();
-        SkinRenderer.init();
         EffectRenderer.init();
     }
 }
