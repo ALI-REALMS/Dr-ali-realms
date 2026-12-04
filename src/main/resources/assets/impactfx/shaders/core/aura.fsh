@@ -97,6 +97,9 @@ float seg(vec2 p, vec2 a, vec2 b) {
 }
 
 void main() {
+    // dark colours: additive light can't show black, so the darker the colour the more it covers the scene instead
+    float darkK = 1.0 - clamp(max(max(AP2.r, max(AP2.g, AP2.b)), max(AP3.r, max(AP3.g, AP3.b))) * 1.6, 0.0, 1.0);
+
     asp = AP4.z;
     footP = AP0.xy; headP = AP0.zw;
     ctr = (footP + headP) * 0.5;
@@ -150,7 +153,8 @@ void main() {
     // ---- fill mode: the actor stays clearly visible as a solid, coloured silhouette (Matrix void)
     if (AP5.z > 0.5) {
         vec3 fc = AP3.rgb * m0 * 0.9 + AP2.rgb * rim * 1.3 + AP3.rgb * pow(glow, 1.3) * 0.9;
-        fragColor = vec4(fc * AP1.x * reg, 1.0);
+        float fcov = (m0 * 0.9 + rim * 1.3 + pow(glow, 1.3) * 0.9) * AP1.x * reg;
+        fragColor = vec4(fc * AP1.x * reg, clamp(fcov, 0.0, 1.0) * darkK);
         return;
     }
 
@@ -240,5 +244,6 @@ void main() {
     col += hot * em * 1.4;
 
     col *= AP1.x * reg;
-    fragColor = vec4(1.0 - exp(-col * 1.1), 1.0);
+    float cov = (tongues * 1.35 + pow(glow, 1.3) * 1.6 + rim * 1.15 + bolt * 1.4 + boltCore * 1.8 + em * 1.4) * AP1.x * reg;
+    fragColor = vec4(1.0 - exp(-col * 1.1), (1.0 - exp(-cov * 1.1)) * darkK);
 }
