@@ -49,6 +49,7 @@ public final class SkinRenderer
     private static final Map<String, Pixels> outPix = new HashMap<>();
 
     /** shown in the clip panel so a failure is visible instead of silent */
+    private static String step = "start";
     public static String status = "waiting (play or scrub the film)";
 
     private SkinRenderer() {}
@@ -68,7 +69,7 @@ public final class SkinRenderer
                     /* never break rendering because of a skin change */
                     StackTraceElement[] st = t.getStackTrace();
 
-                    status = "ERROR: " + t + (st.length > 0 ? " at " + st[0].getClassName().replaceAll(".*\\.", "") + "." + st[0].getMethodName() + ":" + st[0].getLineNumber() : "");
+                    status = "ERROR@" + step + ": " + t + (st.length > 0 ? " at " + st[0].getClassName().replaceAll(".*\\.", "") + "." + st[0].getMethodName() + ":" + st[0].getLineNumber() : "");
                     t.printStackTrace();
                 }
             }
@@ -82,6 +83,7 @@ public final class SkinRenderer
             return;
         }
 
+        step = "clips";
         List<SkinClip> clips = controller.film.camera.getClips(SkinClip.class);
 
         if (clips.isEmpty())
@@ -89,11 +91,13 @@ public final class SkinRenderer
             return;
         }
 
+        step = "time";
         float now = controller.getTick() + Gfx.partial(context);
         List<Replay> replays = controller.film.replays.getList();
 
         for (int a = 0; a < replays.size(); a++)
         {
+            step = "pick";
             List<SkinClip> mine = new ArrayList<>();
 
             for (SkinClip c : clips)
@@ -109,8 +113,10 @@ public final class SkinRenderer
                 continue;
             }
 
+            step = "sort";
             mine.sort(Comparator.comparingInt((SkinClip c) -> c.tick.get()));
 
+            step = "entity";
             Replay replay = replays.get(a);
             IEntity entity = controller.getEntities().get(replay.getId());
             Form form = entity == null ? null : entity.getForm();
@@ -127,12 +133,14 @@ public final class SkinRenderer
                 continue;
             }
 
+            step = "apply";
             apply((ModelForm) form, replay.getId(), mine, now);
         }
     }
 
     private static void apply(ModelForm form, String key, List<SkinClip> mine, float now)
     {
+        step = "apply-start";
         Link dynLink = new Link("alirealms", "skinfx/" + key);
         Link cur = form.texture.get();
 
@@ -141,6 +149,7 @@ public final class SkinRenderer
             original.put(key, cur);
         }
 
+        step = "find-last";
         SkinClip last = null;
 
         for (SkinClip c : mine)
@@ -151,6 +160,7 @@ public final class SkinRenderer
             }
         }
 
+        step = "want";
         Link want;
 
         if (last == null)
@@ -190,6 +200,7 @@ public final class SkinRenderer
             }
         }
 
+        step = "set-texture";
         if (want != null && !want.equals(form.texture.get()))
         {
             form.texture.setRuntimeValue(want);
@@ -264,7 +275,9 @@ public final class SkinRenderer
 
     private static boolean dissolve(String key, Link dynLink, SkinClip c, Link from, float p)
     {
+        step = "read-from";
         Img ia = pixels(from);
+        step = "read-to";
         Img ib = pixels(c.toLink());
 
         if (ia == null || ib == null)
@@ -285,6 +298,7 @@ public final class SkinRenderer
             return true;
         }
 
+        step = "build";
         int bs = Math.max(1, c.block.get());
         float spread = c.spread.get();
         float ox = c.originX.get(), oy = c.originY.get();
@@ -353,6 +367,7 @@ public final class SkinRenderer
             }
         }
 
+        step = "upload";
         out.rewindBuffer();
 
         {
