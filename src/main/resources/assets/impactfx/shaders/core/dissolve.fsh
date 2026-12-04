@@ -1,0 +1,112 @@
+#version 150
+// Character dissolve (Power FX types 8-10): works on the REAL silhouette of ONE actor (depth got nearer while BBS drew the actors,
+// clipped to that actor's body column). Dissolved parts are replaced by the scene as it was before the actors were drawn, so nothing
+// else in the picture (other effects, world, other characters) is touched except at those pixels.
+uniform sampler2D Sampler0;   // depth before the actors were drawn
+uniform sampler2D Sampler1;   // depth after
+uniform sampler2D Sampler2;   // colour before the actors were drawn
+uniform mat4 InvProj;
+uniform mat4 InvView;
+uniform vec4 DP0;   // actor position (camera relative), actor height
+uniform vec4 DP1;   // mode (0 top-down, 1 slice, 2 hologram), amount 0..1, edge width, noise scale
+uniform vec4 DP2;   // edge rgb, brightness
+uniform vec4 DP3;   // core rgb, time
+uniform vec4 DP4;   // count (slices / scan lines), seed, body half width, noise strength
+in vec2 uv;
+out vec4 fragColor;
+
+float h3(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+float vn3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y);
+    float b = mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y);
+    return mix(a, b, f.z);
+}
+float fbm3(vec3 p) {
+    float a = 0.5, s = 0.0;
+    for (int i = 0; i < 3; i++) { s += a * vn3(p); p *= 2.03; a *= 0.5; }
+    return s;
+}
+float linDepth(float d) {
+    vec4 v = InvProj * vec4(0.0, 0.0, d * 2.0 - 1.0, 1.0);
+    return abs(v.z / v.w);
+}
+vec3 worldAt(vec2 u, float d) {
+    vec4 v = InvProj * vec4(u * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+    v /= v.w;
+    return (InvView * vec4(v.xyz, 1.0)).xyz;
+}
+
+void main() {
+    float b = texture(Sampler1, uv).r;
+    if (b >= 0.99999) discard;
+
+    vec3 w = worldAt(uv, b) - DP0.xyz;
+    float H = max(DP0.w, 0.2);
+    if (length(w.xz) > max(DP4.z * 2.2, 0.9)) discard;
+    if (w.y < -0.35 || w.y > H * 1.5 + 0.35) discard;
+
+    float a = texture(Sampler0, uv).r;
+    float la = linDepth(a), lb = linDepth(b);
+    if (!(la - lb > 0.02 + 0.004 * lb)) discard;   // not part of an actor
+
+    vec3 bg = texture(Sampler2, uv).rgb;
+    float mode = DP1.x;
+    float amt = clamp(DP1.y, 0.0, 1.0);
+    float ew = DP1.z;
+    vec3 edgeC = DP2.rgb * DP2.a;
+    vec3 coreC = DP3.rgb * DP2.a;
+    float time = DP3.w;
+    float h = w.y / H;                                   // 0 feet .. 1 head
+    float n = fbm3(w * DP1.w + DP4.y * 7.13);            // noise glued to the actor
+
+    if (amt <= 0.0005) discard;
+
+    if (mode < 0.5) {
+        // top-down: the dissolve line sweeps from above the head down to below the feet, torn by noise
+        float line = mix(1.12 + DP4.w, -0.12 - DP4.w, amt);
+        float d = h - line + (n - 0.5) * DP4.w * 2.0;
+        if (d > 0.0) { fragColor = vec4(bg, 1.0); return; }
+        float e = 1.0 - smoothstep(0.0, ew, -d);
+        float hot = 1.0 - smoothstep(0.0, ew * 0.35, -d);
+        fragColor = vec4(edgeC * e * e + coreC * hot * 0.8, 0.0);
+        return;
+    }
+
+    if (mode < 1.5) {
+        // slices: the body is cut into horizontal slices that shrink to a glowing line and vanish one after another
+        float N = max(DP4.x, 2.0);
+        float hs = h * N + (n - 0.5) * DP4.w * 4.0;
+        float si = floor(hs);
+        float fy = fract(hs);
+        float off = h3(vec3(si, DP4.y, 3.7)) * 0.5;
+        float p = clamp((amt - off * 0.5) / 0.5, 0.0, 1.0);
+        float gap = 0.12 * smoothstep(0.0, 0.2, amt);
+        float hh = 0.5 * (1.0 - p) * (1.0 - gap);
+        float d = abs(fy - 0.5) - hh;
+        if (d > 0.0) { fragColor = vec4(bg, 1.0); return; }
+        float e = 1.0 - smoothstep(0.0, ew * N * 0.25, -d);
+        float hot = 1.0 - smoothstep(0.0, ew * N * 0.09, -d);
+        fragColor = vec4(edgeC * e * e + coreC * hot * 0.8, 0.0);
+        return;
+    }
+
+    // hologram: scan lines + dropped blocks, the body turns into a see-through tinted projection and fades out
+    float holo = smoothstep(0.0, 0.4, amt);
+    float fade = 1.0 - smoothstep(0.55, 1.0, amt);
+    float sl = 0.5 + 0.5 * sin(h * DP4.x * 6.2831 - time * 6.0);
+    float scan = smoothstep(0.55, 0.95, sl);
+    float ang = atan(w.z, w.x) / 6.2831 + 0.5;
+    vec2 cell = floor(vec2(ang * 10.0, h * 18.0));
+    float drop = step(h3(vec3(cell, floor(time * 7.0) + DP4.y)), amt * 0.9);
+    float t = clamp(holo * 0.55 + scan * 0.25 * holo + drop * 0.9, 0.0, 1.0);
+    t = max(t, 1.0 - fade);
+    float tintW = (1.0 - t) * holo * 0.6;
+    vec3 glowC = edgeC * (scan * 0.7 + 0.15) * holo * fade + coreC * drop * 0.0;
+    fragColor = vec4(bg * t + coreC * 0.5 * tintW + glowC * (1.0 - t), clamp(t + tintW, 0.0, 1.0));
+}
