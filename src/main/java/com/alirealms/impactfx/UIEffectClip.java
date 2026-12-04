@@ -101,7 +101,18 @@ public class UIEffectClip extends UIClip<EffectClip>
         });
         this.size = this.f(c.size, "Size of the effect (x)", 0.05, 50);
         this.yaw = this.f(c.yaw, "Turn (degrees)", -360, 360);
-        this.source = ReplayPicker.create(this, this.editor, c.actor, c.mode, 1, 0);
+        this.source = ReplayPicker.create(this, this.editor, c.actor, c.mode, 1, 0, () ->
+        {
+            /* on a replay x/y/z are offsets from it: the world position that was stored before would send the effect far away */
+            c.x.set(0F);
+            c.y.set(0F);
+            c.z.set(0F);
+            this.fillData();
+        }, () ->
+        {
+            this.placeFromCamera();
+            this.fillData();
+        });
         this.mode = this.i(c.mode, "Place 0 fixed in the world | 1 on a replay", 0, 1);
         this.actor = this.i(c.actor, "Replay number (place mode 1)", 1, 64);
         this.x = this.f(c.x, "X (mode 1: offset)", -100000, 100000);

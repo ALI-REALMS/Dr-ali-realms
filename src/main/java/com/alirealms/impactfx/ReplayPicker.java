@@ -90,6 +90,11 @@ final class ReplayPicker
      */
     static UIButton create(UIClip<?> ui, IUIClipsDelegate editor, ValueInt actor, ValueInt flag, int replayValue, int noneValue)
     {
+        return create(ui, editor, actor, flag, replayValue, noneValue, null, null);
+    }
+
+    static UIButton create(UIClip<?> ui, IUIClipsDelegate editor, ValueInt actor, ValueInt flag, int replayValue, int noneValue, Runnable onReplay, Runnable onNone)
+    {
         UIButton[] self = new UIButton[1];
 
         self[0] = new UIButton(IKey.raw("Replay Source: " + current(editor.getFilm(), actor, flag, replayValue)), (b) ->
@@ -110,11 +115,21 @@ final class ReplayPicker
                     if (at == 0)
                     {
                         flag.set(noneValue);
+
+                        if (onNone != null)
+                        {
+                            onNone.run();
+                        }
                     }
                     else
                     {
                         flag.set(replayValue);
                         actor.set(at);
+
+                        if (onReplay != null)
+                        {
+                            onReplay.run();
+                        }
                     }
                 }
                 else
