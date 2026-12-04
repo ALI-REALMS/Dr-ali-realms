@@ -4,7 +4,8 @@ public final class PowerPresets
 {
     public static final String[] NAMES = {
         "Golden aura", "Blue energy pillar", "Red shockwave", "Charge-up (white)", "Energy burst (purple)", "Dark orb",
-        "Body aura: ice flame", "Body aura: red lightning", "Body aura: blue", "Body aura: white flame", "Body aura: pink", "Matrix void (cracks, black world, green code)"
+        "Body aura: ice flame", "Body aura: red lightning", "Body aura: blue", "Body aura: white flame", "Body aura: pink", "Matrix void (cracks, black world, green code)",
+        "Dissolve: top-down (cyan edge)", "Dissolve: top-down (fire)", "Dissolve: slices (gold)", "Dissolve: hologram (blue)"
     };
 
     private PowerPresets() {}
@@ -53,6 +54,22 @@ public final class PowerPresets
             case 11:
                 c.type.set(7); c.core.set(0xC8FFD0); c.edge.set(0x00FF41); c.radius.set(9F); c.height.set(16F); c.count.set(60);
                 c.speed.set(1F); c.intensity.set(1.2F); c.offY.set(0.02F);
+                break;
+            case 12:
+                c.type.set(8); c.core.set(0xFFFFFF); c.edge.set(0x00E5FF); c.radius.set(4F); c.height.set(1.9F); c.scale.set(18F); c.count.set(40);
+                c.intensity.set(1.2F);
+                break;
+            case 13:
+                c.type.set(8); c.core.set(0xFFF0A0); c.edge.set(0xFF4A00); c.radius.set(5F); c.height.set(1.9F); c.scale.set(14F); c.count.set(40);
+                c.intensity.set(1.4F);
+                break;
+            case 14:
+                c.type.set(9); c.core.set(0xFFF6C0); c.edge.set(0xFFB300); c.radius.set(4F); c.height.set(1.9F); c.scale.set(10F); c.count.set(14);
+                c.intensity.set(1.4F);
+                break;
+            case 15:
+                c.type.set(10); c.core.set(0x7FE8FF); c.edge.set(0x30B8FF); c.radius.set(4F); c.height.set(1.9F); c.scale.set(10F); c.count.set(42);
+                c.intensity.set(1.3F);
                 break;
             default:
                 break;
