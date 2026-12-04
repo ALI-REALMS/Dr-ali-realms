@@ -281,11 +281,11 @@ public final class ImpactRenderer
                 int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
                 colorPre = ensure(colorPre, w, h);
-                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
-                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, colorPre.fbo);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, colorPre.fbo);
                 GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
                 colorDone = true;
             }
 
@@ -335,7 +335,7 @@ public final class ImpactRenderer
             if (blend) RenderSystem.enableBlend();
             if (cull) RenderSystem.enableCull();
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
             GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
             GlStateManager._activeTexture(prevUnit);
 
@@ -437,7 +437,50 @@ public final class ImpactRenderer
         }
     }
 
-    private static final long[] dbgAt = new long[2];
+    private static final long[] dbgAt = new long[3];
+
+    /** diagnostics: depth before / after the actors at the middle of the actor on screen */
+    private static void dbgDepth()
+    {
+        long now = System.nanoTime();
+
+        if (now - dbgAt[2] < 2_000_000_000L)
+        {
+            return;
+        }
+
+        dbgAt[2] = now;
+
+        float[] r = dissolveReq.get(0);
+        org.joml.Vector4f v = new org.joml.Vector4f(r[0], r[1] + r[3] * 0.5F, r[2], 1F);
+
+        auraView.transform(v);
+        auraProj.transform(v);
+
+        float nx = v.x / v.w, ny = v.y / v.w;
+        int w = depthPre.textureWidth, h = depthPre.textureHeight;
+        int px = (int) ((nx * 0.5F + 0.5F) * w), py = (int) ((ny * 0.5F + 0.5F) * h);
+        String txt = "actor px " + px + "," + py + " of " + w + "x" + h + " w=" + String.format("%.2f", v.w);
+
+        if (px >= 0 && py >= 0 && px < w && py < h && v.w > 0F)
+        {
+            java.nio.FloatBuffer buf = org.lwjgl.BufferUtils.createFloatBuffer(1);
+            int prev = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+            float a, b;
+
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, depthPre.fbo);
+            GL11.glReadPixels(px, py, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, buf);
+            a = buf.get(0);
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, depthPost.fbo);
+            GL11.glReadPixels(px, py, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, buf);
+            b = buf.get(0);
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prev);
+            txt += " depth pre " + String.format("%.5f", a) + " post " + String.format("%.5f", b);
+        }
+
+        dbgAt[1] = 0L;
+        dbg(1, txt);
+    }
 
     /** temporary diagnostics: a toast at most every 2 seconds */
     static void dbg(int slot, String text)
@@ -475,6 +518,11 @@ public final class ImpactRenderer
             if (!ok)
             {
                 return;
+            }
+
+            if (System.nanoTime() - dbgAt[0] < 1_500_000_000L && !dissolveReq.isEmpty())
+            {
+                dbgDepth();
             }
 
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -773,8 +821,8 @@ public final class ImpactRenderer
         }
 
         /* copy color + depth of the finished world */
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.fbo);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.fbo);
         GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         main.beginWrite(false);
 
