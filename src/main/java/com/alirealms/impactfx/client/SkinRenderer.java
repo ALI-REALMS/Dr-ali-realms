@@ -49,6 +49,8 @@ public final class SkinRenderer
 
     /** shown in the clip panel so a failure is visible instead of silent */
     private static String step = "start";
+    private static boolean same;
+    private static String sameKey = "";
     public static String status = "waiting (play or scrub the film)";
 
     private SkinRenderer() {}
@@ -193,7 +195,7 @@ public final class SkinRenderer
                     return;
                 }
 
-                status = "dissolving " + (int) (p * 100) + "%";
+                status = same ? "From and To are the SAME picture - pick a different To skin" : "dissolving " + (int) (p * 100) + "%";
 
                 want = dynLink;
             }
@@ -285,6 +287,14 @@ public final class SkinRenderer
         }
 
         float[] A = ia.d, B = ib.d;
+        String sk = from + "|" + c.toLink();
+
+        if (!sk.equals(sameKey))
+        {
+            sameKey = sk;
+            same = ia.w == ib.w && ia.h == ib.h && java.util.Arrays.equals(A, B);
+        }
+
         int[] sb = {ib.w, ib.h};
         int w = ia.w, h = ia.h;
 
