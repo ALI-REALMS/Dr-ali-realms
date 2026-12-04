@@ -31,8 +31,21 @@ public final class SkinRenderer
     private static final Map<String, Link> original = new HashMap<>();
     private static final Map<String, Texture> dyn = new HashMap<>();
     private static final Map<String, String> lastSig = new HashMap<>();
-    private static final Map<Link, float[]> cache = new HashMap<>();
-    private static final Map<Link, int[]> cacheSize = new HashMap<>();
+    /** decoded skins, keyed by the link text (Link objects are not reliable map keys) */
+    private static final Map<String, Img> cache = new HashMap<>();
+
+    private static final class Img
+    {
+        final float[] d;
+        final int w, h;
+
+        Img(float[] d, int w, int h)
+        {
+            this.d = d;
+            this.w = w;
+            this.h = h;
+        }
+    }
     private static final Map<String, Pixels> outPix = new HashMap<>();
 
     /** shown in the clip panel so a failure is visible instead of silent */
@@ -53,7 +66,9 @@ public final class SkinRenderer
                 catch (Throwable t)
                 {
                     /* never break rendering because of a skin change */
-                    status = "ERROR: " + t;
+                    StackTraceElement[] st = t.getStackTrace();
+
+                    status = "ERROR: " + t + (st.length > 0 ? " at " + st[0].getClassName().replaceAll(".*\\.", "") + "." + st[0].getMethodName() + ":" + st[0].getLineNumber() : "");
                     t.printStackTrace();
                 }
             }
@@ -166,8 +181,6 @@ public final class SkinRenderer
 
                 if (!dissolve(key, dynLink, last, from, p))
                 {
-                    status = "cannot read a skin: " + (pixels(from) == null ? from : last.toLink());
-
                     return;
                 }
 
@@ -188,24 +201,29 @@ public final class SkinRenderer
         }
     }
 
-    private static float[] pixels(Link link)
+    private static Img pixels(Link link)
     {
-        float[] data = cache.get(link);
+        String k = String.valueOf(link);
+        Img img = cache.get(k);
 
-        if (data != null)
+        if (img != null)
         {
-            return data;
+            return img;
         }
-
-        Pixels px = null;
 
         try
         {
-            px = BBSModClient.getTextures().getPixels(link);
+            Pixels px = BBSModClient.getTextures().getPixels(link);
+
+            if (px == null)
+            {
+                status = "skin not found: " + link;
+
+                return null;
+            }
 
             int w = px.width, h = px.height;
-
-            data = new float[w * h * 4];
+            float[] data = new float[w * h * 4];
 
             for (int y = 0; y < h; y++)
             {
@@ -221,13 +239,15 @@ public final class SkinRenderer
                 }
             }
 
-            cache.put(link, data);
-            cacheSize.put(link, new int[] {w, h});
+            img = new Img(data, w, h);
+            cache.put(k, img);
 
-            return data;
+            return img;
         }
         catch (Throwable t)
         {
+            status = "cannot read skin " + link + ": " + t;
+
             return null;
         }
     }
@@ -244,16 +264,17 @@ public final class SkinRenderer
 
     private static boolean dissolve(String key, Link dynLink, SkinClip c, Link from, float p)
     {
-        float[] A = pixels(from);
-        float[] B = pixels(c.toLink());
+        Img ia = pixels(from);
+        Img ib = pixels(c.toLink());
 
-        if (A == null || B == null)
+        if (ia == null || ib == null)
         {
             return false;
         }
 
-        int[] sa = cacheSize.get(from), sb = cacheSize.get(c.toLink());
-        int w = sa[0], h = sa[1];
+        float[] A = ia.d, B = ib.d;
+        int[] sb = {ib.w, ib.h};
+        int w = ia.w, h = ia.h;
 
         String sig = from + "|" + c.toLink() + "|" + (int) (p * 1000F) + "|" + c.tween.get() + c.block.get() + c.spread.get() + c.originX.get() + c.originY.get()
             + c.seed.get() + c.flash.get() + c.flashColor.get() + c.flashWidth.get() + c.emission.get() + c.emissionPct.get();
