@@ -437,67 +437,6 @@ public final class ImpactRenderer
         }
     }
 
-    private static final long[] dbgAt = new long[3];
-
-    /** diagnostics: depth before / after the actors at the middle of the actor on screen */
-    private static void dbgDepth()
-    {
-        long now = System.nanoTime();
-
-        if (now - dbgAt[2] < 2_000_000_000L)
-        {
-            return;
-        }
-
-        dbgAt[2] = now;
-
-        float[] r = dissolveReq.get(0);
-        org.joml.Vector4f v = new org.joml.Vector4f(r[0], r[1] + r[3] * 0.5F, r[2], 1F);
-
-        auraView.transform(v);
-        auraProj.transform(v);
-
-        float nx = v.x / v.w, ny = v.y / v.w;
-        int w = depthPre.textureWidth, h = depthPre.textureHeight;
-        int px = (int) ((nx * 0.5F + 0.5F) * w), py = (int) ((ny * 0.5F + 0.5F) * h);
-        String txt = "actor px " + px + "," + py + " of " + w + "x" + h + " w=" + String.format("%.2f", v.w);
-
-        if (px >= 0 && py >= 0 && px < w && py < h && v.w > 0F)
-        {
-            java.nio.FloatBuffer buf = org.lwjgl.BufferUtils.createFloatBuffer(1);
-            int prev = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-            float a, b;
-
-            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, depthPre.fbo);
-            GL11.glReadPixels(px, py, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, buf);
-            a = buf.get(0);
-            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, depthPost.fbo);
-            GL11.glReadPixels(px, py, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, buf);
-            b = buf.get(0);
-            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prev);
-            txt += " depth pre " + String.format("%.5f", a) + " post " + String.format("%.5f", b);
-        }
-
-        dbgAt[1] = 0L;
-        dbg(1, txt);
-    }
-
-    /** temporary diagnostics: a toast at most every 2 seconds */
-    static void dbg(int slot, String text)
-    {
-        long now = System.nanoTime();
-
-        if (now - dbgAt[slot] < 2_000_000_000L)
-        {
-            return;
-        }
-
-        dbgAt[slot] = now;
-
-        MinecraftClient mc = MinecraftClient.getInstance();
-
-        net.minecraft.client.toast.SystemToast.add(mc.getToastManager(), net.minecraft.client.toast.SystemToast.Type.PERIODIC_NOTIFICATION, net.minecraft.text.Text.literal("ALI dissolve"), net.minecraft.text.Text.literal(text));
-    }
 
     private static void runDissolve(Framebuffer target)
     {
@@ -509,20 +448,9 @@ public final class ImpactRenderer
                 && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight
                 && colorPre.textureWidth == depthPre.textureWidth && colorPre.textureHeight == depthPre.textureHeight;
 
-            if (!dissolveReq.isEmpty())
-            {
-                dbg(1, "dissolve " + (ok ? "RUN" : "skip") + " prog" + (dissolveProg != null ? 1 : 0) + " iris" + (Compat.iris() ? 1 : 0) + " pre" + (preDone ? 1 : 0) + " post" + (postDone ? 1 : 0)
-                    + " col" + (colorDone ? 1 : 0) + " dp" + (depthPre != null ? 1 : 0) + (depthPost != null ? 1 : 0) + (colorPre != null ? 1 : 0) + " copy" + (depthCopy != null ? 1 : 0) + " en" + (enabled ? 1 : 0));
-            }
-
             if (!ok)
             {
                 return;
-            }
-
-            if (System.nanoTime() - dbgAt[0] < 1_500_000_000L && !dissolveReq.isEmpty())
-            {
-                dbgDepth();
             }
 
             MinecraftClient mc = MinecraftClient.getInstance();

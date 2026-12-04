@@ -119,7 +119,6 @@ public final class EffectRenderer
             if (clip.fx.get() >= 11 && clip.fx.get() <= 13)
             {
                 /* character dissolve (Free Dissolve Shader Pack): a screen pass on the real silhouette of the picked replay; touches nothing else */
-                ImpactRenderer.dbg(0, "effect fx dissolve: mode " + clip.mode.get() + " actor " + clip.actor.get() + " pos " + (long) ax + "," + (long) ay + "," + (long) az);
 
                 if (clip.mode.get() == 1 && !Double.isNaN(ax + ay + az))
                 {
