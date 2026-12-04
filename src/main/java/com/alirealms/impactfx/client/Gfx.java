@@ -39,6 +39,26 @@ final class Gfx
 
     private Gfx() {}
 
+    /** premultiplied additive: bright colours add light as before, dark colours darken what is behind (black stays black) */
+    private static float[] mix = new float[4];
+
+    private static void shade(float r, float g, float b, float a)
+    {
+        r = Math.max(0F, Math.min(1F, r));
+        g = Math.max(0F, Math.min(1F, g));
+        b = Math.max(0F, Math.min(1F, b));
+        a = Math.max(0F, Math.min(1F, a));
+
+        float dk = 1F - Math.min(1F, Math.max(r, Math.max(g, b)) * 1.6F);
+
+        mix[0] = r * a;
+        mix[1] = g * a;
+        mix[2] = b * a;
+        mix[3] = a > 0F ? Math.max(a * dk, 0.008F) : 0F;
+    }
+
+    private static boolean modeAdd = true;
+
     private static RenderPipeline pipeline(String name, BlendFunction blend)
     {
         return net.minecraft.client.gl.RenderPipelines.register(RenderPipeline.builder()
@@ -86,7 +106,7 @@ final class Gfx
     {
         if (add == null)
         {
-            add = pipeline("glow_add", BlendFunction.LIGHTNING);
+            add = pipeline("glow_add", new BlendFunction(com.mojang.blaze3d.platform.SourceFactor.ONE, com.mojang.blaze3d.platform.DestFactor.ONE_MINUS_SRC_ALPHA));
             normal = pipeline("glow_normal", BlendFunction.TRANSLUCENT);
         }
 
@@ -133,6 +153,13 @@ final class Gfx
     static void v(Matrix4f m, float x, float y, float z, float r, float g, float b, float a)
     {
         count++;
+
+        if (pipe)
+        {
+            shade(r, g, b, a);
+            r = mix[0]; g = mix[1]; b = mix[2]; a = mix[3];
+        }
+
         buffer.vertex(m, x, y, z).color(clamp(r), clamp(g), clamp(b), clamp(a));
     }
 
