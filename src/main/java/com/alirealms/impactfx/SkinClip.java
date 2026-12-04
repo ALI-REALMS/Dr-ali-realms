@@ -2,7 +2,9 @@ package com.alirealms.impactfx;
 
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -17,6 +19,9 @@ public class SkinClip extends CameraClip
     public final ValueLink to = new ValueLink("to", null);
     /** the skin it starts from; empty = whatever the character wears right now */
     public final ValueLink from = new ValueLink("from", null);
+    /** typed paths (used when not empty), e.g. assets:textures/skin.png */
+    public final ValueString toPath = new ValueString("toPath", "");
+    public final ValueString fromPath = new ValueString("fromPath", "");
     /** 0 = colour fade, 1 = pixel dissolve */
     public final ValueInt tween = new ValueInt("tween", 1, 0, 1);
     public final ValueBoolean flash = new ValueBoolean("flash", true);
@@ -39,6 +44,8 @@ public class SkinClip extends CameraClip
         this.add(this.actor);
         this.add(this.to);
         this.add(this.from);
+        this.add(this.toPath);
+        this.add(this.fromPath);
         this.add(this.tween);
         this.add(this.flash);
         this.add(this.flashColor);
@@ -53,6 +60,39 @@ public class SkinClip extends CameraClip
 
         this.title.set(ImpactAddon.SKIN_LABEL);
         this.duration.set(30);
+    }
+
+    private static boolean isError(Link l)
+    {
+        return l != null && l.path != null && l.path.endsWith("error.png");
+    }
+
+    private static Link resolve(String path, Link picked)
+    {
+        if (path != null && !path.trim().isEmpty())
+        {
+            try
+            {
+                return Link.create(path.trim());
+            }
+            catch (Throwable t)
+            {
+                return null;
+            }
+        }
+
+        return isError(picked) ? null : picked;
+    }
+
+    /** the skin the character turns into (typed path wins over the picked one; BBS's "error" texture is ignored) */
+    public Link toLink()
+    {
+        return resolve(this.toPath.get(), this.to.get());
+    }
+
+    public Link fromLink()
+    {
+        return resolve(this.fromPath.get(), this.from.get());
     }
 
     @Override
