@@ -933,6 +933,28 @@ final class Vfx
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
 
+        draw(base, l, list, 0);
+
+        if (!l.add)
+        {
+            /* the Unity material is HDR: colour above 1 glows. Alpha-blended layers get that excess as a second, additive pass */
+            boolean over = false;
+
+            for (P p : list)
+            {
+                over |= l.bright * Math.max(l.tint[0] * p.c[0], Math.max(l.tint[1] * p.c[1], l.tint[2] * p.c[2])) > 1.02F;
+            }
+
+            if (over)
+            {
+                RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
+                draw(base, l, list, 1);
+            }
+        }
+    }
+
+    private static void draw(Matrix4f base, Layer l, List<P> list, int pass)
+    {
         BufferBuilder bb = Tessellator.getInstance().getBuffer();
 
         bb.begin(l.mode == 4 ? VertexFormat.DrawMode.TRIANGLES : VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
@@ -942,12 +964,20 @@ final class Vfx
             float r = l.bright * l.tint[0] * p.c[0], g = l.bright * l.tint[1] * p.c[1], b = l.bright * l.tint[2] * p.c[2];
             float a = Math.max(0F, Math.min(1F, l.tint[3] * p.c[3] * gain));
             int n = 1;
-            float mx = Math.max(r, Math.max(g, b));
 
-            if (mx > 1F)
+            if (pass == 1)
             {
-                n = l.add ? Math.min(5, (int) Math.ceil(mx)) : 1;
-                r /= l.add ? n : mx; g /= l.add ? n : mx; b /= l.add ? n : mx;
+                r = Math.max(0F, r - 1F); g = Math.max(0F, g - 1F); b = Math.max(0F, b - 1F);
+            }
+            else if (l.add)
+            {
+                float mx = Math.max(r, Math.max(g, b));
+
+                if (mx > 1F)
+                {
+                    n = Math.min(5, (int) Math.ceil(mx));
+                    r /= n; g /= n; b /= n;
+                }
             }
 
             r = Math.min(1F, r); g = Math.min(1F, g); b = Math.min(1F, b);
