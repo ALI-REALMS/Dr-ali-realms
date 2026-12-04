@@ -21,6 +21,7 @@ public class UISlashClip extends UIClip<SlashClip>
 
     public UITextbox bone;
     public UITrackpad reach, axis, attach, boneIndex, followRot;
+    public mchorse.bbs_mod.ui.framework.elements.buttons.UIButton source;
     public UITrackpad type, actor, offX, offY, offZ, yaw, tilt, radius, arc, thickness, tail, count, intensity, seed;
     public UIPropTransform xform;
     public UIColor core, edge;
@@ -61,6 +62,7 @@ public class UISlashClip extends UIClip<SlashClip>
         }
 
         this.type = this.i(c.type, "Type 0 Crescent|1 X|2 Claw|3 Swing|4 Spin|5 Flurry|6 Follow hand", 0, 6);
+        this.source = ReplayPicker.create(this, this.editor, c.actor, null, 0, 0);
         this.actor = this.i(c.actor, "Replay number (follows it)", 1, 64);
         this.offX = this.f(c.offX, "Offset X", -50, 50);
         this.offY = this.f(c.offY, "Offset Y (height)", -50, 50);
@@ -91,7 +93,7 @@ public class UISlashClip extends UIClip<SlashClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Presets"), this.presetButtons.toArray(new UIElement[0])));
-        this.panels.add(this.section(IKey.raw("Effect"), this.type, this.actor, this.offX, this.offY, this.offZ, this.yaw, this.tilt));
+        this.panels.add(this.section(IKey.raw("Effect"), this.type, this.source, this.offX, this.offY, this.offZ, this.yaw, this.tilt));
         this.panels.add(this.section(IKey.raw("Transform: move / rotate / scale (like a character)"), this.xform));
         this.panels.add(this.section(IKey.raw("Attach to a body part (offset Y 1.1 = exactly on the bone)"), this.attach, this.boneIndex, this.followRot));
         this.panels.add(this.section(IKey.raw("Bone name (empty = auto right hand) + weapon reach/axis"), this.bone, this.reach, this.axis));

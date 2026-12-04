@@ -13,7 +13,7 @@ public class UIEffectClip extends UIClip<EffectClip>
 {
     private UIButton here;
 
-    private UIButton pick;
+    private UIButton pick, source;
     public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed;
     public UIColor core, edge;
 
@@ -84,6 +84,7 @@ public class UIEffectClip extends UIClip<EffectClip>
         });
         this.size = this.f(c.size, "Size of the effect (x)", 0.05, 50);
         this.yaw = this.f(c.yaw, "Turn (degrees)", -360, 360);
+        this.source = ReplayPicker.create(this, this.editor, c.actor, c.mode, 1, 0);
         this.mode = this.i(c.mode, "Place 0 fixed in the world | 1 on a replay", 0, 1);
         this.actor = this.i(c.actor, "Replay number (place mode 1)", 1, 64);
         this.x = this.f(c.x, "X (mode 1: offset)", -100000, 100000);
@@ -104,7 +105,7 @@ public class UIEffectClip extends UIClip<EffectClip>
     {
         super.registerPanels();
 
-        this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.mode, this.actor, this.x, this.y, this.z));
+        this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
         this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
