@@ -46,7 +46,6 @@ public final class SkinRenderer
             this.h = h;
         }
     }
-    private static final Map<String, Pixels> outPix = new HashMap<>();
 
     /** shown in the clip panel so a failure is visible instead of silent */
     private static String step = "start";
@@ -309,13 +308,8 @@ public final class SkinRenderer
         float fr = ((fc >> 16) & 255) / 255F * bright, fg = ((fc >> 8) & 255) / 255F * bright, fb = (fc & 255) / 255F * bright;
         float q = p * (1F + (flash ? fw : 0F));
         float smooth = p * p * (3F - 2F * p);
-        Pixels out = outPix.get(key);
-
-        if (out == null || out.width != w || out.height != h)
-        {
-            out = Pixels.fromSize(w, h);
-            outPix.put(key, out);
-        }
+        /* a fresh buffer every time: BBS frees the buffer itself when it uploads it, so it cannot be reused */
+        Pixels out = Pixels.fromSize(w, h);
 
         Color col = new Color();
 
@@ -368,9 +362,11 @@ public final class SkinRenderer
         }
 
         step = "upload";
-        out.rewindBuffer();
 
+        try
         {
+            out.rewindBuffer();
+
             if (tex == null || tex.width != w || tex.height != h)
             {
                 if (tex != null)
@@ -394,6 +390,14 @@ public final class SkinRenderer
             }
 
             lastSig.put(key, sig);
+        }
+        finally
+        {
+            /* free it only if BBS did not already do it */
+            if (out.getBuffer() != null)
+            {
+                out.delete();
+            }
         }
 
         return true;
