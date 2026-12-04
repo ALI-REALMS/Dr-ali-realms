@@ -13,7 +13,8 @@ public class UIEffectClip extends UIClip<EffectClip>
 {
     private UIButton here;
 
-    public UITrackpad mode, actor, x, y, z, radius, height, count, speed, intensity, seed;
+    private UIButton pick;
+    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed;
     public UIColor core, edge;
 
     public UIEffectClip(EffectClip clip, IUIClipsDelegate editor)
@@ -51,6 +52,13 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.clip.placed.set(1);
     }
 
+    private String fxLabel()
+    {
+        int k = this.clip.fx.get();
+
+        return "Effect (click = next): " + (k == 0 ? "Matrix void" : com.alirealms.impactfx.client.EffectRenderer.label(k - 1));
+    }
+
     @Override
     protected void registerUI()
     {
@@ -69,6 +77,13 @@ public class UIEffectClip extends UIClip<EffectClip>
             this.placeFromCamera();
         }
 
+        this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
+        {
+            c.fx.set((c.fx.get() + 1) % 11);
+            bt.label = IKey.raw(this.fxLabel());
+        });
+        this.size = this.f(c.size, "Size of the effect (x)", 0.05, 50);
+        this.yaw = this.f(c.yaw, "Turn (degrees)", -360, 360);
         this.mode = this.i(c.mode, "Place 0 fixed in the world | 1 on a replay", 0, 1);
         this.actor = this.i(c.actor, "Replay number (place mode 1)", 1, 64);
         this.x = this.f(c.x, "X (mode 1: offset)", -100000, 100000);
@@ -89,7 +104,7 @@ public class UIEffectClip extends UIClip<EffectClip>
     {
         super.registerPanels();
 
-        this.panels.add(this.section(IKey.raw("Matrix void (no character needed)"), this.here, this.mode, this.actor, this.x, this.y, this.z));
+        this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.mode, this.actor, this.x, this.y, this.z));
         this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));

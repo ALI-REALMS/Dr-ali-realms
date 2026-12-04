@@ -16,6 +16,11 @@ public final class EffectRenderer
 {
     private EffectRenderer() {}
 
+    public static String label(int i)
+    {
+        return i >= 0 && i < Vfx.LABELS.length ? Vfx.LABELS[i] : "?";
+    }
+
     public static void init()
     {
         FilmEvents.RENDER_AFTER.register((controller, context) ->
@@ -117,6 +122,19 @@ public final class EffectRenderer
 
             float time = rel / 20F * clip.speed.get();
             float progress = Math.min(1F, Math.max(0F, rel / duration));
+
+            if (clip.fx.get() > 0)
+            {
+                Vfx v = Vfx.get(clip.fx.get() - 1);
+
+                if (v != null)
+                {
+                    Vfx.render(base, v, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), (float) Math.toRadians(clip.yaw.get()), clip.size.get(), time,
+                        Math.min(1F, clip.intensity.get() * amount / 1.2F), new float[] {PowerRenderer.camRight.x, PowerRenderer.camRight.y, PowerRenderer.camRight.z}, new float[] {PowerRenderer.camUp.x, PowerRenderer.camUp.y, PowerRenderer.camUp.z});
+                }
+
+                continue;
+            }
 
             MatrixFx.run(base, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), progress, time, clip.radius.get(), clip.height.get(), clip.count.get(),
                 clip.seed.get(), PowerRenderer.gain, view, false, 0F, 0.5F, clip.core.get(), clip.edge.get());

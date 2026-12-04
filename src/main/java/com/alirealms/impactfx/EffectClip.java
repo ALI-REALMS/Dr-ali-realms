@@ -11,6 +11,10 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 public class EffectClip extends CameraClip
 {
     /** 0 = fixed in the world (X Y Z are world coordinates), 1 = on a replay (X Y Z are offsets) */
+    /** 0 = Matrix void, 1..10 = the Free Game VFX particle effects */
+    public final ValueInt fx = new ValueInt("fx", 0, 0, 10);
+    public final ValueFloat size = new ValueFloat("size", 1F, 0.05F, 50F);
+    public final ValueFloat yaw = new ValueFloat("yaw", 0F, -360F, 360F);
     public final ValueInt mode = new ValueInt("mode", 0, 0, 1);
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     public final ValueFloat x = new ValueFloat("x", 0F, -100000F, 100000F);
@@ -31,6 +35,9 @@ public class EffectClip extends CameraClip
     {
         super();
 
+        this.add(this.fx);
+        this.add(this.size);
+        this.add(this.yaw);
         this.add(this.mode);
         this.add(this.actor);
         this.add(this.x);
