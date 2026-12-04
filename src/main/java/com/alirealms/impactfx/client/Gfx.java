@@ -113,7 +113,7 @@ final class Gfx
 
             for (Batch b : queue)
             {
-                RenderSystem.blendFunc(770, b.add ? 1 : 771);
+                RenderSystem.blendFunc(b.add ? 1 : 770, 771);
 
                 BufferBuilder bb = Tessellator.getInstance().getBuffer();
 
@@ -145,6 +145,26 @@ final class Gfx
 
     private Gfx() {}
 
+    /** premultiplied additive: bright colours add light as before, dark colours darken what is behind (black stays black) */
+    private static float[] mix = new float[4];
+
+    private static void shade(float r, float g, float b, float a)
+    {
+        r = Math.max(0F, Math.min(1F, r));
+        g = Math.max(0F, Math.min(1F, g));
+        b = Math.max(0F, Math.min(1F, b));
+        a = Math.max(0F, Math.min(1F, a));
+
+        float dk = 1F - Math.min(1F, Math.max(r, Math.max(g, b)) * 1.6F);
+
+        mix[0] = r * a;
+        mix[1] = g * a;
+        mix[2] = b * a;
+        mix[3] = a > 0F ? Math.max(a * dk, 0.008F) : 0F;
+    }
+
+    private static boolean modeAdd = true;
+
     static float partial(WorldRenderContext context)
     {
         return context.tickDelta();
@@ -165,7 +185,6 @@ final class Gfx
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
 
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(770, 1);
         RenderSystem.disableCull();
         RenderSystem.depthMask(false);
         RenderSystem.enableDepthTest();
@@ -198,7 +217,7 @@ final class Gfx
             return;
         }
 
-        RenderSystem.blendFunc(770, 771);
+        additive = false;
     }
 
     /** additive glow blending */
@@ -210,7 +229,7 @@ final class Gfx
             return;
         }
 
-        RenderSystem.blendFunc(770, 1);
+        additive = true;
     }
 
     static void cleanup()
@@ -231,6 +250,7 @@ final class Gfx
     static void begin()
     {
         count = 0;
+        modeAdd = additive;
 
         if (late)
         {
@@ -244,6 +264,12 @@ final class Gfx
 
     static void v(Matrix4f m, float x, float y, float z, float r, float g, float b, float a)
     {
+        if (modeAdd)
+        {
+            shade(r, g, b, a);
+            r = mix[0]; g = mix[1]; b = mix[2]; a = mix[3];
+        }
+
         if (late)
         {
             m.transform(x, y, z, 1F, tmp);
@@ -284,6 +310,7 @@ final class Gfx
             }
         }
 
+        RenderSystem.blendFunc(modeAdd ? 1 : 770, 771);
         BufferRenderer.drawWithGlobalProgram(buffer.end());
         buffer = null;
     }
