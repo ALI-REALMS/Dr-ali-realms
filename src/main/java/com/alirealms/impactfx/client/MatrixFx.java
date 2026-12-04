@@ -73,7 +73,8 @@ final class MatrixFx
             PowerRenderer.m = keep;
         }
 
-        Gfx.depth(false);
+        /* the cracks and shards lie on the ground: the world (and the character) must hide them, not the other way round */
+        Gfx.depth(true);
 
         /* ---- 2. cracks + shards on the ground ---- */
         float grow = ease(p / 0.26F);
@@ -176,7 +177,7 @@ final class MatrixFx
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
         com.mojang.blaze3d.systems.RenderSystem.disableCull();
-        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
         com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
         bb.begin(net.minecraft.client.render.VertexFormat.DrawMode.QUADS, net.minecraft.client.render.VertexFormats.POSITION_TEXTURE_COLOR);
 
