@@ -169,7 +169,7 @@ public final class PowerRenderer
             {
                 /* Matrix void manages its own batches (it must not run inside an open Gfx.begin) */
                 MatrixFx.run(base, ox, oy, oz, progress, time, clip.radius.get(), clip.height.get(), clip.count.get(), clip.seed.get(), gain,
-                    new Matrix4f().rotation(new org.joml.Quaternionf(context.camera().getRotation()).conjugate()), !free, 1.9F * clip.scale.get(), clip.bodyW.get(), clip.core.get(), clip.edge.get());
+                    base, !free, 1.9F * clip.scale.get(), clip.bodyW.get(), clip.core.get(), clip.edge.get());
 
                 continue;
             }

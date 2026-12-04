@@ -68,7 +68,7 @@ public final class EffectRenderer
         context.camera().getRotation().transform(0F, 1F, 0F, PowerRenderer.camUp);
 
         Matrix4f base = context.matrixStack().peek().getPositionMatrix();
-        Matrix4f view = new Matrix4f().rotation(new org.joml.Quaternionf(context.camera().getRotation()).conjugate());
+        Matrix4f view = base;
 
         for (EffectClip clip : clips)
         {
