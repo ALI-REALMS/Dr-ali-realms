@@ -437,6 +437,25 @@ public final class ImpactRenderer
         }
     }
 
+    private static final long[] dbgAt = new long[2];
+
+    /** temporary diagnostics: a toast at most every 2 seconds */
+    static void dbg(int slot, String text)
+    {
+        long now = System.nanoTime();
+
+        if (now - dbgAt[slot] < 2_000_000_000L)
+        {
+            return;
+        }
+
+        dbgAt[slot] = now;
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        net.minecraft.client.toast.SystemToast.add(mc.getToastManager(), net.minecraft.client.toast.SystemToast.Type.PERIODIC_NOTIFICATION, net.minecraft.text.Text.literal("ALI dissolve"), net.minecraft.text.Text.literal(text));
+    }
+
     private static void runDissolve(Framebuffer target)
     {
         try
@@ -446,6 +465,12 @@ public final class ImpactRenderer
                 && depthPre != null && depthPost != null && colorPre != null
                 && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight
                 && colorPre.textureWidth == depthPre.textureWidth && colorPre.textureHeight == depthPre.textureHeight;
+
+            if (!dissolveReq.isEmpty())
+            {
+                dbg(1, "dissolve " + (ok ? "RUN" : "skip") + " prog" + (dissolveProg != null ? 1 : 0) + " iris" + (Compat.iris() ? 1 : 0) + " pre" + (preDone ? 1 : 0) + " post" + (postDone ? 1 : 0)
+                    + " col" + (colorDone ? 1 : 0) + " dp" + (depthPre != null ? 1 : 0) + (depthPost != null ? 1 : 0) + (colorPre != null ? 1 : 0) + " copy" + (depthCopy != null ? 1 : 0) + " en" + (enabled ? 1 : 0));
+            }
 
             if (!ok)
             {
