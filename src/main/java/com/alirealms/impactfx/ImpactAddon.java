@@ -21,8 +21,6 @@ public class ImpactAddon implements BBSAddonMod
     public static final String SLASH_LABEL = "ALI slash fx";
     public static final Link RIFT_ID = new Link("impactfx", "rift_fx");
     public static final String RIFT_LABEL = "ALI rift fx";
-    public static final Link SKIN_ID = new Link("impactfx", "skin_fx");
-    public static final String SKIN_LABEL = "ALI skin change";
 
     @Subscribe
     public void registerClips(RegisterCameraClipsEvent event)
@@ -31,7 +29,6 @@ public class ImpactAddon implements BBSAddonMod
         event.factory.register(POWER_ID, PowerClip.class, new ClipFactoryData(Icons.LIGHT, 0x9C6CFF));
         event.factory.register(SLASH_ID, SlashClip.class, new ClipFactoryData(Icons.SHAPES, 0x4FC3F7));
         event.factory.register(RIFT_ID, RiftClip.class, new ClipFactoryData(Icons.PARTICLE, 0xB04CFF));
-        event.factory.register(SKIN_ID, SkinClip.class, new ClipFactoryData(Icons.PLAYER, 0xFF8A3C));
     }
 
     @Subscribe
@@ -41,7 +38,6 @@ public class ImpactAddon implements BBSAddonMod
         event.register(PowerClip.class, new UILabelRenderer<PowerClip>(POWER_LABEL));
         event.register(SlashClip.class, new UILabelRenderer<SlashClip>(SLASH_LABEL));
         event.register(RiftClip.class, new UILabelRenderer<RiftClip>(RIFT_LABEL));
-        event.register(SkinClip.class, new UILabelRenderer<SkinClip>(SKIN_LABEL));
     }
 
     @Subscribe
@@ -51,7 +47,6 @@ public class ImpactAddon implements BBSAddonMod
         event.register(PowerClip.class, UIPowerClip::new);
         event.register(SlashClip.class, UISlashClip::new);
         event.register(RiftClip.class, UIRiftClip::new);
-        event.register(SkinClip.class, UISkinClip::new);
     }
 
 
@@ -65,7 +60,6 @@ public class ImpactAddon implements BBSAddonMod
         name(event, map, POWER_ID, POWER_LABEL);
         name(event, map, SLASH_ID, SLASH_LABEL);
         name(event, map, RIFT_ID, RIFT_LABEL);
-        name(event, map, SKIN_ID, SKIN_LABEL);
 
         event.l10n.overwrite(map);
     }
