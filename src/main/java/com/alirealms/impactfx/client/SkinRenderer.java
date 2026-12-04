@@ -357,7 +357,8 @@ public final class SkinRenderer
                     }
                 }
 
-                out.setColor(x, y, col.set(Math.min(1F, r), Math.min(1F, g), Math.min(1F, b), al));
+                /* BBS's Color read/write swap green and blue in this round trip (yellow came out magenta), so swap them back */
+                out.setColor(x, y, col.set(Math.min(1F, r), Math.min(1F, b), Math.min(1F, g), al));
             }
         }
 
