@@ -79,7 +79,24 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
         {
-            c.fx.set((c.fx.get() + 1) % 11);
+            int k = (c.fx.get() + 1) % 14;
+
+            c.fx.set(k);
+
+            if (k >= 11)
+            {
+                /* dissolve defaults: colours, edge width, actor height, slices, noise */
+                c.mode.set(1);
+                c.height.set(1.9F);
+                c.radius.set(4F);
+                c.intensity.set(k == 11 ? 1.2F : 1.4F);
+                c.count.set(k == 12 ? 14 : k == 13 ? 42 : 40);
+                c.size.set(k == 11 ? 1.8F : 1F);
+                c.core.set(k == 11 ? 0xFFFFFF : k == 12 ? 0xFFF6C0 : 0x7FE8FF);
+                c.edge.set(k == 11 ? 0x00E5FF : k == 12 ? 0xFFB300 : 0x30B8FF);
+                this.fillData();
+            }
+
             bt.label = IKey.raw(this.fxLabel());
         });
         this.size = this.f(c.size, "Size of the effect (x)", 0.05, 50);
@@ -90,10 +107,10 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.x = this.f(c.x, "X (mode 1: offset)", -100000, 100000);
         this.y = this.f(c.y, "Y (ground level)", -100000, 100000);
         this.z = this.f(c.z, "Z (mode 1: offset)", -100000, 100000);
-        this.radius = this.f(c.radius, "Radius of the cracks", 1, 60);
-        this.height = this.f(c.height, "Height of the code rain", 4, 100);
-        this.count = this.i(c.count, "Amount of code columns", 1, 120);
-        this.speed = this.f(c.speed, "Speed", 0, 10);
+        this.radius = this.f(c.radius, "Radius (Matrix void: cracks, dissolve: edge width)", 0.05, 60);
+        this.height = this.f(c.height, "Height (Matrix void: code rain, dissolve: character height)", 0.2, 100);
+        this.count = this.i(c.count, "Amount (Matrix void: columns, dissolve: slices / scan lines)", 1, 120);
+        this.speed = this.f(c.speed, "Speed (dissolve: 1 = finishes at the end of the clip, 2 = at half)", 0, 10);
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
         this.core = this.color(c.core);

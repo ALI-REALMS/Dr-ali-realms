@@ -196,12 +196,12 @@ public final class ImpactRenderer
         return false;
     }
 
-    /** true when the film has a Power FX clip of the dissolve types (8-10) */
+    /** true when the film has an effect fx clip of the dissolve types (11-13) */
     private static boolean hasDissolve(BaseFilmController c)
     {
-        for (mchorse.bbs_mod.camera.clips.CameraClip clip : c.film.camera.getClips(com.alirealms.impactfx.PowerClip.class))
+        for (mchorse.bbs_mod.camera.clips.CameraClip clip : c.film.camera.getClips(com.alirealms.impactfx.EffectClip.class))
         {
-            if (((com.alirealms.impactfx.PowerClip) clip).type.get() >= 8)
+            if (((com.alirealms.impactfx.EffectClip) clip).fx.get() >= 11)
             {
                 dissolveFilm = true;
 

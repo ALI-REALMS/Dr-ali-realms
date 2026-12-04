@@ -18,6 +18,11 @@ public final class EffectRenderer
 
     public static String label(int i)
     {
+        if (i >= Vfx.LABELS.length && i < Vfx.LABELS.length + 3)
+        {
+            return new String[] {"Dissolve: top-down (character)", "Dissolve: slices (character)", "Dissolve: hologram (character)"}[i - Vfx.LABELS.length];
+        }
+
         return i >= 0 && i < Vfx.LABELS.length ? Vfx.LABELS[i] : "?";
     }
 
@@ -84,6 +89,7 @@ public final class EffectRenderer
             }
 
             double x = clip.x.get(), y = clip.y.get(), z = clip.z.get();
+            double ax = 0, ay = 0, az = 0;
 
             if (clip.mode.get() == 1)
             {
@@ -101,9 +107,27 @@ public final class EffectRenderer
                     continue;
                 }
 
-                x += entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
-                y += entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
-                z += entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
+                ax = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
+                ay = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
+                az = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
+                x += ax;
+                y += ay;
+                z += az;
+            }
+
+            if (clip.fx.get() >= 11)
+            {
+                /* character dissolve (Free Dissolve Shader Pack): a screen pass on the real silhouette of the picked replay; touches nothing else */
+                if (clip.mode.get() == 1 && !Double.isNaN(ax + ay + az))
+                {
+                    float p = Math.min(1F, Math.max(0F, (rel / duration) * clip.speed.get()));
+
+                    ImpactRenderer.addDissolve(view, (float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z), clip.height.get(), clip.fx.get() - 11, p,
+                        clip.radius.get() * 0.01F, 10F * clip.size.get(), clip.core.get(), clip.edge.get(), clip.intensity.get() * amount, rel / 20F, clip.count.get(),
+                        clip.seed.get(), 0.35F, 0.08F);
+                }
+
+                continue;
             }
 
             if (!began)

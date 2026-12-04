@@ -12,7 +12,7 @@ public class EffectClip extends CameraClip
 {
     /** 0 = fixed in the world (X Y Z are world coordinates), 1 = on a replay (X Y Z are offsets) */
     /** 0 = Matrix void, 1..10 = the Free Game VFX particle effects */
-    public final ValueInt fx = new ValueInt("fx", 0, 0, 10);
+    public final ValueInt fx = new ValueInt("fx", 0, 0, 13);
     public final ValueFloat size = new ValueFloat("size", 1F, 0.05F, 50F);
     public final ValueFloat yaw = new ValueFloat("yaw", 0F, -360F, 360F);
     public final ValueInt mode = new ValueInt("mode", 0, 0, 1);
@@ -20,8 +20,8 @@ public class EffectClip extends CameraClip
     public final ValueFloat x = new ValueFloat("x", 0F, -100000F, 100000F);
     public final ValueFloat y = new ValueFloat("y", 0F, -100000F, 100000F);
     public final ValueFloat z = new ValueFloat("z", 0F, -100000F, 100000F);
-    public final ValueFloat radius = new ValueFloat("radius", 9F, 1F, 60F);
-    public final ValueFloat height = new ValueFloat("height", 16F, 4F, 100F);
+    public final ValueFloat radius = new ValueFloat("radius", 9F, 0.05F, 60F);
+    public final ValueFloat height = new ValueFloat("height", 16F, 0.2F, 100F);
     public final ValueInt count = new ValueInt("count", 60, 1, 120);
     public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 10F);
     public final ValueFloat intensity = new ValueFloat("intensity", 1.2F, 0F, 3F);

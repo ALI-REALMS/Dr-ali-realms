@@ -174,21 +174,6 @@ public final class PowerRenderer
                 continue;
             }
 
-            if (clip.type.get() >= 8)
-            {
-                /* character dissolve: screen pass on the real silhouette; needs a character */
-                if (!free)
-                {
-                    float p = Math.min(1F, Math.max(0F, progress * clip.speed.get()));
-
-                    ImpactRenderer.addDissolve(new Matrix4f().rotation(new org.joml.Quaternionf(context.camera().getRotation()).conjugate()), ox, oy, oz,
-                        clip.height.get(), clip.type.get() - 8, p, clip.radius.get() * 0.01F, clip.scale.get(), clip.core.get(), clip.edge.get(),
-                        clip.intensity.get() * amount, rel / 20F, clip.count.get(), clip.seed.get(), clip.bodyW.get(), 0.08F);
-                }
-
-                continue;
-            }
-
             Gfx.begin();
 
             switch (clip.type.get())
