@@ -390,7 +390,7 @@ public final class ImpactRenderer
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
             RenderSystem.enableBlend();
-            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE);
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
             RenderSystem.setShader(() -> auraProg);
             RenderSystem.setShaderTexture(0, depthOk ? depthPre.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
             RenderSystem.setShaderTexture(1, depthOk ? depthPost.getDepthAttachment() : mc.getFramebuffer().getDepthAttachment());
