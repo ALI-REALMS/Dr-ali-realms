@@ -18,12 +18,13 @@ public final class EffectRenderer
 
     public static String label(int i)
     {
-        if (i >= Vfx.LABELS.length && i < Vfx.LABELS.length + 3)
+        if (i >= 10 && i < 13)
         {
-            return new String[] {"Dissolve: top-down (character)", "Dissolve: slices (character)", "Dissolve: hologram (character)"}[i - Vfx.LABELS.length];
+            return new String[] {"Dissolve: top-down (character)", "Dissolve: slices (character)", "Dissolve: hologram (character)"}[i - 10];
         }
 
-        return i >= 0 && i < Vfx.LABELS.length ? Vfx.LABELS[i] : "?";
+        /* effect fx values: 1-10 Free Game VFX, 11-13 dissolve, 14 Seen vortex */
+        return i == 13 ? Vfx.LABELS[10] : i >= 0 && i < 10 ? Vfx.LABELS[i] : "?";
     }
 
     public static void init()
@@ -115,7 +116,7 @@ public final class EffectRenderer
                 z += az;
             }
 
-            if (clip.fx.get() >= 11)
+            if (clip.fx.get() >= 11 && clip.fx.get() <= 13)
             {
                 /* character dissolve (Free Dissolve Shader Pack): a screen pass on the real silhouette of the picked replay; touches nothing else */
                 ImpactRenderer.dbg(0, "effect fx dissolve: mode " + clip.mode.get() + " actor " + clip.actor.get() + " pos " + (long) ax + "," + (long) ay + "," + (long) az);
@@ -151,7 +152,7 @@ public final class EffectRenderer
 
             if (clip.fx.get() > 0)
             {
-                Vfx v = Vfx.get(clip.fx.get() - 1);
+                Vfx v = Vfx.get(clip.fx.get() == 14 ? 10 : clip.fx.get() - 1);
 
                 if (v != null)
                 {

@@ -33,8 +33,8 @@ import java.util.Set;
  */
 final class Vfx
 {
-    static final String[] NAMES = {"fx_fireball", "fx_green_hit", "fx_greenlight_shrink", "fx_lightpillar", "fx_lootdrop_blue", "fx_magic_door_gold", "fx_orange_slash_1", "fx_pinkcross_up", "fx_purple_hit_02", "fx_weapon_effect"};
-    static final String[] LABELS = {"Fireball", "Green hit", "Green light shrink", "Light pillar", "Loot drop (blue)", "Magic door (gold)", "Orange slash", "Pink cross up", "Purple hit", "Weapon effect"};
+    static final String[] NAMES = {"fx_fireball", "fx_green_hit", "fx_greenlight_shrink", "fx_lightpillar", "fx_lootdrop_blue", "fx_magic_door_gold", "fx_orange_slash_1", "fx_pinkcross_up", "fx_purple_hit_02", "fx_weapon_effect", "fx_seen_vortex"};
+    static final String[] LABELS = {"Fireball", "Green hit", "Green light shrink", "Light pillar", "Loot drop (blue)", "Magic door (gold)", "Orange slash", "Pink cross up", "Purple hit", "Weapon effect", "Seen (blue vortex)"};
 
     private static final Map<String, Vfx> CACHE = new HashMap<>();
     private static final Set<Identifier> FILTERED = new HashSet<>();

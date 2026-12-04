@@ -79,11 +79,11 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
         {
-            int k = (c.fx.get() + 1) % 14;
+            int k = (c.fx.get() + 1) % 15;
 
             c.fx.set(k);
 
-            if (k >= 11)
+            if (k >= 11 && k <= 13)
             {
                 /* dissolve defaults: colours, edge width, actor height, slices, noise */
                 c.mode.set(1);
