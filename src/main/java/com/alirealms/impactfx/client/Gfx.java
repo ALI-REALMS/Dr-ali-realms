@@ -116,7 +116,8 @@ final class Gfx
                 RenderSystem.blendFunc(770, b.add ? 1 : 771);
 
                 BufferBuilder bb = Tessellator.getInstance().getBuffer();
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+                bb.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
                 for (int i = 0; i < b.n; i++)
                 {
