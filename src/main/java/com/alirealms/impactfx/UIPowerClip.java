@@ -59,18 +59,18 @@ public class UIPowerClip extends UIClip<PowerClip>
             }));
         }
 
-        this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball|6 Body aura|7 Matrix void", 0, 7);
+        this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball|6 Body aura|7 Matrix void|8 Dissolve top-down|9 Dissolve slices|10 Dissolve hologram", 0, 10);
         this.free = this.i(c.free, "0 Attached to character | 1 Free in world (no character)", 0, 1);
         this.source = ReplayPicker.create(this, this.editor, c.actor, c.free, 0, 1);
         this.actor = this.i(c.actor, "Replay number (follows it)", 1, 64);
         this.offX = this.f(c.offX, "Offset X", -50, 50);
         this.offY = this.f(c.offY, "Offset Y", -50, 50);
         this.offZ = this.f(c.offZ, "Offset Z", -50, 50);
-        this.radius = this.f(c.radius, "Radius (body aura: glow width)", 0.05, 30);
+        this.radius = this.f(c.radius, "Radius (body aura: glow width, dissolve: edge width)", 0.05, 30);
         this.height = this.f(c.height, "Height (body aura: character height)", 0.1, 100);
-        this.scale = this.f(c.scale, "Size (body aura: flame height)", 0.05, 30);
-        this.count = this.i(c.count, "Count (body aura: lightning)", 1, 120);
-        this.speed = this.f(c.speed, "Speed", 0, 10);
+        this.scale = this.f(c.scale, "Size (body aura: flame height, dissolve: noise scale)", 0.05, 30);
+        this.count = this.i(c.count, "Count (body aura: lightning, dissolve: slices / scan lines)", 1, 120);
+        this.speed = this.f(c.speed, "Speed (dissolve: how fast it finishes, 2 = done at half the clip)", 0, 10);
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
         this.bodyW = this.f(c.bodyW, "Body half width (body aura: keeps neighbours out)", 0.1, 5);

@@ -1,0 +1,118 @@
+{
+ "vertex": "impactfx:aura",
+ "fragment": "impactfx:dissolve",
+ "samplers": [
+  {
+   "name": "Sampler0"
+  },
+  {
+   "name": "Sampler1"
+  },
+  {
+   "name": "Sampler2"
+  }
+ ],
+ "uniforms": [
+  {
+   "name": "InvProj",
+   "type": "matrix4x4",
+   "count": 16,
+   "values": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "InvView",
+   "type": "matrix4x4",
+   "count": 16,
+   "values": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "DP0",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DP1",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DP2",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DP3",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DP4",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ ]
+}

@@ -39,6 +39,12 @@ public final class ImpactRenderer
     private static SimpleFramebuffer copy;
     private static ShaderProgram depthCopy;
     private static ShaderProgram auraProg;
+    private static ShaderProgram dissolveProg;
+    private static SimpleFramebuffer colorPre;
+    private static boolean colorDone;
+    private static volatile boolean dissolveFilm;
+    private static final java.util.List<float[]> dissolveReq = new java.util.ArrayList<>();
+    private static volatile long dissolveSeen;
 
     /* body-aura requests (Power FX type 6), filled while the film renders, drawn after the world */
     private static final java.util.List<float[]> auraReq = new java.util.ArrayList<>();
@@ -74,6 +80,7 @@ public final class ImpactRenderer
                 context.register(new Identifier("impactfx", "glow"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glow = p);
                 context.register(new Identifier("impactfx", "glowlate"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glowLate = p);
                 context.register(new Identifier("impactfx", "aura"), VertexFormats.POSITION, (p) -> auraProg = p);
+                context.register(new Identifier("impactfx", "dissolve"), VertexFormats.POSITION, (p) -> dissolveProg = p);
             });
 
       FilmEvents.RENDER_AFTER.register((controller, context) ->
@@ -105,8 +112,10 @@ public final class ImpactRenderer
         WorldRenderEvents.START.register((context) ->
         {
             auraReq.clear();
+            dissolveReq.clear();
             preDone = false;
             postDone = false;
+            colorDone = false;
         });
 
         WorldRenderEvents.AFTER_ENTITIES.addPhaseOrdering(early, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
@@ -124,6 +133,7 @@ public final class ImpactRenderer
                so the effect is drawn later, from the HUD callback */
             if (!Compat.iris())
             {
+                runDissolve(MinecraftClient.getInstance().getFramebuffer());
                 runAura(MinecraftClient.getInstance().getFramebuffer());
                 run(false);
             }
@@ -143,7 +153,14 @@ public final class ImpactRenderer
     /** true when some film that is being rendered contains at least one impact clip */
     private static boolean hasImpactClips()
     {
-        if (System.nanoTime() - auraSeen < 400_000_000L)
+        dissolveFilm = false;
+
+        if (System.nanoTime() - dissolveSeen < 400_000_000L)
+        {
+            dissolveFilm = true;
+        }
+
+        if (System.nanoTime() - auraSeen < 400_000_000L || dissolveFilm)
         {
             return true;
         }
@@ -152,7 +169,7 @@ public final class ImpactRenderer
         {
             BaseFilmController last = lastController;
 
-            if (last != null && last.film != null && last.film.camera != null && !last.film.camera.getClips(ImpactClip.class).isEmpty())
+            if (last != null && last.film != null && last.film.camera != null && (!last.film.camera.getClips(ImpactClip.class).isEmpty() || hasDissolve(last)))
             {
                 return true;
             }
@@ -164,7 +181,7 @@ public final class ImpactRenderer
                 for (BaseFilmController controller : films.getControllers())
                 {
                     if (controller != null && controller.film != null && controller.film.camera != null
-                        && !controller.film.camera.getClips(ImpactClip.class).isEmpty())
+                        && (!controller.film.camera.getClips(ImpactClip.class).isEmpty() || hasDissolve(controller)))
                     {
                         return true;
                     }
@@ -174,6 +191,22 @@ public final class ImpactRenderer
         catch (RuntimeException ignored)
         {
             /* never break the world render because of a mask lookup */
+        }
+
+        return false;
+    }
+
+    /** true when the film has a Power FX clip of the dissolve types (8-10) */
+    private static boolean hasDissolve(BaseFilmController c)
+    {
+        for (mchorse.bbs_mod.camera.clips.CameraClip clip : c.film.camera.getClips(com.alirealms.impactfx.PowerClip.class))
+        {
+            if (((com.alirealms.impactfx.PowerClip) clip).type.get() >= 8)
+            {
+                dissolveFilm = true;
+
+                return true;
+            }
         }
 
         return false;
@@ -241,6 +274,20 @@ public final class ImpactRenderer
             int[] vp = new int[4];
 
             GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
+
+            if (pre && dissolveFilm)
+            {
+                /* the picture as it is before the actors are drawn: dissolved parts of a character show this */
+                int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+
+                colorPre = ensure(colorPre, w, h);
+                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, colorPre.fbo);
+                GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
+                colorDone = true;
+            }
 
             boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
             int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
@@ -360,6 +407,114 @@ public final class ImpactRenderer
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F,
             gain, time, flame, lightning, glowWidth, seed, bodyW, actorHeight, ox, oy, oz, fill
         });
+    }
+
+    /**
+     * Power FX "Dissolve": the character shown dissolving (mode 0 top-down, 1 slices, 2 hologram); drawn after the world
+     * on the character's real silhouette only.
+     */
+    public static void addDissolve(Matrix4f view, float ox, float oy, float oz, float actorHeight, int mode, float amount, float edgeWidth,
+                                   float noiseScale, int core, int edge, float bright, float time, float count, float seed, float bodyW, float noiseStrength)
+    {
+        auraProj = new Matrix4f(RenderSystem.getProjectionMatrix());
+        auraView = new Matrix4f(view);
+        dissolveSeen = System.nanoTime();
+        dissolveReq.add(new float[] {
+            ox, oy, oz, actorHeight, mode, amount, edgeWidth, noiseScale,
+            ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F, bright,
+            ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F, time,
+            count, seed, bodyW, noiseStrength
+        });
+    }
+
+    private static void du4(String name, float a, float b, float c, float d)
+    {
+        GlUniform u = dissolveProg.getUniform(name);
+
+        if (u != null)
+        {
+            u.set(a, b, c, d);
+        }
+    }
+
+    private static void runDissolve(Framebuffer target)
+    {
+        try
+        {
+            /* needs the real silhouette and the picture from before the actors: not available with a shader pack */
+            boolean ok = dissolveProg != null && !dissolveReq.isEmpty() && !Compat.iris() && preDone && postDone && colorDone
+                && depthPre != null && depthPost != null && colorPre != null
+                && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight
+                && colorPre.textureWidth == depthPre.textureWidth && colorPre.textureHeight == depthPre.textureHeight;
+
+            if (!ok)
+            {
+                return;
+            }
+
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            target.beginWrite(false);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SrcFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+            RenderSystem.setShader(() -> dissolveProg);
+            RenderSystem.setShaderTexture(0, depthPre.getDepthAttachment());
+            RenderSystem.setShaderTexture(1, depthPost.getDepthAttachment());
+            RenderSystem.setShaderTexture(2, colorPre.getColorAttachment());
+
+            GlUniform g = dissolveProg.getUniform("InvProj");
+
+            if (g != null)
+            {
+                g.set(new Matrix4f(auraProj).invert());
+            }
+
+            g = dissolveProg.getUniform("InvView");
+
+            if (g != null)
+            {
+                g.set(new Matrix4f(auraView).invert());
+            }
+
+            for (float[] r : dissolveReq)
+            {
+                du4("DP0", r[0], r[1], r[2], r[3]);
+                du4("DP1", r[4], r[5], r[6], r[7]);
+                du4("DP2", r[8], r[9], r[10], r[11]);
+                du4("DP3", r[12], r[13], r[14], r[15]);
+                du4("DP4", r[16], r[17], r[18], r[19]);
+
+                BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+
+                buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+                buffer.vertex(-1F, -1F, 0F).next();
+                buffer.vertex(1F, -1F, 0F).next();
+                buffer.vertex(1F, 1F, 0F).next();
+                buffer.vertex(-1F, 1F, 0F).next();
+                BufferRenderer.drawWithGlobalProgram(buffer.end());
+            }
+
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+
+            if (target != mc.getFramebuffer())
+            {
+                mc.getFramebuffer().beginWrite(true);
+            }
+        }
+        catch (Throwable t)
+        {
+            /* never break rendering because of the dissolve */
+        }
+        finally
+        {
+            dissolveReq.clear();
+        }
     }
 
     private static void au4(String name, float a, float b, float c, float d)
