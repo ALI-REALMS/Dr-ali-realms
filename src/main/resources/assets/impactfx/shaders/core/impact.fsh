@@ -147,48 +147,39 @@ vec3 shStarburst(vec2 q, float t, float grow, float sc, float spd, float dens, f
     return ColS1.rgb * (I + S) + ColS2.rgb * (glow + 0.3 * I);
 }
 
-// ---- lightning shape: the real "electric" arc model (Sketchfab, That one larry, CC-BY-4.0), reduced to 59 segments of its branch tree
-// node coordinates: t along the axis (0 top .. 1 bottom), u / v sideways, in units of the axis length
-const int BN = 59;
-const float BT[60] = float[60](0.3091, 0.2646, 0.2550, 0.2464, 0.2317, 0.2275, 0.2463, 0.2443, 0.2615, 0.1134, 0.1979, 0.3236, 0.3649, 0.4150, 0.4700, 0.5181, 0.5391, 0.5605, 0.5769, 0.6144, 0.6535, 0.7070, 0.7419, 0.7648, 0.7593, 0.8922, 0.9360, 0.0002, 0.6081, 0.5689, 0.5701, 0.5713, 0.6058, 0.6302, 0.6694, 0.5795, 0.6337, 0.6067, 0.6118, 0.5882, 0.4502, 0.6470, 0.6639, 0.6518, 0.6325, 0.6274, 0.6540, 0.4649, 0.4689, 0.3819, 0.4020, 0.4353, 0.4251, 0.3803, 0.9634, 0.7444, 0.7503, 0.6905, 0.7135, 0.7086);
-const float BU[60] = float[60](-0.0870, -0.0574, -0.0534, -0.0438, -0.0185, -0.0425, -0.0345, -0.0483, -0.0616, -0.0016, -0.0154, -0.0294, 0.0122, 0.0332, 0.0292, 0.0016, 0.0023, 0.0395, 0.0520, 0.0740, 0.0682, 0.0460, 0.0405, 0.0328, 0.0280, 0.0142, -0.0023, 0.0008, -0.0383, -0.0362, 0.0138, 0.0176, 0.0018, 0.0262, 0.0386, -0.0079, 0.0472, 0.0456, 0.0423, 0.0505, 0.0215, 0.1043, 0.1062, 0.0995, 0.0776, 0.1012, 0.1107, 0.1324, 0.0593, 0.0268, 0.0585, 0.0889, 0.0158, 0.0207, -0.0027, 0.0452, 0.0369, 0.0526, 0.0572, 0.1234);
-const float BV[60] = float[60](-0.0270, -0.0345, -0.0383, -0.0492, 0.0068, -0.0349, -0.0690, -0.0852, -0.1355, -0.0229, 0.0218, -0.0235, -0.0584, -0.0485, -0.0446, -0.0251, -0.0466, -0.0725, -0.0763, -0.0696, -0.0647, -0.0416, -0.0467, -0.0609, -0.0506, -0.0088, -0.0285, -0.0025, -0.1517, -0.1348, -0.1109, -0.1001, -0.0904, -0.0966, -0.1084, -0.1141, -0.0966, -0.0813, -0.0791, -0.0797, -0.1735, -0.0567, -0.0608, -0.0668, -0.0841, -0.0601, -0.0489, -0.1011, -0.0742, -0.0903, -0.1152, -0.1297, -0.1480, -0.0804, -0.0049, -0.0056, -0.0428, -0.0464, -0.0083, -0.0365);
-const int BA[59] = int[59](0, 1, 2, 3, 3, 4, 4, 4, 6, 7, 9, 9, 11, 12, 12, 13, 14, 14, 15, 16, 17, 17, 18, 18, 19, 20, 20, 21, 21, 21, 22, 23, 23, 24, 25, 26, 28, 29, 30, 30, 30, 32, 34, 36, 37, 37, 38, 40, 41, 41, 41, 42, 46, 47, 49, 49, 49, 50, 55);
-const int BB[59] = int[59](1, 2, 3, 5, 6, 5, 10, 11, 7, 8, 10, 27, 12, 13, 53, 14, 15, 48, 16, 17, 18, 31, 19, 39, 45, 44, 57, 22, 57, 58, 56, 24, 25, 56, 26, 54, 29, 35, 31, 32, 35, 33, 36, 38, 38, 39, 44, 52, 43, 45, 46, 43, 59, 48, 50, 52, 53, 51, 58);
-float bsg(vec2 p, vec2 a, vec2 b) {
-    vec2 pa = p - a, ba = b - a;
-    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0));
-}
-vec2 bPt(int i, vec2 o, vec2 d, vec2 n, float len, float cr, float sr, float mir) {
-    return o + d * (len * BT[i]) + n * (len * mir * (BU[i] * cr + BV[i] * sr));
-}
-// distance of p to the whole bolt that starts at o, runs along d for len; the 3D shape is rolled by roll around its axis
-float boltD(vec2 p, vec2 o, vec2 d, float len, float roll, float mir) {
-    vec2 n = vec2(-d.y, d.x);
-    // quick reject: the bolt lies inside a circle around its middle
-    if (length(p - (o + d * (len * 0.5))) > len * 0.56 + 0.05) return 1e9;
-    float cr = cos(roll), sr = sin(roll);
-    float dm = 1e9;
-    for (int i = 0; i < BN; i++) {
-        dm = min(dm, bsg(p, bPt(BA[i], o, d, n, len, cr, sr, mir), bPt(BB[i], o, d, n, len, cr, sr, mir)));
-    }
-    return dm;
-}
-
-// 2: manga lightning explosion - bolts of the electric-arc model's shape leaving the centre, re-rolled over time
+// 2: manga lightning explosion
 vec3 shLightning(vec2 q, float t, float grow, float sc, float spd, float dens, float seed) {
     float a = atan(q.y, q.x), r = length(q);
     float tf = floor(t * 0.6 * spd);
     float core = exp(-r * r / (0.012 * sc * sc)) * 1.6 + exp(-r * r / (0.09 * sc * sc)) * 0.6;
     float bolt = 0.0, glow = 0.0;
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < 10; i++) {
         float fi = float(i);
-        float a0 = hash11(fi * 7.13 + seed) * TAU + (hash11(fi * 2.9 + tf + seed) - 0.5) * 0.35;
+        float a0 = hash11(fi * 7.13 + seed) * TAU;
+        float wob = (vnoise(vec2(r * 7.0 / sc + fi * 4.0, tf * 0.7)) - 0.5) * 1.1 * (0.15 + r / sc)
+                  + (vnoise(vec2(r * 26.0 / sc + fi * 9.0, tf * 1.3)) - 0.5) * 0.25 * r / sc;
+        float da = mod(a - (a0 + wob) + 3.14159265, TAU) - 3.14159265;
+        float dist = abs(da) * r;
         float reach = (0.55 + 0.85 * hash11(fi * 3.3 + seed)) * sc * grow;
-        float w = (0.010 + 0.012 * hash11(fi * 1.9 + seed)) * sc;
-        float dm = boltD(q, vec2(0.0), vec2(cos(a0), sin(a0)), reach, hash11(fi * 5.7 + tf * 1.3 + seed) * TAU, hash11(fi * 8.1 + seed) > 0.5 ? 1.0 : -1.0);
-        bolt += smoothstep(w, w * 0.25, dm);
-        glow += exp(-dm / (w * 6.0)) * 0.3 * step(0.01, reach);
+        float w = (0.010 + 0.014 * hash11(fi * 1.9 + seed)) * sc * (1.0 - 0.75 * clamp(r / max(reach, 1e-3), 0.0, 1.0));
+        float on = step(r, reach);
+        bolt += on * smoothstep(w, w * 0.25, dist);
+        glow += on * exp(-dist / (w * 6.0)) * 0.35;
+        for (int b = 0; b < 2; b++) {
+            float fb = float(b);
+            float r0 = reach * (0.25 + 0.3 * hash11(fi * 5.1 + fb * 2.7 + seed));
+            float am = a0 + (vnoise(vec2(r0 * 7.0 / sc + fi * 4.0, tf * 0.7)) - 0.5) * 1.1 * (0.15 + r0 / sc);
+            float side = b == 0 ? 1.0 : -1.0;
+            float angb = am + side * 0.5 * (r - r0) / max(r0, 0.05)
+                       + (vnoise(vec2(r * 30.0 / sc + fi * 3.0 + fb * 7.0, tf * 1.7)) - 0.5) * 0.3 * r / sc;
+            float dab = mod(a - angb + 3.14159265, TAU) - 3.14159265;
+            float distb = abs(dab) * r;
+            float blen = (0.2 + 0.3 * hash11(fi * 8.7 + fb)) * sc * grow;
+            float onb = step(r0, r) * step(r, r0 + blen);
+            float wb = w * 0.55 * (1.0 - clamp((r - r0) / max(blen, 1e-3), 0.0, 1.0) * 0.7);
+            bolt += onb * smoothstep(wb, wb * 0.25, distb);
+            glow += onb * exp(-distb / (wb * 6.0)) * 0.2;
+        }
     }
     float lines = step(0.78, hash11(floor(a * 130.0 * dens) + seed)) * smoothstep(0.12, 0.9, r / sc) * 0.3 * grow;
     float dust = step(0.985, hash21(floor(q * 180.0) + tf)) * exp(-r / (0.6 * sc)) * 0.8;
