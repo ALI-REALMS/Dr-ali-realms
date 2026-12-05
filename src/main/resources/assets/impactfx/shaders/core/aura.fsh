@@ -98,41 +98,32 @@ float seg(vec2 p, vec2 a, vec2 b) {
     return length(pa - ba * h);
 }
 
-// ---- lightning shape from the "electric" arc model (Sketchfab, That one larry, CC-BY-4.0): kinked main stroke + 5 short branches
-const float BT[8] = float[8](0.0, 0.1384, 0.2315, 0.3823, 0.5195, 0.6306, 0.9068, 1.0);
-const float BU[8] = float[8](0.0, 0.0011, -0.0226, 0.011, 0.0272, 0.046, 0.0078, 0.0);
-const float BV[8] = float[8](0.0, -0.0285, 0.0224, -0.0535, -0.0377, -0.0634, -0.0078, 0.0);
-const float RT[7] = float[7](0.2623, 0.3993, 0.464, 0.4594, 0.6946, 0.5783, 0.5849);
-const float RU[7] = float[7](-0.0455, 0.0432, 0.0181, 0.1391, 0.0318, -0.0024, -0.0334);
-const float RV[7] = float[7](-0.0451, -0.1093, -0.1759, -0.0958, -0.1085, -0.1023, -0.1246);
-const int RF[7] = int[7](2, 3, 11, 4, 5, 4, 15);   // < 10: point of the main stroke, >= 10: branch point (code - 10)
+// ---- lightning shape: the real "electric" arc model (Sketchfab, That one larry, CC-BY-4.0), reduced to 59 segments of its branch tree
+// node coordinates: t along the axis (0 top .. 1 bottom), u / v sideways, in units of the axis length
+const int BN = 59;
+const float BT[60] = float[60](0.3091, 0.2646, 0.2550, 0.2464, 0.2317, 0.2275, 0.2463, 0.2443, 0.2615, 0.1134, 0.1979, 0.3236, 0.3649, 0.4150, 0.4700, 0.5181, 0.5391, 0.5605, 0.5769, 0.6144, 0.6535, 0.7070, 0.7419, 0.7648, 0.7593, 0.8922, 0.9360, 0.0002, 0.6081, 0.5689, 0.5701, 0.5713, 0.6058, 0.6302, 0.6694, 0.5795, 0.6337, 0.6067, 0.6118, 0.5882, 0.4502, 0.6470, 0.6639, 0.6518, 0.6325, 0.6274, 0.6540, 0.4649, 0.4689, 0.3819, 0.4020, 0.4353, 0.4251, 0.3803, 0.9634, 0.7444, 0.7503, 0.6905, 0.7135, 0.7086);
+const float BU[60] = float[60](-0.0870, -0.0574, -0.0534, -0.0438, -0.0185, -0.0425, -0.0345, -0.0483, -0.0616, -0.0016, -0.0154, -0.0294, 0.0122, 0.0332, 0.0292, 0.0016, 0.0023, 0.0395, 0.0520, 0.0740, 0.0682, 0.0460, 0.0405, 0.0328, 0.0280, 0.0142, -0.0023, 0.0008, -0.0383, -0.0362, 0.0138, 0.0176, 0.0018, 0.0262, 0.0386, -0.0079, 0.0472, 0.0456, 0.0423, 0.0505, 0.0215, 0.1043, 0.1062, 0.0995, 0.0776, 0.1012, 0.1107, 0.1324, 0.0593, 0.0268, 0.0585, 0.0889, 0.0158, 0.0207, -0.0027, 0.0452, 0.0369, 0.0526, 0.0572, 0.1234);
+const float BV[60] = float[60](-0.0270, -0.0345, -0.0383, -0.0492, 0.0068, -0.0349, -0.0690, -0.0852, -0.1355, -0.0229, 0.0218, -0.0235, -0.0584, -0.0485, -0.0446, -0.0251, -0.0466, -0.0725, -0.0763, -0.0696, -0.0647, -0.0416, -0.0467, -0.0609, -0.0506, -0.0088, -0.0285, -0.0025, -0.1517, -0.1348, -0.1109, -0.1001, -0.0904, -0.0966, -0.1084, -0.1141, -0.0966, -0.0813, -0.0791, -0.0797, -0.1735, -0.0567, -0.0608, -0.0668, -0.0841, -0.0601, -0.0489, -0.1011, -0.0742, -0.0903, -0.1152, -0.1297, -0.1480, -0.0804, -0.0049, -0.0056, -0.0428, -0.0464, -0.0083, -0.0365);
+const int BA[59] = int[59](0, 1, 2, 3, 3, 4, 4, 4, 6, 7, 9, 9, 11, 12, 12, 13, 14, 14, 15, 16, 17, 17, 18, 18, 19, 20, 20, 21, 21, 21, 22, 23, 23, 24, 25, 26, 28, 29, 30, 30, 30, 32, 34, 36, 37, 37, 38, 40, 41, 41, 41, 42, 46, 47, 49, 49, 49, 50, 55);
+const int BB[59] = int[59](1, 2, 3, 5, 6, 5, 10, 11, 7, 8, 10, 27, 12, 13, 53, 14, 15, 48, 16, 17, 18, 31, 19, 39, 45, 44, 57, 22, 57, 58, 56, 24, 25, 56, 26, 54, 29, 35, 31, 32, 35, 33, 36, 38, 38, 39, 44, 52, 43, 45, 46, 43, 59, 48, 50, 52, 53, 51, 58);
 float bsg(vec2 p, vec2 a, vec2 b) {
     vec2 pa = p - a, ba = b - a;
     return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0));
 }
-vec2 bMain(int i, vec2 o, vec2 d, vec2 n, float len, float cr, float sr, float mir) {
-    return o + d * (len * BT[i]) + n * (len * 2.4 * mir * (BU[i] * cr + BV[i] * sr));
+vec2 bPt(int i, vec2 o, vec2 d, vec2 n, float len, float cr, float sr, float mir) {
+    return o + d * (len * BT[i]) + n * (len * mir * (BU[i] * cr + BV[i] * sr));
 }
-vec2 bBr(int j, vec2 o, vec2 d, vec2 n, float len, float cr, float sr, float mir) {
-    return o + d * (len * RT[j]) + n * (len * 3.8 * mir * (RU[j] * cr + RV[j] * sr));
-}
-// distance of p to the main stroke (dm) and to the branches (db) of a bolt from o along d, length len
-void boltD(vec2 p, vec2 o, vec2 d, float len, float roll, float mir, out float dm, out float db) {
+// distance of p to the whole bolt that starts at o, runs along d for len; the 3D shape is rolled by roll around its axis
+float boltD(vec2 p, vec2 o, vec2 d, float len, float roll, float mir) {
     vec2 n = vec2(-d.y, d.x);
+    // quick reject: the bolt lies inside a circle around its middle
+    if (length(p - (o + d * (len * 0.5))) > len * 0.56 + 0.05) return 1e9;
     float cr = cos(roll), sr = sin(roll);
-    dm = 1e9; db = 1e9;
-    vec2 prev = bMain(0, o, d, n, len, cr, sr, mir);
-    for (int i = 1; i < 8; i++) {
-        vec2 cur = bMain(i, o, d, n, len, cr, sr, mir);
-        dm = min(dm, bsg(p, prev, cur));
-        prev = cur;
+    float dm = 1e9;
+    for (int i = 0; i < BN; i++) {
+        dm = min(dm, bsg(p, bPt(BA[i], o, d, n, len, cr, sr, mir), bPt(BB[i], o, d, n, len, cr, sr, mir)));
     }
-    for (int j = 0; j < 7; j++) {
-        int f = RF[j];
-        vec2 a = f < 10 ? bMain(f, o, d, n, len, cr, sr, mir) : bBr(f - 10, o, d, n, len, cr, sr, mir);
-        vec2 b = bBr(j, o, d, n, len, cr, sr, mir);
-        db = min(db, bsg(p, a, b));
-    }
+    return dm;
 }
 
 void main() {
@@ -239,12 +230,9 @@ void main() {
             float ang = (hash(hb + 1.7) - 0.5) * 1.5 + (side > 0.0 ? 0.0 : 3.14159);
             float len = ah * (0.2 + 0.3 * hash(hb + 4.4));
             vec2 dirv = vec2(cos(ang), sin(ang));
-            float dm, db;
-            boltD(P, pos, dirv, len, hash(hb + 6.6) * 6.2832, side, dm, db);
+            float dm = boltD(P, pos, dirv, len, hash(hb + 6.6) * 6.2832, side);
             boltCore = max(boltCore, smoothstep(W1 * 1.4, 0.0, dm) * 0.95);
             bolt = max(bolt, smoothstep(W1 * 7.0, 0.0, dm) * 0.9);
-            boltCore = max(boltCore, smoothstep(W1 * 0.9, 0.0, db) * 0.75);
-            bolt = max(bolt, smoothstep(W1 * 4.5, 0.0, db) * 0.6);
         }
         bolt *= flick; boltCore *= flick;
     }
