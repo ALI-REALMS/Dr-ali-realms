@@ -5,6 +5,9 @@
 uniform sampler2D Sampler0;   // depth before the actors were drawn
 uniform sampler2D Sampler1;   // depth after
 uniform sampler2D Sampler2;   // colour before the actors were drawn
+uniform sampler2D Sampler3;   // colour after the actors and the film effects (still without rain / weather)
+uniform sampler2D Sampler4;   // colour before the screen effects (aura...) drawn last
+uniform sampler2D Sampler5;   // colour after them
 uniform mat4 InvProj;
 uniform mat4 InvView;
 uniform vec4 DP0;   // actor position (camera relative), actor height
@@ -71,6 +74,16 @@ void main() {
     bool soft = !actorPx;
 
     vec3 bg = texture(Sampler2, uv).rgb;
+    if (!real) {
+        // only pixels that an effect really painted (rain, clouds and the world stay): film effects differ between the
+        // picture before the actors and the one after them, the screen effects between the last two pictures
+        bool fxLast = max(max(abs(texture(Sampler5, uv).r - texture(Sampler4, uv).r), abs(texture(Sampler5, uv).g - texture(Sampler4, uv).g)),
+                          abs(texture(Sampler5, uv).b - texture(Sampler4, uv).b)) > 0.015;
+        vec3 dp = abs(texture(Sampler3, uv).rgb - bg);
+        bool fxFilm = max(dp.r, max(dp.g, dp.b)) > 0.015;
+        if (!fxLast && !fxFilm) discard;
+        if (fxLast) bg = texture(Sampler4, uv).rgb;
+    }
     float mode = DP1.x;
     float amt = clamp(DP1.y, 0.0, 1.0);
     float ew = DP1.z;

@@ -41,6 +41,9 @@ public final class ImpactRenderer
     private static ShaderProgram auraProg;
     private static ShaderProgram dissolveProg;
     private static SimpleFramebuffer colorPre;
+    /* picture after the actors and the film-time effects, picture before / after the effects drawn at LAST (aura...) */
+    private static SimpleFramebuffer colorPost, colorLast, colorNow;
+    private static boolean postColorDone;
     private static boolean colorDone;
     private static volatile boolean dissolveFilm;
     private static final java.util.List<float[]> dissolveReq = new java.util.ArrayList<>();
@@ -116,6 +119,7 @@ public final class ImpactRenderer
             preDone = false;
             postDone = false;
             colorDone = false;
+            postColorDone = false;
         });
 
         WorldRenderEvents.AFTER_ENTITIES.addPhaseOrdering(early, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
@@ -133,9 +137,25 @@ public final class ImpactRenderer
                so the effect is drawn later, from the HUD callback */
             if (!Compat.iris())
             {
+                boolean dis = !dissolveReq.isEmpty() && colorDone && postColorDone && colorPre != null;
+
+                if (dis)
+                {
+                    /* the picture before the effects drawn here, to tell afterwards which pixels they painted (and keep the rain) */
+                    colorLast = ensure(colorLast, colorPre.textureWidth, colorPre.textureHeight);
+                    blitCurrent(colorLast, colorPre.textureWidth, colorPre.textureHeight);
+                }
+
                 runAura(MinecraftClient.getInstance().getFramebuffer());
                 run(false);
-                /* last: the dissolve also takes away the aura and the other effects around the character */
+
+                if (dis)
+                {
+                    colorNow = ensure(colorNow, colorPre.textureWidth, colorPre.textureHeight);
+                    blitCurrent(colorNow, colorPre.textureWidth, colorPre.textureHeight);
+                }
+
+                /* last: the dissolve also takes away the aura and the effects of the character, not the rain or the world */
                 runDissolve(MinecraftClient.getInstance().getFramebuffer());
             }
         });
@@ -213,6 +233,19 @@ public final class ImpactRenderer
         return false;
     }
 
+    /** copies the colour of the framebuffer that is being drawn into dst */
+    private static void blitCurrent(SimpleFramebuffer dst, int w, int h)
+    {
+        int fbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, fbo);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, dst.fbo);
+        GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
+    }
+
     private static SimpleFramebuffer ensure(SimpleFramebuffer fb, int w, int h)
     {
         if (fb == null)
@@ -288,6 +321,13 @@ public final class ImpactRenderer
                 com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
                 com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
                 colorDone = true;
+            }
+
+            if (!pre && dissolveFilm && colorDone)
+            {
+                colorPost = ensure(colorPost, w, h);
+                blitCurrent(colorPost, w, h);
+                postColorDone = true;
             }
 
             boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
@@ -444,7 +484,7 @@ public final class ImpactRenderer
         try
         {
             /* needs the real silhouette and the picture from before the actors: not available with a shader pack */
-            boolean ok = dissolveProg != null && !dissolveReq.isEmpty() && !Compat.iris() && preDone && postDone && colorDone
+            boolean ok = dissolveProg != null && !dissolveReq.isEmpty() && !Compat.iris() && preDone && postDone && colorDone && postColorDone && colorLast != null && colorNow != null && colorPost != null
                 && depthPre != null && depthPost != null && colorPre != null
                 && depthPre.textureWidth == depthPost.textureWidth && depthPre.textureHeight == depthPost.textureHeight
                 && colorPre.textureWidth == depthPre.textureWidth && colorPre.textureHeight == depthPre.textureHeight;
@@ -466,6 +506,9 @@ public final class ImpactRenderer
             RenderSystem.setShaderTexture(0, depthPre.getDepthAttachment());
             RenderSystem.setShaderTexture(1, depthPost.getDepthAttachment());
             RenderSystem.setShaderTexture(2, colorPre.getColorAttachment());
+            RenderSystem.setShaderTexture(3, colorPost.getColorAttachment());
+            RenderSystem.setShaderTexture(4, colorLast.getColorAttachment());
+            RenderSystem.setShaderTexture(5, colorNow.getColorAttachment());
 
             GlUniform g = dissolveProg.getUniform("InvProj");
 
