@@ -690,6 +690,22 @@ final class Vfx
         RenderSystem.defaultBlendFunc();
     }
 
+    /** length of one play of the effect (longest particle life): one-shot sprite effects are repeated over the clip */
+    float period()
+    {
+        float p = 0F;
+
+        for (Layer l : this.layers)
+        {
+            for (float v : l.life.b)
+            {
+                p = Math.max(p, v);
+            }
+        }
+
+        return p + 0.1F;
+    }
+
     private static void drawLayer(Matrix4f base, Layer l, float t)
     {
         float tt = t * l.speedMul;

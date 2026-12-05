@@ -155,7 +155,7 @@ public final class EffectRenderer
 
                 if (v != null)
                 {
-                    Vfx.render(base, v, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), (float) Math.toRadians(clip.yaw.get()), clip.size.get(), time,
+                    Vfx.render(base, v, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), (float) Math.toRadians(clip.yaw.get()), clip.size.get(), clip.fx.get() >= 15 ? time % v.period() : time,
                         Math.min(1F, clip.intensity.get() * amount / 1.2F), new float[] {PowerRenderer.camRight.x, PowerRenderer.camRight.y, PowerRenderer.camRight.z}, new float[] {PowerRenderer.camUp.x, PowerRenderer.camUp.y, PowerRenderer.camUp.z});
                 }
 
