@@ -53,7 +53,12 @@ void main() {
 
     float a = texture(Sampler0, uv).r;
     float la = linDepth(a), lb = linDepth(b);
-    if (!(la - lb > 0.02 + 0.004 * lb)) discard;   // not part of an actor
+    bool actorPx = la - lb > 0.02 + 0.004 * lb;
+    // feet and the shadow lie flat on the ground, the depth barely changes there: take the ground around the character too,
+    // but only to put the old picture back once that part has dissolved (never to draw anything on the ground)
+    bool groundPx = w.y < 0.3 && length(w.xz) < max(DP4.z * 2.0, 0.85);
+    if (!actorPx && !groundPx) discard;
+    bool soft = !actorPx;
 
     vec3 bg = texture(Sampler2, uv).rgb;
     float mode = DP1.x;
@@ -72,6 +77,7 @@ void main() {
         float line = mix(1.12 + DP4.w, -0.12 - DP4.w, amt);
         float d = h - line + (n - 0.5) * DP4.w * 2.0;
         if (d > 0.0) { fragColor = vec4(bg, 1.0); return; }
+        if (soft) discard;
         float e = 1.0 - smoothstep(0.0, ew, -d);
         float hot = 1.0 - smoothstep(0.0, ew * 0.35, -d);
         fragColor = vec4(edgeC * e * e + coreC * hot * 0.8, 0.0);
@@ -90,6 +96,7 @@ void main() {
         float hh = 0.5 * (1.0 - p) * (1.0 - gap);
         float d = abs(fy - 0.5) - hh;
         if (d > 0.0) { fragColor = vec4(bg, 1.0); return; }
+        if (soft) discard;
         float e = 1.0 - smoothstep(0.0, ew * N * 0.25, -d);
         float hot = 1.0 - smoothstep(0.0, ew * N * 0.09, -d);
         fragColor = vec4(edgeC * e * e + coreC * hot * 0.8, 0.0);
@@ -106,6 +113,7 @@ void main() {
     float drop = step(h3(vec3(cell, floor(time * 7.0) + DP4.y)), amt * 0.9);
     float t = clamp(holo * 0.55 + scan * 0.25 * holo + drop * 0.9, 0.0, 1.0);
     t = max(t, 1.0 - fade);
+    if (soft && t < 0.99) discard;
     float tintW = (1.0 - t) * holo * 0.6;
     vec3 glowC = edgeC * (scan * 0.7 + 0.15) * holo * fade + coreC * drop * 0.0;
     fragColor = vec4(bg * t + coreC * 0.5 * tintW + glowC * (1.0 - t), clamp(t + tintW, 0.0, 1.0));

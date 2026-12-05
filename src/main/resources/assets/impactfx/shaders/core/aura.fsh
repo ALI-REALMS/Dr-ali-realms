@@ -98,6 +98,43 @@ float seg(vec2 p, vec2 a, vec2 b) {
     return length(pa - ba * h);
 }
 
+// ---- lightning shape from the "electric" arc model (Sketchfab, That one larry, CC-BY-4.0): kinked main stroke + 5 short branches
+const float BT[8] = float[8](0.0, 0.1384, 0.2315, 0.3823, 0.5195, 0.6306, 0.9068, 1.0);
+const float BU[8] = float[8](0.0, 0.0011, -0.0226, 0.011, 0.0272, 0.046, 0.0078, 0.0);
+const float BV[8] = float[8](0.0, -0.0285, 0.0224, -0.0535, -0.0377, -0.0634, -0.0078, 0.0);
+const float RT[7] = float[7](0.2623, 0.3993, 0.464, 0.4594, 0.6946, 0.5783, 0.5849);
+const float RU[7] = float[7](-0.0455, 0.0432, 0.0181, 0.1391, 0.0318, -0.0024, -0.0334);
+const float RV[7] = float[7](-0.0451, -0.1093, -0.1759, -0.0958, -0.1085, -0.1023, -0.1246);
+const int RF[7] = int[7](2, 3, 11, 4, 5, 4, 15);   // < 10: point of the main stroke, >= 10: branch point (code - 10)
+float bsg(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0));
+}
+vec2 bMain(int i, vec2 o, vec2 d, vec2 n, float len, float cr, float sr, float mir) {
+    return o + d * (len * BT[i]) + n * (len * 2.4 * mir * (BU[i] * cr + BV[i] * sr));
+}
+vec2 bBr(int j, vec2 o, vec2 d, vec2 n, float len, float cr, float sr, float mir) {
+    return o + d * (len * RT[j]) + n * (len * 3.8 * mir * (RU[j] * cr + RV[j] * sr));
+}
+// distance of p to the main stroke (dm) and to the branches (db) of a bolt from o along d, length len
+void boltD(vec2 p, vec2 o, vec2 d, float len, float roll, float mir, out float dm, out float db) {
+    vec2 n = vec2(-d.y, d.x);
+    float cr = cos(roll), sr = sin(roll);
+    dm = 1e9; db = 1e9;
+    vec2 prev = bMain(0, o, d, n, len, cr, sr, mir);
+    for (int i = 1; i < 8; i++) {
+        vec2 cur = bMain(i, o, d, n, len, cr, sr, mir);
+        dm = min(dm, bsg(p, prev, cur));
+        prev = cur;
+    }
+    for (int j = 0; j < 7; j++) {
+        int f = RF[j];
+        vec2 a = f < 10 ? bMain(f, o, d, n, len, cr, sr, mir) : bBr(f - 10, o, d, n, len, cr, sr, mir);
+        vec2 b = bBr(j, o, d, n, len, cr, sr, mir);
+        db = min(db, bsg(p, a, b));
+    }
+}
+
 void main() {
     // dark colours: additive light can't show black, so the darker the colour the more it covers the scene instead
     float darkK = 1.0 - clamp(max(max(AP2.r, max(AP2.g, AP2.b)), max(AP3.r, max(AP3.g, AP3.b))) * 1.6, 0.0, 1.0);
@@ -201,29 +238,13 @@ void main() {
             float side = hash(hb + 9.1) > 0.5 ? 1.0 : -1.0;
             float ang = (hash(hb + 1.7) - 0.5) * 1.5 + (side > 0.0 ? 0.0 : 3.14159);
             float len = ah * (0.2 + 0.3 * hash(hb + 4.4));
-            float step = len / 9.0;
-            for (int s = 0; s < 9; s++) {
-                ang += (hash(hb + float(s) * 3.9 + 0.5) - 0.5) * 1.7;      // jagged turns
-                vec2 np = pos + vec2(cos(ang), sin(ang)) * step;
-                float d = seg(P, pos, np);
-                float fade = 1.0 - float(s) / 9.0 * 0.6;
-                boltCore = max(boltCore, smoothstep(W1 * 1.4, 0.0, d) * fade);
-                bolt = max(bolt, smoothstep(W1 * 7.0, 0.0, d) * fade);
-                // side branch
-                if (s == 3 || s == 6) {
-                    float a2 = ang + (hash(hb + float(s) * 6.1) > 0.5 ? 1.0 : -1.0) * (0.7 + 0.5 * hash(hb + float(s)));
-                    vec2 bp = np;
-                    for (int q = 0; q < 3; q++) {
-                        a2 += (hash(hb + float(s * 5 + q) * 2.3) - 0.5) * 1.5;
-                        vec2 nb2 = bp + vec2(cos(a2), sin(a2)) * step * 0.9;
-                        float d2 = seg(P, bp, nb2);
-                        boltCore = max(boltCore, smoothstep(W1 * 1.0, 0.0, d2) * 0.8 * fade);
-                        bolt = max(bolt, smoothstep(W1 * 5.0, 0.0, d2) * 0.7 * fade);
-                        bp = nb2;
-                    }
-                }
-                pos = np;
-            }
+            vec2 dirv = vec2(cos(ang), sin(ang));
+            float dm, db;
+            boltD(P, pos, dirv, len, hash(hb + 6.6) * 6.2832, side, dm, db);
+            boltCore = max(boltCore, smoothstep(W1 * 1.4, 0.0, dm) * 0.95);
+            bolt = max(bolt, smoothstep(W1 * 7.0, 0.0, dm) * 0.9);
+            boltCore = max(boltCore, smoothstep(W1 * 0.9, 0.0, db) * 0.75);
+            bolt = max(bolt, smoothstep(W1 * 4.5, 0.0, db) * 0.6);
         }
         bolt *= flick; boltCore *= flick;
     }
