@@ -453,25 +453,21 @@ public final class RiftRenderer
             {
                 float topx = x + (b == 0 ? 0.35F : -0.3F) * H * 0.35F + (PowerRenderer.hash(b * 5.1F + seed) - 0.5F) * H * 0.1F;
                 float topz = z + (b == 0 ? 0.1F : 0F) * H;
-                /* the electric-arc model's shape from the top down to the ground, re-rolled with the flicker */
-                Bolt.Shape sh = Bolt.make(topx, y + H, topz, x, y, z, seed + b * 17 + (int) step * 13, 0.55F + 0.5F * jag, 0.006F + 0.01F * jag, 3);
-                float[][] pts = sh.main;
-                float wd0 = W * 0.06F * (b == 0 ? 1F : 0.7F);
+                /* the real electric-arc model from the top down to the ground, re-rolled with the flicker */
+                Bolt.Shape sh = Bolt.make(topx, y + H, topz, x, y, z, seed + b * 17 + (int) step * 13, true, 0.8F + 0.4F * jag);
+                float wd0 = W * 0.05F * (b == 0 ? 1F : 0.7F);
 
-                for (int i = 0; i + 1 < pts.length; i++)
+                for (int i = 0; i < sh.e.length; i++)
                 {
-                    float f = (float) (i + 1) / (pts.length - 1);
-                    float wd = wd0 * (0.6F + 0.4F * f);
+                    float wd = wd0 * (0.7F + 0.3F * sh.f[i]);
                     float fl = 0.75F + 0.25F * PowerRenderer.hash(step * 1.9F + i * 0.7F + seed);       /* flicker */
-                    float[] a0 = pts[i], b0 = pts[i + 1];
+                    float[] a0 = sh.p[sh.e[i][0]], b0 = sh.p[sh.e[i][1]];
 
-                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 9F, wd * 9F, 1F, 0.14F * vis * fl, 0.14F * vis * fl);   /* wide bloom */
-                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 3.5F, wd * 3.5F, 0.7F, 0.34F * vis * fl, 0.34F * vis * fl);  /* halo */
-                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 1.2F, wd * 1.2F, 0F, 0.95F * vis, 0.95F * vis);        /* core */
-                    ribbonHot(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 0.55F, vis);                                       /* white-hot */
+                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 8F, wd * 8F, 1F, 0.1F * vis * fl, 0.1F * vis * fl);   /* wide bloom */
+                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 3F, wd * 3F, 0.7F, 0.26F * vis * fl, 0.26F * vis * fl);  /* halo */
+                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd, wd, 0F, 0.9F * vis, 0.9F * vis);        /* core */
+                    ribbonHot(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 0.45F, vis);                      /* white-hot */
                 }
-
-                EnergyFx.drawBranches(sh, wd0 * 1.2F, vis);
             }
 
             /* impact flare */

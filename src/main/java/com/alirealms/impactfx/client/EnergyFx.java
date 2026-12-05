@@ -79,40 +79,18 @@ final class EnergyFx
             return;
         }
 
-        /* the electric-arc model's shape (main stroke with kinks + short side branches) laid between the two points */
-        Bolt.Shape sh = Bolt.make(x0, y0, z0, x1, y1, z1, seed, 1F, 0.012F, 2);
-        float[][] pts = sh.main;
-        int segs = pts.length - 1;
+        /* the real electric-arc model laid between the two points (light version: there can be many arcs on screen) */
+        Bolt.Shape sh = Bolt.make(x0, y0, z0, x1, y1, z1, seed, false, 1F);
+        float w = width * 0.7F;
 
-        for (int i = 0; i < segs; i++)
+        for (int i = 0; i < sh.e.length; i++)
         {
-            float[] a = pts[i], b = pts[i + 1];
+            float[] a = sh.p[sh.e[i][0]], b = sh.p[sh.e[i][1]];
 
-            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], width * 7F, width * 7F, 1F, alpha * 0.10F, alpha * 0.10F);
-            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], width * 2.8F, width * 2.8F, 0.6F, alpha * 0.32F, alpha * 0.32F);
-            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], width, width, 0F, alpha * 0.95F, alpha * 0.95F);
-            RiftRenderer.ribbonHot(a[0], a[1], a[2], b[0], b[1], b[2], width * 0.45F, alpha);
-        }
-
-        if (fork)
-        {
-            drawBranches(sh, width * 0.6F, alpha * 0.8F);
-        }
-    }
-
-    /** the side branches of a bolt shape, thinner towards their tips */
-    static void drawBranches(Bolt.Shape sh, float width, float alpha)
-    {
-        for (float[][] br : sh.branches)
-        {
-            for (int i = 0; i + 1 < br.length; i++)
-            {
-                float[] a = br[i], b = br[i + 1];
-                float f0 = 1F - (float) i / br.length, f1 = 1F - (float) (i + 1) / br.length;
-
-                RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], width * 3F * f0, width * 3F * f1, 0.7F, alpha * 0.2F * f0, alpha * 0.2F * f1);
-                RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], width * f0, width * f1, 0F, alpha * 0.9F * f0, alpha * 0.9F * f1);
-            }
+            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w * 6F, w * 6F, 1F, alpha * 0.07F, alpha * 0.07F);
+            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w * 2.4F, w * 2.4F, 0.6F, alpha * 0.2F, alpha * 0.2F);
+            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w, w, 0F, alpha * 0.9F, alpha * 0.9F);
+            RiftRenderer.ribbonHot(a[0], a[1], a[2], b[0], b[1], b[2], w * 0.4F, alpha);
         }
     }
 
@@ -331,7 +309,7 @@ final class EnergyFx
         PowerRenderer.vertHot(x - rx + ux, y - ry + uy, z - rz + uz, alpha);
     }
 
-    /** fine electric branch: a small bolt of the arc model's shape leaving the point in the given direction */
+    /** fine electric branch: a small bolt (the arc model) leaving the point in the given direction */
     private static void twig(float x, float y, float z, float dx, float dy, float dz, float len, float w, float alpha, int seed, int depth)
     {
         float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -341,16 +319,15 @@ final class EnergyFx
             return;
         }
 
-        Bolt.Shape sh = Bolt.make(x, y, z, x + dx / l * len, y + dy / l * len, z + dz / l * len, seed, 0.8F, 0.015F, 1);
-        float[][] pts = sh.main;
+        Bolt.Shape sh = Bolt.make(x, y, z, x + dx / l * len, y + dy / l * len, z + dz / l * len, seed, false, 1F);
 
-        for (int i = 0; i + 1 < pts.length; i++)
+        for (int i = 0; i < sh.e.length; i++)
         {
-            float f = 1F - (float) i / pts.length;
-            float[] a = pts[i], b = pts[i + 1];
+            float f = 1F - sh.f[i] * 0.8F;
+            float[] a = sh.p[sh.e[i][0]], b = sh.p[sh.e[i][1]];
 
-            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w * 3F * f, w * 3F * f, 0.7F, alpha * 0.18F * f, alpha * 0.18F * f);
-            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w * f, w * f, 0F, alpha * 0.9F * f, alpha * 0.9F * f);
+            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w * 2.4F * f, w * 2.4F * f, 0.7F, alpha * 0.14F * f, alpha * 0.14F * f);
+            RiftRenderer.ribbon(a[0], a[1], a[2], b[0], b[1], b[2], w * 0.8F * f, w * 0.8F * f, 0F, alpha * 0.8F * f, alpha * 0.8F * f);
         }
     }
 
