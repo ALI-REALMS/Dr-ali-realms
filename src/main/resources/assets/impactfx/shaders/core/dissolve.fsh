@@ -8,12 +8,14 @@ uniform sampler2D Sampler2;   // colour before the actors were drawn
 uniform sampler2D Sampler3;   // colour after the actors and the film effects (still without rain / weather)
 uniform sampler2D Sampler4;   // colour before the screen effects (aura...) drawn last
 uniform sampler2D Sampler5;   // colour after them
+uniform sampler2D Sampler6;   // colour of the actors, before any effect of the film was drawn
 uniform mat4 InvProj;
 uniform mat4 InvView;
 uniform vec4 DP0;   // actor position (camera relative), actor height
 uniform vec4 DP1;   // mode (0 top-down, 1 slice, 2 hologram), amount 0..1, edge width, noise scale
 uniform vec4 DP2;   // edge rgb, brightness
 uniform vec4 DP3;   // core rgb, time
+uniform vec4 DP5;   // void amount (Matrix void black), restore actors (1 = put the real character back over a black void), depth pass flag
 uniform vec4 DP4;   // count (slices / scan lines), seed, body half width, noise strength
 in vec2 uv;
 out vec4 fragColor;
@@ -45,7 +47,9 @@ vec3 worldAt(vec2 u, float d) {
     return (InvView * vec4(v.xyz, 1.0)).xyz;
 }
 
-void main() {
+bool actorPxG = false;
+
+void body() {
     float b = texture(Sampler1, uv).r;
     float H = max(DP0.w, 0.2);
     float R = max(DP4.z * 2.2, 0.9);
@@ -72,6 +76,7 @@ void main() {
         if (length(w.xz) > max(DP4.z * 5.0, 1.8) || w.y < -0.6 || w.y > H * 1.5 + 0.6) discard;
     }
     bool soft = !actorPx;
+    actorPxG = actorPx;
 
     vec3 bg = texture(Sampler2, uv).rgb;
     if (!real) {
@@ -84,6 +89,7 @@ void main() {
         if (!fxLast && !fxFilm) discard;
         if (fxLast) bg = texture(Sampler4, uv).rgb;
     }
+    bg = mix(bg, vec3(0.0, 0.012, 0.0), DP5.x);
     float mode = DP1.x;
     float amt = clamp(DP1.y, 0.0, 1.0);
     float ew = DP1.z;
@@ -93,7 +99,10 @@ void main() {
     float h = w.y / H;                                   // 0 feet .. 1 head
     float n = fbm3(w * DP1.w + DP4.y * 7.13);            // noise glued to the actor
 
-    if (amt <= 0.0005) discard;
+    if (amt <= 0.0005) {
+        if (DP5.y > 0.5 && actorPx) { fragColor = vec4(0.0); return; }
+        discard;
+    }
 
     if (mode < 0.5) {
         // top-down: the dissolve line sweeps from above the head down to below the feet, torn by noise
@@ -140,4 +149,22 @@ void main() {
     float tintW = (1.0 - t) * holo * 0.6;
     vec3 glowC = edgeC * (scan * 0.7 + 0.15) * holo * fade + coreC * drop * 0.0;
     fragColor = vec4(bg * t + coreC * 0.5 * tintW + glowC * (1.0 - t), clamp(t + tintW, 0.0, 1.0));
+}
+
+void main() {
+    body();
+    bool gone = fragColor.a >= 0.99;
+    if (DP5.z > 0.5) {
+        // depth pass: only the parts that vanished, they stop counting as character for the other passes (Impact FX, aura)
+        if (!gone) discard;
+        gl_FragDepth = texture(Sampler1, uv).r;
+        fragColor = vec4(0.0);
+        return;
+    }
+    if (DP5.y > 0.5 && actorPxG && !gone) {
+        // Matrix void: the real character stays over the black void (what is not dissolved yet)
+        vec3 cp = texture(Sampler6, uv).rgb;
+        fragColor = vec4(fragColor.rgb + cp * (1.0 - fragColor.a), 1.0);
+    }
+    gl_FragDepth = gl_FragCoord.z;
 }

@@ -14,7 +14,7 @@ public class UIEffectClip extends UIClip<EffectClip>
     private UIButton here;
 
     private UIButton pick, source;
-    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed;
+    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed, matrixChar;
     public UIColor core, edge;
 
     public UIEffectClip(EffectClip clip, IUIClipsDelegate editor)
@@ -124,6 +124,7 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.speed = this.f(c.speed, "Speed (dissolve: 1 = finishes at the end of the clip, 2 = at half)", 0, 10);
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
+        this.matrixChar = this.i(c.dissolve, "Matrix void on a replay: character 0 stays visible | 1 vanishes top-down | 2 slices | 3 hologram", 0, 3);
         this.core = this.color(c.core);
         this.edge = this.color(c.edge);
     }
@@ -134,7 +135,7 @@ public class UIEffectClip extends UIClip<EffectClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
-        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed));
+        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed, this.matrixChar));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
     }

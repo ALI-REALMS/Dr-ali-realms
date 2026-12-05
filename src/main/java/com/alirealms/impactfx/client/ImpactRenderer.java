@@ -44,6 +44,9 @@ public final class ImpactRenderer
     /* picture after the actors and the film-time effects, picture before / after the effects drawn at LAST (aura...) */
     private static SimpleFramebuffer colorPost, colorLast, colorNow;
     private static boolean postColorDone;
+    /* the actors as they were drawn, before any effect of the film touched the picture (taken at the first RENDER_AFTER) */
+    private static SimpleFramebuffer colorActors, depthTmp;
+    private static boolean actorsDone;
     private static boolean colorDone;
     private static volatile boolean dissolveFilm;
     private static final java.util.List<float[]> dissolveReq = new java.util.ArrayList<>();
@@ -105,6 +108,15 @@ public final class ImpactRenderer
         snapRot = new Quaternionf(context.camera().getRotation());
         snapPos = context.camera().getPos();
         snapProj = new Matrix4f(RenderSystem.getProjectionMatrix());
+
+        try
+        {
+            impactDissolve(controller, context);
+        }
+        catch (Throwable t)
+        {
+            /* never break the film render */
+        }
     }
 });
 
@@ -120,6 +132,8 @@ public final class ImpactRenderer
             postDone = false;
             colorDone = false;
             postColorDone = false;
+            actorsDone = false;
+            colorActorsOk = false;
         });
 
         WorldRenderEvents.AFTER_ENTITIES.addPhaseOrdering(early, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
@@ -181,6 +195,115 @@ public final class ImpactRenderer
         Gfx.initLate();
     }
 
+    /** the Impact FX clips with a character vanish: asks for the dissolve of the picked replay, and keeps the actors' picture */
+    private static void impactDissolve(BaseFilmController controller, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
+    {
+        if (Compat.iris() || context.matrixStack() == null)
+        {
+            return;
+        }
+
+        List<ImpactClip> clips = controller.film.camera.getClips(ImpactClip.class);
+        boolean need = false;
+
+        for (ImpactClip clip : clips)
+        {
+            need |= clip.dissolve.get() > 0;
+        }
+
+        for (com.alirealms.impactfx.EffectClip clip : controller.film.camera.getClips(com.alirealms.impactfx.EffectClip.class))
+        {
+            need |= clip.fx.get() == 0 && clip.mode.get() == 1 || clip.fx.get() >= 11 && clip.fx.get() <= 13;
+        }
+
+        if (!need)
+        {
+            return;
+        }
+
+        if (!actorsDone)
+        {
+            actorsDone = true;
+            snapshotActors();
+        }
+
+        int tick = controller.getTick();
+        float partial = Gfx.partial(context);
+        net.minecraft.util.math.Vec3d cam = context.camera().getPos();
+        List<mchorse.bbs_mod.film.replays.Replay> replays = controller.film.replays.getList();
+
+        for (ImpactClip clip : clips)
+        {
+            if (clip.dissolve.get() <= 0 || !clip.enabled.get() || !clip.isInside(tick))
+            {
+                continue;
+            }
+
+            int duration = Math.max(1, clip.duration.get());
+            float rel = (tick - clip.tick.get()) + partial;
+            float amount = clip.envelope.factorEnabled(duration, rel);
+            int index = clip.dissolveActor.get() - 1;
+
+            if (amount <= 0.001F || index < 0 || index >= replays.size())
+            {
+                continue;
+            }
+
+            mchorse.bbs_mod.forms.entities.IEntity entity = controller.getEntities().get(replays.get(index).getId());
+
+            if (entity == null)
+            {
+                continue;
+            }
+
+            double ax = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
+            double ay = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
+            double az = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
+            float p = Math.min(1F, Math.max(0F, (rel / duration) * clip.dissolveSpeed.get()));
+            int mode = clip.dissolve.get() - 1;
+
+            addDissolve(context.matrixStack().peek().getPositionMatrix(), (float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z), clip.actorHeight.get(), mode, p,
+                0.04F, 10F, clip.dissolveCore.get(), clip.dissolveEdge.get(), 1.2F * amount, rel / 20F, mode == 1 ? 14 : mode == 2 ? 42 : 40, 5, 0.35F, 0.08F, 0F, 0F);
+        }
+    }
+
+    /** colour of the picture being drawn right now: the actors are in it, the effects of the film are not yet */
+    private static void snapshotActors()
+    {
+        int fbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+
+        if (fbo == 0)
+        {
+            return;
+        }
+
+        int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+
+        if (type != GL11.GL_TEXTURE)
+        {
+            return;
+        }
+
+        int tex = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+        int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        GlStateManager._bindTexture(tex);
+
+        int w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+        int h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+
+        GlStateManager._bindTexture(prevTex);
+
+        if (w > 0 && h > 0)
+        {
+            colorActors = ensure(colorActors, w, h);
+            blitCurrent(colorActors, w, h);
+            colorActorsOk = true;
+        }
+    }
+
+    private static boolean colorActorsOk;
+
     /** true when some film that is being rendered contains at least one impact clip */
     private static boolean hasImpactClips()
     {
@@ -230,9 +353,21 @@ public final class ImpactRenderer
     /** true when the film has an effect fx clip of the dissolve types (11-13) */
     private static boolean hasDissolve(BaseFilmController c)
     {
+        for (ImpactClip clip : c.film.camera.getClips(ImpactClip.class))
+        {
+            if (clip.dissolve.get() > 0)
+            {
+                dissolveFilm = true;
+
+                return true;
+            }
+        }
+
         for (mchorse.bbs_mod.camera.clips.CameraClip clip : c.film.camera.getClips(com.alirealms.impactfx.EffectClip.class))
         {
-            if (((com.alirealms.impactfx.EffectClip) clip).fx.get() >= 11 && ((com.alirealms.impactfx.EffectClip) clip).fx.get() <= 13)
+            int fx = ((com.alirealms.impactfx.EffectClip) clip).fx.get();
+
+            if (fx >= 11 && fx <= 13 || fx == 0 && ((com.alirealms.impactfx.EffectClip) clip).mode.get() == 1)
             {
                 dissolveFilm = true;
 
@@ -465,7 +600,7 @@ public final class ImpactRenderer
      * on the character's real silhouette only.
      */
     public static void addDissolve(Matrix4f view, float ox, float oy, float oz, float actorHeight, int mode, float amount, float edgeWidth,
-                                   float noiseScale, int core, int edge, float bright, float time, float count, float seed, float bodyW, float noiseStrength)
+                                   float noiseScale, int core, int edge, float bright, float time, float count, float seed, float bodyW, float noiseStrength, float restore, float voidAmt)
     {
         auraProj = new Matrix4f(RenderSystem.getProjectionMatrix());
         auraView = new Matrix4f(view);
@@ -474,7 +609,8 @@ public final class ImpactRenderer
             ox, oy, oz, actorHeight, mode, amount, edgeWidth, noiseScale,
             ((edge >> 16) & 255) / 255F, ((edge >> 8) & 255) / 255F, (edge & 255) / 255F, bright,
             ((core >> 16) & 255) / 255F, ((core >> 8) & 255) / 255F, (core & 255) / 255F, time,
-            count, seed, bodyW, noiseStrength
+            count, seed, bodyW, noiseStrength,
+            voidAmt, restore, 0F, 0F
         });
     }
 
@@ -519,6 +655,7 @@ public final class ImpactRenderer
             RenderSystem.setShaderTexture(3, colorPost.getColorAttachment());
             RenderSystem.setShaderTexture(4, colorLast.getColorAttachment());
             RenderSystem.setShaderTexture(5, colorNow.getColorAttachment());
+            RenderSystem.setShaderTexture(6, (colorActorsOk && colorActors != null ? colorActors : colorPost).getColorAttachment());
 
             GlUniform g = dissolveProg.getUniform("InvProj");
 
@@ -541,6 +678,7 @@ public final class ImpactRenderer
                 du4("DP2", r[8], r[9], r[10], r[11]);
                 du4("DP3", r[12], r[13], r[14], r[15]);
                 du4("DP4", r[16], r[17], r[18], r[19]);
+                du4("DP5", r[20], r[21], 0F, 0F);
 
                 BufferBuilder buffer = Tessellator.getInstance().getBuffer();
 
@@ -552,6 +690,49 @@ public final class ImpactRenderer
                 BufferRenderer.drawWithGlobalProgram(buffer.end());
             }
 
+            /* the vanished parts must not count as "character" for Impact FX (and the aura) either: depth before := depth after there */
+            depthTmp = ensure(depthTmp, depthPre.textureWidth, depthPre.textureHeight);
+
+            int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+            int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, depthPre.fbo);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, depthTmp.fbo);
+            GL30.glBlitFramebuffer(0, 0, depthPre.textureWidth, depthPre.textureHeight, 0, 0, depthPre.textureWidth, depthPre.textureHeight, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+
+            depthPre.beginWrite(true);
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(519);
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+            RenderSystem.setShader(() -> dissolveProg);
+            RenderSystem.setShaderTexture(0, depthTmp.getDepthAttachment());
+
+            for (float[] r : dissolveReq)
+            {
+                du4("DP0", r[0], r[1], r[2], r[3]);
+                du4("DP1", r[4], r[5], r[6], r[7]);
+                du4("DP2", r[8], r[9], r[10], r[11]);
+                du4("DP3", r[12], r[13], r[14], r[15]);
+                du4("DP4", r[16], r[17], r[18], r[19]);
+                du4("DP5", r[20], r[21], 1F, 0F);
+
+                BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+
+                buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+                buffer.vertex(-1F, -1F, 0F).next();
+                buffer.vertex(1F, -1F, 0F).next();
+                buffer.vertex(1F, 1F, 0F).next();
+                buffer.vertex(-1F, 1F, 0F).next();
+                BufferRenderer.drawWithGlobalProgram(buffer.end());
+            }
+
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthFunc(515);
+            target.beginWrite(false);
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();

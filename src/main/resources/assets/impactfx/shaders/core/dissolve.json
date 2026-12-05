@@ -19,6 +19,9 @@
   },
   {
    "name": "Sampler5"
+  },
+  {
+   "name": "Sampler6"
   }
  ],
  "uniforms": [
@@ -103,6 +106,17 @@
   },
   {
    "name": "DP3",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "DP5",
    "type": "float",
    "count": 4,
    "values": [

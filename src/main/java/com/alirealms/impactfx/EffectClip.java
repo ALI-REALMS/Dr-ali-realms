@@ -26,6 +26,8 @@ public class EffectClip extends CameraClip
     public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 10F);
     public final ValueFloat intensity = new ValueFloat("intensity", 1.2F, 0F, 3F);
     public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
+    /** Matrix void on a replay: 0 the character just stays visible, 1-3 it also vanishes (top-down / slices / hologram) */
+    public final ValueInt dissolve = new ValueInt("dissolve", 0, 0, 3);
     public final ValueInt core = new ValueInt("core", 0xC8FFD0);
     public final ValueInt edge = new ValueInt("edge", 0x00FF41);
     /** set once the position was taken from the camera */
@@ -49,6 +51,7 @@ public class EffectClip extends CameraClip
         this.add(this.speed);
         this.add(this.intensity);
         this.add(this.seed);
+        this.add(this.dissolve);
         this.add(this.core);
         this.add(this.edge);
         this.add(this.placed);

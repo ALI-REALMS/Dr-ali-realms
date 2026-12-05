@@ -162,6 +162,17 @@ public final class EffectRenderer
                 continue;
             }
 
+            if (clip.mode.get() == 1 && !Double.isNaN(ax + ay + az))
+            {
+                /* Matrix void on a replay: the real character stays over the black void, and may vanish inside it */
+                float pv = Math.min(1F, Math.max(0F, (rel / duration) * clip.speed.get()));
+                float dp = clip.dissolve.get() > 0 ? Math.min(1F, Math.max(0F, (pv - 0.42F) / 0.45F)) : 0F;
+
+                ImpactRenderer.addDissolve(view, (float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z), 1.9F, Math.max(0, clip.dissolve.get() - 1), dp,
+                    0.04F, 10F, clip.core.get(), clip.edge.get(), 1.2F * amount, rel / 20F, clip.dissolve.get() == 2 ? 14 : clip.dissolve.get() == 3 ? 42 : 40, clip.seed.get(), 0.35F, 0.08F, 1F,
+                    MatrixFx.voidAlpha(pv, PowerRenderer.gain));
+            }
+
             MatrixFx.run(base, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), progress, time, clip.radius.get(), clip.height.get(), clip.count.get(),
                 clip.seed.get(), PowerRenderer.gain, view, false, 0F, 0.5F, clip.core.get(), clip.edge.get());
         }
