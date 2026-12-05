@@ -133,9 +133,10 @@ public final class ImpactRenderer
                so the effect is drawn later, from the HUD callback */
             if (!Compat.iris())
             {
-                runDissolve(MinecraftClient.getInstance().getFramebuffer());
                 runAura(MinecraftClient.getInstance().getFramebuffer());
                 run(false);
+                /* last: the dissolve also takes away the aura and the other effects around the character */
+                runDissolve(MinecraftClient.getInstance().getFramebuffer());
             }
         });
 
@@ -201,7 +202,7 @@ public final class ImpactRenderer
     {
         for (mchorse.bbs_mod.camera.clips.CameraClip clip : c.film.camera.getClips(com.alirealms.impactfx.EffectClip.class))
         {
-            if (((com.alirealms.impactfx.EffectClip) clip).fx.get() >= 11)
+            if (((com.alirealms.impactfx.EffectClip) clip).fx.get() >= 11 && ((com.alirealms.impactfx.EffectClip) clip).fx.get() <= 13)
             {
                 dissolveFilm = true;
 

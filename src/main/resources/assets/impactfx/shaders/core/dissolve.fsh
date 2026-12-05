@@ -44,20 +44,30 @@ vec3 worldAt(vec2 u, float d) {
 
 void main() {
     float b = texture(Sampler1, uv).r;
-    if (b >= 0.99999) discard;
-
-    vec3 w = worldAt(uv, b) - DP0.xyz;
     float H = max(DP0.w, 0.2);
-    if (length(w.xz) > max(DP4.z * 2.2, 0.9)) discard;
-    if (w.y < -0.35 || w.y > H * 1.5 + 0.35) discard;
+    float R = max(DP4.z * 2.2, 0.9);
 
-    float a = texture(Sampler0, uv).r;
-    float la = linDepth(a), lb = linDepth(b);
-    bool actorPx = la - lb > 0.02 + 0.004 * lb;
-    // feet and the shadow lie flat on the ground, the depth barely changes there: take the ground around the character too,
-    // but only to put the old picture back once that part has dissolved (never to draw anything on the ground)
-    bool groundPx = w.y < 0.3 && length(w.xz) < max(DP4.z * 2.0, 0.85);
-    if (!actorPx && !groundPx) discard;
+    // 1) the real surface seen at this pixel (character, feet, shadow on the ground)
+    vec3 w = worldAt(uv, min(b, 0.99999)) - DP0.xyz;
+    bool real = b < 0.99999 && length(w.xz) <= R && w.y >= -0.35 && w.y <= H * 1.5 + 0.35;
+    bool actorPx = false;
+    if (real) {
+        float a = texture(Sampler0, uv).r;
+        float la = linDepth(a), lb = linDepth(b);
+        actorPx = la - lb > 0.02 + 0.004 * lb;
+        bool groundPx = w.y < 0.3 && length(w.xz) < max(DP4.z * 2.0, 0.85);
+        real = actorPx || groundPx;
+    }
+
+    // 2) everything else that was painted around the character (aura, glow, particles of other effects, even over the sky):
+    //    the point of the view ray that is closest to the character decides, so the whole halo goes with the body
+    if (!real) {
+        vec3 dir = normalize(worldAt(uv, 0.9));
+        vec3 c = DP0.xyz + vec3(0.0, H * 0.5, 0.0);
+        vec3 q = dir * max(dot(c, dir), 0.0);
+        w = q - DP0.xyz;
+        if (length(w.xz) > max(DP4.z * 5.0, 1.8) || w.y < -0.6 || w.y > H * 1.5 + 0.6) discard;
+    }
     bool soft = !actorPx;
 
     vec3 bg = texture(Sampler2, uv).rgb;
