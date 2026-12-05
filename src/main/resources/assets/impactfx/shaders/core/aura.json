@@ -1,6 +1,11 @@
 {
  "vertex": "impactfx:aura",
  "fragment": "impactfx:aura",
+ "blend": {
+  "func": "add",
+  "srcrgb": "1",
+  "dstrgb": "1-srcalpha"
+ },
  "samplers": [
   {
    "name": "Sampler0"
