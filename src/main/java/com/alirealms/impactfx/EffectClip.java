@@ -12,7 +12,7 @@ public class EffectClip extends CameraClip
 {
     /** 0 = fixed in the world (X Y Z are world coordinates), 1 = on a replay (X Y Z are offsets) */
     /** 0 = Matrix void, 1..10 = the Free Game VFX particle effects */
-    public final ValueInt fx = new ValueInt("fx", 0, 0, 19);
+    public final ValueInt fx = new ValueInt("fx", 0, 0, 20);
     public final ValueFloat size = new ValueFloat("size", 1F, 0.05F, 50F);
     public final ValueFloat yaw = new ValueFloat("yaw", 0F, -360F, 360F);
     public final ValueInt mode = new ValueInt("mode", 0, 0, 1);
@@ -28,6 +28,15 @@ public class EffectClip extends CameraClip
     public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
     /** Matrix void on a replay: 0 the character just stays visible, 1-3 it also vanishes (top-down / slices / hologram) */
     public final ValueInt dissolve = new ValueInt("dissolve", 0, 0, 3);
+    /** Sword Rain (fx 20) settings */
+    public final ValueInt swords = new ValueInt("swords", 500, 1, 4000);
+    public final ValueFloat giantSize = new ValueFloat("giantSize", 1F, 0.1F, 10F);
+    public final ValueInt circle = new ValueInt("circle", 1, 0, 1);
+    public final ValueInt rain = new ValueInt("rain", 1, 0, 1);
+    public final ValueInt giant = new ValueInt("giant", 1, 0, 1);
+    public final ValueInt impact = new ValueInt("impact", 1, 0, 1);
+    public final ValueInt wall = new ValueInt("wall", 1, 0, 1);
+    public final ValueInt vortex = new ValueInt("vortex", 1, 0, 1);
     public final ValueInt core = new ValueInt("core", 0xC8FFD0);
     public final ValueInt edge = new ValueInt("edge", 0x00FF41);
     /** set once the position was taken from the camera */
@@ -52,6 +61,14 @@ public class EffectClip extends CameraClip
         this.add(this.intensity);
         this.add(this.seed);
         this.add(this.dissolve);
+        this.add(this.swords);
+        this.add(this.giantSize);
+        this.add(this.circle);
+        this.add(this.rain);
+        this.add(this.giant);
+        this.add(this.impact);
+        this.add(this.wall);
+        this.add(this.vortex);
         this.add(this.core);
         this.add(this.edge);
         this.add(this.placed);

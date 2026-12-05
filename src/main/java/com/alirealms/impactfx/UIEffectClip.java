@@ -14,7 +14,7 @@ public class UIEffectClip extends UIClip<EffectClip>
     private UIButton here;
 
     private UIButton pick, source;
-    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed, matrixChar;
+    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed, matrixChar, swords, giantSize, circle, rain, giant, impact, wall, vortex;
     public UIColor core, edge;
 
     public UIEffectClip(EffectClip clip, IUIClipsDelegate editor)
@@ -79,9 +79,22 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
         {
-            int k = (c.fx.get() + 1) % 20;
+            int k = (c.fx.get() + 1) % 21;
 
             c.fx.set(k);
+
+            if (k == 20)
+            {
+                /* Sword Rain defaults */
+                c.radius.set(14F);
+                c.height.set(24F);
+                c.size.set(1F);
+                c.speed.set(1F);
+                c.intensity.set(1.2F);
+                c.core.set(0xFFF1B0);
+                c.edge.set(0xFFA81E);
+                this.fillData();
+            }
 
             if (k >= 11 && k <= 13)
             {
@@ -125,6 +138,14 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
         this.matrixChar = this.i(c.dissolve, "Matrix void on a replay: character 0 stays visible | 1 vanishes top-down | 2 slices | 3 hologram", 0, 3);
+        this.swords = this.i(c.swords, "Sword Rain: sword count", 1, 4000);
+        this.giantSize = this.f(c.giantSize, "Sword Rain: giant sword size", 0.1, 10);
+        this.circle = this.i(c.circle, "Sword Rain scene: rune circle 0/1", 0, 1);
+        this.rain = this.i(c.rain, "Sword Rain scene: sword rain 0/1", 0, 1);
+        this.giant = this.i(c.giant, "Sword Rain scene: giant sword 0/1", 0, 1);
+        this.impact = this.i(c.impact, "Sword Rain scene: impact 0/1", 0, 1);
+        this.wall = this.i(c.wall, "Sword Rain scene: dome wall 0/1", 0, 1);
+        this.vortex = this.i(c.vortex, "Sword Rain scene: vortex 0/1", 0, 1);
         this.core = this.color(c.core);
         this.edge = this.color(c.edge);
     }
@@ -136,6 +157,7 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
         this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed, this.matrixChar));
+        this.panels.add(this.section(IKey.raw("Sword Rain (effect 20): radius=Radius, circle height=Height, sword size=Size"), this.swords, this.giantSize, this.circle, this.rain, this.giant, this.impact, this.wall, this.vortex));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
     }

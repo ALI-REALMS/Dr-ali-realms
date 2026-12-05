@@ -18,6 +18,11 @@ public final class EffectRenderer
 
     public static String label(int i)
     {
+        if (i == 19)
+        {
+            return "Sword Rain";
+        }
+
         if (i >= 10 && i < 13)
         {
             return new String[] {"Dissolve: top-down (character)", "Dissolve: slices (character)", "Dissolve: hologram (character)"}[i - 10];
@@ -148,6 +153,14 @@ public final class EffectRenderer
 
             float time = rel / 20F * clip.speed.get();
             float progress = Math.min(1F, Math.max(0F, rel / duration));
+
+            if (clip.fx.get() == 20)
+            {
+                SwordRainFx.draw(clip, base, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), rel, duration, amount,
+                    PowerRenderer.camRight, PowerRenderer.camUp);
+
+                continue;
+            }
 
             if (clip.fx.get() > 0)
             {
