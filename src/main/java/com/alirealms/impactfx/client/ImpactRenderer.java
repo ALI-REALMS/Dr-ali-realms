@@ -137,26 +137,36 @@ public final class ImpactRenderer
                so the effect is drawn later, from the HUD callback */
             if (!Compat.iris())
             {
-                boolean dis = !dissolveReq.isEmpty() && colorDone && postColorDone && colorPre != null;
-
-                if (dis)
+                try
                 {
-                    /* the picture before the effects drawn here, to tell afterwards which pixels they painted (and keep the rain) */
-                    colorLast = ensure(colorLast, colorPre.textureWidth, colorPre.textureHeight);
-                    blitCurrent(colorLast, colorPre.textureWidth, colorPre.textureHeight);
+                    boolean dis = !dissolveReq.isEmpty() && colorDone && postColorDone && colorPre != null;
+
+                    if (dis)
+                    {
+                        /* the picture before the effects drawn here, to tell afterwards which pixels they painted (and keep the rain) */
+                        colorLast = ensure(colorLast, colorPre.textureWidth, colorPre.textureHeight);
+                        blitCurrent(colorLast, colorPre.textureWidth, colorPre.textureHeight);
+                    }
+
+                    runAura(MinecraftClient.getInstance().getFramebuffer());
+
+                    if (dis)
+                    {
+                        colorNow = ensure(colorNow, colorPre.textureWidth, colorPre.textureHeight);
+                        blitCurrent(colorNow, colorPre.textureWidth, colorPre.textureHeight);
+                    }
+
+                    /* the dissolve takes away the aura and the effects of the character, not the rain or the world ... */
+                    runDissolve(MinecraftClient.getInstance().getFramebuffer());
+                    /* ... and Impact FX is drawn after it, so it always stays visible */
+                }
+                catch (Throwable t)
+                {
+                    /* whatever happens here, Impact FX below must still be drawn */
+                    dissolveReq.clear();
                 }
 
-                runAura(MinecraftClient.getInstance().getFramebuffer());
                 run(false);
-
-                if (dis)
-                {
-                    colorNow = ensure(colorNow, colorPre.textureWidth, colorPre.textureHeight);
-                    blitCurrent(colorNow, colorPre.textureWidth, colorPre.textureHeight);
-                }
-
-                /* last: the dissolve also takes away the aura and the effects of the character, not the rain or the world */
-                runDissolve(MinecraftClient.getInstance().getFramebuffer());
             }
         });
 

@@ -79,7 +79,7 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
         {
-            int k = (c.fx.get() + 1) % 15;
+            int k = (c.fx.get() + 1) % 20;
 
             c.fx.set(k);
 

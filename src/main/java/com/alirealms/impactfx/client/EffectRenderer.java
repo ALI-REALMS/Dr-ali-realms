@@ -24,7 +24,7 @@ public final class EffectRenderer
         }
 
         /* effect fx values: 1-10 Free Game VFX, 11-13 dissolve, 14 Seen vortex */
-        return i == 13 ? Vfx.LABELS[10] : i >= 0 && i < 10 ? Vfx.LABELS[i] : "?";
+        return i >= 13 && i - 3 < Vfx.LABELS.length ? Vfx.LABELS[i - 3] : i >= 0 && i < 10 ? Vfx.LABELS[i] : "?";
     }
 
     public static void init()
@@ -151,7 +151,7 @@ public final class EffectRenderer
 
             if (clip.fx.get() > 0)
             {
-                Vfx v = Vfx.get(clip.fx.get() == 14 ? 10 : clip.fx.get() - 1);
+                Vfx v = Vfx.get(clip.fx.get() >= 14 ? clip.fx.get() - 4 : clip.fx.get() - 1);
 
                 if (v != null)
                 {
