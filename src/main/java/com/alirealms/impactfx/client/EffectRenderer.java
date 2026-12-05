@@ -126,7 +126,7 @@ public final class EffectRenderer
 
                     ImpactRenderer.addDissolve(view, (float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z), clip.height.get(), clip.fx.get() - 11, p,
                         clip.radius.get() * 0.01F, 10F * clip.size.get(), clip.core.get(), clip.edge.get(), clip.intensity.get() * amount, rel / 20F, clip.count.get(),
-                        clip.seed.get(), 0.35F, 0.08F);
+                        clip.seed.get(), 0.35F, 0.08F, 0F, 0F);
                 }
 
                 continue;
