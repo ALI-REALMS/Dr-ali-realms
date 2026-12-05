@@ -76,7 +76,7 @@ final class Vfx
 
     private static JsonObject json(String path) throws Exception
     {
-        try (InputStream in = MinecraftClient.getInstance().getResourceManager().getResource(new Identifier("impactfx", path)).get().getInputStream())
+        try (InputStream in = MinecraftClient.getInstance().getResourceManager().getResource(Identifier.of("impactfx", path)).get().getInputStream())
         {
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
@@ -391,7 +391,7 @@ final class Vfx
                 JsonObject m = me.getAsJsonObject();
 
                 this.tex = m.get("tex").getAsString();
-                this.texId = new Identifier("impactfx", "textures/vfx/" + this.tex + ".png");
+                this.texId = Identifier.of("impactfx", "textures/vfx/" + this.tex + ".png");
                 this.ts[0] = m.getAsJsonArray("ts").get(0).getAsFloat();
                 this.ts[1] = m.getAsJsonArray("ts").get(1).getAsFloat();
                 this.to[0] = m.getAsJsonArray("to").get(0).getAsFloat();
