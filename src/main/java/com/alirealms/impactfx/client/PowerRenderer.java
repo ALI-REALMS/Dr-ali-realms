@@ -183,7 +183,7 @@ public final class PowerRenderer
 
                     ImpactRenderer.addDissolve(new Matrix4f().rotation(new org.joml.Quaternionf(context.camera().getRotation()).conjugate()), ox, oy, oz,
                         clip.height.get(), clip.type.get() - 8, p, clip.radius.get() * 0.01F, clip.scale.get(), clip.core.get(), clip.edge.get(),
-                        clip.intensity.get() * amount, rel / 20F, clip.count.get(), clip.seed.get(), clip.bodyW.get(), 0.08F);
+                        clip.intensity.get() * amount, rel / 20F, clip.count.get(), clip.seed.get(), clip.bodyW.get(), 0.08F, 0F, 0F);
                 }
 
                 continue;

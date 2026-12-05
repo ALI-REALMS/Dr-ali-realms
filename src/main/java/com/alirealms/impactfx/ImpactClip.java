@@ -47,6 +47,12 @@ public class ImpactClip extends CameraClip
     public final ValueFloat centerY = new ValueFloat("centerY", 0.5F, 0F, 1F);
 
     /** overlay shape: 0 none, 1 starburst, 2 lightning burst, 3 light rain, 4 speed lines + splats, 5 radial ink, 6 diagonal ink, 7 ink eye, 8 block cracks on black */
+    /** character dissolve: 0 off, 1 top-down, 2 slices, 3 hologram (the picked replay vanishes during the clip) */
+    public final ValueInt dissolve = new ValueInt("dissolve", 0, 0, 3);
+    public final ValueInt dissolveActor = new ValueInt("dissolveActor", 1, 1, 64);
+    public final ValueFloat dissolveSpeed = new ValueFloat("dissolveSpeed", 1F, 0F, 10F);
+    public final ValueInt dissolveCore = new ValueInt("dissolveCore", 0xFFFFFF);
+    public final ValueInt dissolveEdge = new ValueInt("dissolveEdge", 0x00E5FF);
     public final ValueInt shape = new ValueInt("shape", 0, 0, 8);
     public final ValueFloat shapeScale = new ValueFloat("shapeScale", 1F, 0.2F, 3F);
     public final ValueFloat shapeSpeed = new ValueFloat("shapeSpeed", 1F, 0F, 5F);
@@ -89,6 +95,11 @@ public class ImpactClip extends CameraClip
         this.add(this.flash);
         this.add(this.centerX);
         this.add(this.centerY);
+        this.add(this.dissolve);
+        this.add(this.dissolveActor);
+        this.add(this.dissolveSpeed);
+        this.add(this.dissolveCore);
+        this.add(this.dissolveEdge);
         this.add(this.shape);
         this.add(this.shapeScale);
         this.add(this.shapeSpeed);

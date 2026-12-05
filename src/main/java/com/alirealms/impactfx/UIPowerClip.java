@@ -19,6 +19,7 @@ public class UIPowerClip extends UIClip<PowerClip>
     /* assigned in registerUI(), which the super constructor calls (no initializers on purpose) */
     private List<UIElement> presetButtons;
 
+    public mchorse.bbs_mod.ui.framework.elements.buttons.UIButton source;
     public UITrackpad type, free, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, bodyW;
     public UIPropTransform xform;
     public UIColor core, edge;
@@ -60,6 +61,7 @@ public class UIPowerClip extends UIClip<PowerClip>
 
         this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball|6 Body aura|7 Matrix void|8 Dissolve top-down|9 Dissolve slices|10 Dissolve hologram", 0, 10);
         this.free = this.i(c.free, "0 Attached to character | 1 Free in world (no character)", 0, 1);
+        this.source = ReplayPicker.create(this, this.editor, c.actor, c.free, 0, 1);
         this.actor = this.i(c.actor, "Replay number (follows it)", 1, 64);
         this.offX = this.f(c.offX, "Offset X", -50, 50);
         this.offY = this.f(c.offY, "Offset Y", -50, 50);
@@ -83,7 +85,7 @@ public class UIPowerClip extends UIClip<PowerClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Presets"), this.presetButtons.toArray(new UIElement[0])));
-        this.panels.add(this.section(IKey.raw("Effect"), this.type, this.free, this.actor, this.offX, this.offY, this.offZ));
+        this.panels.add(this.section(IKey.raw("Effect"), this.type, this.source, this.offX, this.offY, this.offZ));
         this.panels.add(this.section(IKey.raw("Transform: move / rotate / scale (like a character)"), this.xform));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));

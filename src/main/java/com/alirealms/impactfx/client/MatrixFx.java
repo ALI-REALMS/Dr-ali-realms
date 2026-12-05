@@ -29,6 +29,14 @@ final class MatrixFx
         return v * v * (3F - 2F * v);
     }
 
+    /** how black the void is at progress p (0..1), the same value the sky box uses */
+    static float voidAlpha(float p, float gain)
+    {
+        float black = ease((p - 0.3F) / 0.16F) * (1F - ease((p - 0.9F) / 0.1F));
+
+        return 0.985F * black * Math.max(c01(gain), 0.6F);
+    }
+
     /**
      * @param base   un-transformed world matrix (the black sky box must stay centred on the camera)
      * @param radius crack / shard radius
@@ -79,7 +87,7 @@ final class MatrixFx
             PowerRenderer.m = keep;
         }
 
-        Gfx.depth(false);
+        Gfx.depth(true);
 
         /* ---- 2. cracks + shards on the ground ---- */
         float grow = ease(p / 0.26F);

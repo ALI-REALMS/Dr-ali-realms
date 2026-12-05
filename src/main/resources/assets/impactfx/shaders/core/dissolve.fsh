@@ -5,12 +5,17 @@
 uniform sampler2D Sampler0;   // depth before the actors were drawn
 uniform sampler2D Sampler1;   // depth after
 uniform sampler2D Sampler2;   // colour before the actors were drawn
+uniform sampler2D Sampler3;   // colour after the actors and the film effects (still without rain / weather)
+uniform sampler2D Sampler4;   // colour before the screen effects (aura...) drawn last
+uniform sampler2D Sampler5;   // colour after them
+uniform sampler2D Sampler6;   // colour of the actors, before any effect of the film was drawn
 uniform mat4 InvProj;
 uniform mat4 InvView;
 uniform vec4 DP0;   // actor position (camera relative), actor height
 uniform vec4 DP1;   // mode (0 top-down, 1 slice, 2 hologram), amount 0..1, edge width, noise scale
 uniform vec4 DP2;   // edge rgb, brightness
 uniform vec4 DP3;   // core rgb, time
+uniform vec4 DP5;   // void amount (Matrix void black), restore actors (1 = put the real character back over a black void), depth pass flag
 uniform vec4 DP4;   // count (slices / scan lines), seed, body half width, noise strength
 in vec2 uv;
 out vec4 fragColor;
@@ -42,25 +47,49 @@ vec3 worldAt(vec2 u, float d) {
     return (InvView * vec4(v.xyz, 1.0)).xyz;
 }
 
-void main() {
+bool actorPxG = false;
+
+void body() {
     float b = texture(Sampler1, uv).r;
-    if (b >= 0.99999) discard;
-
-    vec3 w = worldAt(uv, b) - DP0.xyz;
     float H = max(DP0.w, 0.2);
-    if (length(w.xz) > max(DP4.z * 2.2, 0.9)) discard;
-    if (w.y < -0.35 || w.y > H * 1.5 + 0.35) discard;
+    float R = max(DP4.z * 2.2, 0.9);
 
-    float a = texture(Sampler0, uv).r;
-    float la = linDepth(a), lb = linDepth(b);
-    bool actorPx = la - lb > 0.02 + 0.004 * lb;
-    // feet and the shadow lie flat on the ground, the depth barely changes there: take the ground around the character too,
-    // but only to put the old picture back once that part has dissolved (never to draw anything on the ground)
-    bool groundPx = w.y < 0.3 && length(w.xz) < max(DP4.z * 2.0, 0.85);
-    if (!actorPx && !groundPx) discard;
+    // 1) the real surface seen at this pixel (character, feet, shadow on the ground)
+    vec3 w = worldAt(uv, min(b, 0.99999)) - DP0.xyz;
+    bool real = b < 0.99999 && length(w.xz) <= R && w.y >= -0.35 && w.y <= H * 1.5 + 0.35;
+    bool actorPx = false;
+    if (real) {
+        float a = texture(Sampler0, uv).r;
+        float la = linDepth(a), lb = linDepth(b);
+        actorPx = la - lb > 0.02 + 0.004 * lb;
+        bool groundPx = w.y < 0.3 && length(w.xz) < max(DP4.z * 2.0, 0.85);
+        real = actorPx || groundPx;
+    }
+
+    // 2) everything else that was painted around the character (aura, glow, particles of other effects, even over the sky):
+    //    the point of the view ray that is closest to the character decides, so the whole halo goes with the body
+    if (!real) {
+        vec3 dir = normalize(worldAt(uv, 0.9));
+        vec3 c = DP0.xyz + vec3(0.0, H * 0.5, 0.0);
+        vec3 q = dir * max(dot(c, dir), 0.0);
+        w = q - DP0.xyz;
+        if (length(w.xz) > max(DP4.z * 5.0, 1.8) || w.y < -0.6 || w.y > H * 1.5 + 0.6) discard;
+    }
     bool soft = !actorPx;
+    actorPxG = actorPx;
 
     vec3 bg = texture(Sampler2, uv).rgb;
+    if (!real) {
+        // only pixels that an effect really painted (rain, clouds and the world stay): film effects differ between the
+        // picture before the actors and the one after them, the screen effects between the last two pictures
+        bool fxLast = max(max(abs(texture(Sampler5, uv).r - texture(Sampler4, uv).r), abs(texture(Sampler5, uv).g - texture(Sampler4, uv).g)),
+                          abs(texture(Sampler5, uv).b - texture(Sampler4, uv).b)) > 0.015;
+        vec3 dp = abs(texture(Sampler3, uv).rgb - bg);
+        bool fxFilm = max(dp.r, max(dp.g, dp.b)) > 0.015;
+        if (!fxLast && !fxFilm) discard;
+        if (fxLast) bg = texture(Sampler4, uv).rgb;
+    }
+    bg = mix(bg, vec3(0.0, 0.012, 0.0), DP5.x);
     float mode = DP1.x;
     float amt = clamp(DP1.y, 0.0, 1.0);
     float ew = DP1.z;
@@ -70,7 +99,10 @@ void main() {
     float h = w.y / H;                                   // 0 feet .. 1 head
     float n = fbm3(w * DP1.w + DP4.y * 7.13);            // noise glued to the actor
 
-    if (amt <= 0.0005) discard;
+    if (amt <= 0.0005) {
+        if (DP5.y > 0.5 && actorPx) { fragColor = vec4(0.0); return; }
+        discard;
+    }
 
     if (mode < 0.5) {
         // top-down: the dissolve line sweeps from above the head down to below the feet, torn by noise
@@ -117,4 +149,22 @@ void main() {
     float tintW = (1.0 - t) * holo * 0.6;
     vec3 glowC = edgeC * (scan * 0.7 + 0.15) * holo * fade + coreC * drop * 0.0;
     fragColor = vec4(bg * t + coreC * 0.5 * tintW + glowC * (1.0 - t), clamp(t + tintW, 0.0, 1.0));
+}
+
+void main() {
+    body();
+    bool gone = fragColor.a >= 0.99;
+    if (DP5.z > 0.5) {
+        // depth pass: only the parts that vanished, they stop counting as character for the other passes (Impact FX, aura)
+        if (!gone) discard;
+        gl_FragDepth = texture(Sampler1, uv).r;
+        fragColor = vec4(0.0);
+        return;
+    }
+    if (DP5.y > 0.5 && actorPxG && !gone) {
+        // Matrix void: the real character stays over the black void (what is not dissolved yet)
+        vec3 cp = texture(Sampler6, uv).rgb;
+        fragColor = vec4(fragColor.rgb + cp * (1.0 - fragColor.a), 1.0);
+    }
+    gl_FragDepth = gl_FragCoord.z;
 }
