@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
 public class UIEffectClip extends UIClip<EffectClip>
 {
-    public UITrackpad fx, free, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, circle, rain, giant, impact, giantSize;
+    public UITrackpad fx, free, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, circle, rain, giant, impact, wall, vortex, giantSize;
     public UIPropTransform xform;
     public UIColor core, edge;
 
@@ -55,6 +55,8 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.rain = this.i(c.rain, "Scene: sword rain 0/1", 0, 1);
         this.giant = this.i(c.giant, "Scene: giant sword 0/1", 0, 1);
         this.impact = this.i(c.impact, "Scene: impact (rings, sparks, beam) 0/1", 0, 1);
+        this.wall = this.i(c.wall, "Scene: sword dome wall 0/1", 0, 1);
+        this.vortex = this.i(c.vortex, "Scene: sword vortex (after impact) 0/1", 0, 1);
         this.giantSize = this.f(c.giantSize, "Giant sword size", 0.1, 10);
         this.core = this.color(c.core);
         this.edge = this.color(c.edge);
@@ -67,7 +69,7 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.panels.add(this.section(IKey.raw("Effect"), this.fx, this.free, this.actor, this.offX, this.offY, this.offZ));
         this.panels.add(this.section(IKey.raw("Transform"), this.xform));
-        this.panels.add(this.section(IKey.raw("Scenes"), this.circle, this.rain, this.giant, this.impact));
+        this.panels.add(this.section(IKey.raw("Scenes"), this.circle, this.rain, this.giant, this.impact, this.wall, this.vortex));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
         this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.giantSize, this.count, this.speed, this.intensity, this.seed));

@@ -414,6 +414,60 @@ public final class EffectRenderer
             }
         }
 
+        /* dome wall of swords standing around the area, tips toward the centre */
+        if (c.wall.get() == 1)
+        {
+            int wn = Math.min(1500, Math.max(40, n / 2));
+            float Rw = R * 1.3F;
+
+            for (int i = 0; i < wn; i++)
+            {
+                float ts = total * 0.22F + total * 0.3F * rnd(i, 70);
+                float age = t - ts;
+
+                if (age < 0F)
+                {
+                    continue;
+                }
+
+                float az = rnd(i, 71) * 6.2831853F;
+                float el = (float) Math.asin(rnd(i, 72) * 0.85F);
+                float grow = clamp01(age / (0.6F / speed));
+                float ease = 1F - (1F - grow) * (1F - grow);
+                float hx = (float) (Math.cos(az) * Math.cos(el)), hz = (float) (Math.sin(az) * Math.cos(el)), hy = (float) Math.sin(el);
+                float px = cx + hx * Rw, py = ground + hy * Rw, pz = cz + hz * Rw;
+                float len = 2.6F * S * (0.8F + rnd(i, 73) * 0.6F) * ease;
+                float shimmer = 0.7F + 0.3F * (float) Math.sin(t * 5F + i);
+
+                sword(px, py, pz, -hx, -hy, -hz, len, 0.13F * S, tCircle * fadeOut * shimmer * ease, 0F);
+            }
+        }
+
+        /* vortex of golden swords spiralling up after the giant sword lands */
+        if (sGiant && c.vortex.get() == 1)
+        {
+            float tv = total * 0.6F + 0.9F / speed;
+            float age = t - tv;
+
+            if (age > 0F)
+            {
+                float rise = clamp01(age / (1.4F / speed));
+                int vn = 120;
+
+                for (int i = 0; i < vn; i++)
+                {
+                    float f = (i + rnd(i, 80)) / vn;
+                    float hgt = f * H * 0.9F * rise;
+                    float rad = (1.5F + (1F - f) * R * 0.45F) * (0.5F + 0.5F * rise);
+                    float ang = f * 14F - t * 2.2F * speed + rnd(i, 81);
+                    float px = cx + (float) Math.cos(ang) * rad, pz = cz + (float) Math.sin(ang) * rad, py = ground + hgt;
+                    float tx = -(float) Math.sin(ang), tz = (float) Math.cos(ang);
+
+                    sword(px, py, pz, tx * 0.8F, 0.6F, tz * 0.8F, 2.4F * S, 0.1F * S, 0.9F * fadeOut * rise * (1F - f * 0.5F), 4F * S);
+                }
+            }
+        }
+
         /* ambient golden motes */
         if (sRain || sGiant)
         {

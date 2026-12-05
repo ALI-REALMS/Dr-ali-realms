@@ -40,6 +40,8 @@ public class EffectClip extends CameraClip
     public final ValueInt rain = new ValueInt("rain", 1, 0, 1);
     public final ValueInt giant = new ValueInt("giant", 1, 0, 1);
     public final ValueInt impact = new ValueInt("impact", 1, 0, 1);
+    public final ValueInt wall = new ValueInt("wall", 1, 0, 1);
+    public final ValueInt vortex = new ValueInt("vortex", 1, 0, 1);
     public final ValueFloat giantSize = new ValueFloat("giantSize", 1F, 0.1F, 10F);
     public final ValueInt core = new ValueInt("core", 0xFFF1B0);
     public final ValueInt edge = new ValueInt("edge", 0xFFA81E);
@@ -66,6 +68,8 @@ public class EffectClip extends CameraClip
         this.add(this.rain);
         this.add(this.giant);
         this.add(this.impact);
+        this.add(this.wall);
+        this.add(this.vortex);
         this.add(this.giantSize);
         this.add(this.core);
         this.add(this.edge);
