@@ -453,40 +453,25 @@ public final class RiftRenderer
             {
                 float topx = x + (b == 0 ? 0.35F : -0.3F) * H * 0.35F + (PowerRenderer.hash(b * 5.1F + seed) - 0.5F) * H * 0.1F;
                 float topz = z + (b == 0 ? 0.1F : 0F) * H;
-                float px = topx, py = y + H, pz = topz;
-                int n = 16;
+                /* the electric-arc model's shape from the top down to the ground, re-rolled with the flicker */
+                Bolt.Shape sh = Bolt.make(topx, y + H, topz, x, y, z, seed + b * 17 + (int) step * 13, 0.55F + 0.5F * jag, 0.006F + 0.01F * jag, 3);
+                float[][] pts = sh.main;
+                float wd0 = W * 0.06F * (b == 0 ? 1F : 0.7F);
 
-                for (int i = 1; i <= n; i++)
+                for (int i = 0; i + 1 < pts.length; i++)
                 {
-                    float f = (float) i / n;
-                    float jx = (PowerRenderer.hash(i * 1.7F + b * 9.3F + step + seed) - 0.5F) * H * 0.07F * jag * (1F - f * 0.6F);
-                    float jz = (PowerRenderer.hash(i * 3.3F + b * 4.1F + step + seed) - 0.5F) * H * 0.04F * jag;
-                    float nx = x + (topx - x) * (1F - f) + (i == n ? 0F : jx);
-                    float ny = y + H * (1F - f);
-                    float nz = z + (topz - z) * (1F - f) + (i == n ? 0F : jz);
-                    float wd = W * 0.06F * (b == 0 ? 1F : 0.7F) * (0.6F + 0.4F * f);
-
+                    float f = (float) (i + 1) / (pts.length - 1);
+                    float wd = wd0 * (0.6F + 0.4F * f);
                     float fl = 0.75F + 0.25F * PowerRenderer.hash(step * 1.9F + i * 0.7F + seed);       /* flicker */
+                    float[] a0 = pts[i], b0 = pts[i + 1];
 
-                    ribbon(px, py, pz, nx, ny, nz, wd * 9F, wd * 9F, 1F, 0.14F * vis * fl, 0.14F * vis * fl);   /* wide bloom */
-                    ribbon(px, py, pz, nx, ny, nz, wd * 3.5F, wd * 3.5F, 0.7F, 0.34F * vis * fl, 0.34F * vis * fl);  /* halo */
-                    ribbon(px, py, pz, nx, ny, nz, wd * 1.2F, wd * 1.2F, 0F, 0.95F * vis, 0.95F * vis);        /* core */
-                    ribbonHot(px, py, pz, nx, ny, nz, wd * 0.55F, vis);                                       /* white-hot */
-
-                    /* small side forks */
-                    if (i % 3 == 1 && PowerRenderer.hash(i * 2.1F + b * 6.7F + step + seed) > 0.35F)
-                    {
-                        float side = PowerRenderer.hash(i * 8.3F + step + seed) < 0.5F ? -1F : 1F;
-                        float fx = nx + side * H * (0.04F + 0.05F * PowerRenderer.hash(i * 4.4F + step));
-                        float fy = ny - H * 0.06F;
-                        float fz = nz + (PowerRenderer.hash(i * 5.9F + step) - 0.5F) * H * 0.05F;
-
-                        ribbon(nx, ny, nz, fx, fy, fz, wd * 1.8F, wd * 0.3F, 0.6F, 0.35F * vis * fl, 0.0F);
-                        ribbon(nx, ny, nz, fx, fy, fz, wd * 0.5F, wd * 0.1F, 0F, 0.8F * vis, 0F);
-                    }
-
-                    px = nx; py = ny; pz = nz;
+                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 9F, wd * 9F, 1F, 0.14F * vis * fl, 0.14F * vis * fl);   /* wide bloom */
+                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 3.5F, wd * 3.5F, 0.7F, 0.34F * vis * fl, 0.34F * vis * fl);  /* halo */
+                    ribbon(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 1.2F, wd * 1.2F, 0F, 0.95F * vis, 0.95F * vis);        /* core */
+                    ribbonHot(a0[0], a0[1], a0[2], b0[0], b0[1], b0[2], wd * 0.55F, vis);                                       /* white-hot */
                 }
+
+                EnergyFx.drawBranches(sh, wd0 * 1.2F, vis);
             }
 
             /* impact flare */
