@@ -34,7 +34,7 @@ import java.util.List;
 public final class DomainFx
 {
     private static ShaderProgram prog;
-    private static SimpleFramebuffer snap;
+    private static SimpleFramebuffer snap, snapPre;
 
     /** true while a Domain FX clip is playing: the real clouds are not drawn */
     public static volatile boolean hideClouds;
@@ -312,13 +312,49 @@ public final class DomainFx
         u4("D8", c.depth.get(), c.jagged.get(), c.keep.get(), c.bright.get());
         u4("D9", ay, reveal, 0F, 0F);
 
-        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+        SimpleFramebuffer[] pre = ImpactRenderer.preSnapshots();
 
-        buffer.vertex(-1F, -1F, 0F);
-        buffer.vertex(1F, -1F, 0F);
-        buffer.vertex(1F, 1F, 0F);
-        buffer.vertex(-1F, 1F, 0F);
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        /* pass 0: the picture; pass 1: the picture from before the actors (what a dissolving character reveals), so it shows the domain too */
+        for (int pass = 0; pass < 2; pass++)
+        {
+            if (pass == 1)
+            {
+                if (pre == null)
+                {
+                    break;
+                }
+
+                if (snapPre == null)
+                {
+                    snapPre = new SimpleFramebuffer(pre[0].textureWidth, pre[0].textureHeight, false, MinecraftClient.IS_SYSTEM_MAC);
+                }
+                else if (snapPre.textureWidth != pre[0].textureWidth || snapPre.textureHeight != pre[0].textureHeight)
+                {
+                    snapPre.resize(pre[0].textureWidth, pre[0].textureHeight, MinecraftClient.IS_SYSTEM_MAC);
+                }
+
+                snapPre.beginWrite(true);
+                RenderSystem.setShaderTexture(0, pre[0].getColorAttachment());
+                RenderSystem.setShaderTexture(1, pre[1].getDepthAttachment());
+            }
+
+            BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+
+            buffer.vertex(-1F, -1F, 0F);
+            buffer.vertex(1F, -1F, 0F);
+            buffer.vertex(1F, 1F, 0F);
+            buffer.vertex(-1F, 1F, 0F);
+            BufferRenderer.drawWithGlobalProgram(buffer.end());
+
+            if (pass == 1)
+            {
+                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, snapPre.fbo);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, pre[0].fbo);
+                GL30.glBlitFramebuffer(0, 0, snapPre.textureWidth, snapPre.textureHeight, 0, 0, pre[0].textureWidth, pre[0].textureHeight, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+            }
+        }
 
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
