@@ -29,7 +29,8 @@ final class SwordRainFx
         cr = tmp[0]; cg = tmp[1]; cb = tmp[2];
         PowerRenderer.unpack(clip.edge.get(), tmp);
         er = tmp[0]; eg = tmp[1]; eb = tmp[2];
-        gain = clip.intensity.get() * amount;
+        /* a bigger effect spreads the same light over a larger area: keep it from burning out */
+        gain = clip.intensity.get() * amount * clip.limit.get() / (float) Math.sqrt(Math.max(1F, clip.total.get()));
         seed = clip.seed.get();
 
         Gfx.begin();
@@ -184,9 +185,10 @@ final class SwordRainFx
 
     private static void swordRain(EffectClip c, float ox, float oy, float oz, float t, float total, float prog)
     {
-        float R = c.radius.get();
-        float H = c.height.get();
-        float S = c.size.get();
+        float K = c.total.get();
+        float R = c.radius.get() * K;
+        float H = c.height.get() * K;
+        float S = c.size.get() * K;
         float speed = c.speed.get();
         int n = c.swords.get();
         boolean sCircle = c.circle.get() == 1, sRain = c.rain.get() == 1, sGiant = c.giant.get() == 1, sImpact = c.impact.get() == 1;
@@ -271,7 +273,7 @@ final class SwordRainFx
         {
             float tg = total * 0.6F;
             float fallG = 0.9F / speed;
-            float Gs = c.giantSize.get();
+            float Gs = c.giantSize.get() * K;
             float Lg = 15F * Gs;
             float wg = 1.1F * Gs;
             float age = t - tg;

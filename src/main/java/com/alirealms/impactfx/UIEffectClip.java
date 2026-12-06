@@ -15,7 +15,7 @@ public class UIEffectClip extends UIClip<EffectClip>
     private UIButton here;
 
     private UIButton pick, source;
-    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed, matrixChar, swords, giantSize, circle, rain, giant, impact, wall, vortex;
+    public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed, matrixChar, swords, total, limit, giantSize, circle, rain, giant, impact, wall, vortex;
     public UIPropTransform xform;
     public UIColor core, edge;
 
@@ -140,6 +140,8 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
         this.matrixChar = this.i(c.dissolve, "Matrix void on a replay: character 0 stays visible | 1 vanishes top-down | 2 slices | 3 hologram", 0, 3);
+        this.total = this.f(c.total, "Sword Rain: TOTAL SIZE (scales everything together)", 0.05, 30);
+        this.limit = this.f(c.limit, "Sword Rain: LIGHT LIMIT (max brightness)", 0.05, 2);
         this.swords = this.i(c.swords, "Sword Rain: sword count", 1, 4000);
         this.giantSize = this.f(c.giantSize, "Sword Rain: giant sword size", 0.1, 10);
         this.circle = this.i(c.circle, "Sword Rain scene: rune circle 0/1", 0, 1);
@@ -160,7 +162,7 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
         this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed, this.matrixChar));
-        this.panels.add(this.section(IKey.raw("Sword Rain (effect 20): radius=Radius, circle height=Height, sword size=Size"), this.swords, this.giantSize, this.circle, this.rain, this.giant, this.impact, this.wall, this.vortex));
+        this.panels.add(this.section(IKey.raw("Sword Rain (effect 20): radius=Radius, circle height=Height, sword size=Size"), this.total, this.limit, this.swords, this.giantSize, this.circle, this.rain, this.giant, this.impact, this.wall, this.vortex));
         this.panels.add(this.section(IKey.raw("Transform (Sword Rain): move / rotate / scale"), this.xform));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
