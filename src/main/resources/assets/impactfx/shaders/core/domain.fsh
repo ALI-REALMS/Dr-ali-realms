@@ -246,7 +246,7 @@ void main() {
     vec3 outc = sc.rgb;
     bool changed = false;
 
-    if (above && d.y < -0.0004 && gy / d.y < dist) {
+    if (above && d.y < -0.0004 && gy / d.y < dist * 1.03 + 0.06) {   // tolerance: the ground itself must count as water at any distance (depth precision)
         float t = gy / d.y;
         vec3 P = d * t;
         float far = 1.0 / (1.0 + t * 0.012);
