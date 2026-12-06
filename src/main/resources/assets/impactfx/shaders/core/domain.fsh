@@ -64,6 +64,10 @@ vec3 sky(vec3 d) {
     c += col * 0.35 * smoothstep(0.55, 0.9, n2) * D1.w * 0.5;
     c *= D6.y;
 
+    // light mist along the horizon
+    float mist = exp(-pow(max(d.y, 0.0) * 5.0, 2.0)) * D6.w;
+    c = mix(c, mix(horizon, vec3(0.8, 0.92, 1.0), 0.3) * D6.y, clamp(mist * 0.4, 0.0, 0.8));
+
     // dome + ring
     float ang = max(D3.w, 0.0005);
     float th = acos(clamp(dot(d, normalize(D3.xyz)), -1.0, 1.0));
@@ -110,6 +114,25 @@ vec2 waveGrad(vec2 p, float t, float far) {
     return g;
 }
 
+
+// the change wave: the new world spreads from the source over the old one, with a glowing front
+vec3 revealed(vec3 base, vec3 res, vec3 d) {
+    float rv = D9.y;
+
+    if (rv >= 0.999) {
+        return res;
+    }
+
+    vec3 A = vec3(D5.x, D9.x, D5.y);
+    float psi = acos(clamp(dot(d, normalize(A + vec3(0.0, 0.0001, 0.0))), -1.0, 1.0));
+    float front = rv * 3.5;
+    float m = rv <= 0.0 ? 0.0 : smoothstep(front, front - 0.14, psi);
+    float edge = rv <= 0.0 ? 0.0 : exp(-pow((psi - front) / 0.045, 2.0)) + 0.35 * exp(-pow((psi - front) / 0.2, 2.0));
+    vec3 b2 = base * (1.0 - 0.45 * exp(-max(psi - front, 0.0) * 2.5) * step(0.001, rv));
+    vec3 o = mix(b2, res, m);
+    o += (D1.rgb * 1.2 + 0.6) * edge * 1.2;
+    return o;
+}
 
 // ---------------------------------------------------------------- eye domain
 float hh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -170,6 +193,7 @@ vec3 eyeBg(vec2 q, float t, float open) {
     float flick = 0.6 + 0.4 * step(0.35, vn2(vec2(floor(t * 10.0), 3.0)));
     float bolt = (pow(l1, 28.0) * 1.2 + pow(l2, 36.0) * 0.8) * flick;
     c += (col * 0.4 + 0.6) * bolt * smoothstep(R + 0.9, R - 0.2, r) * 1.2;
+    c += col * 0.06 * D6.w * fb2(q * 0.8 + vec2(t * 0.03, 0.0));
     c *= D8.w;
     return 1.0 - exp(-c * 1.3);
 }
@@ -196,7 +220,7 @@ void eyeMain(vec4 sc, vec3 d, float depth, vec3 pos, float dist, bool isSky) {
         outc = mix(sc.rgb, col, clamp(D0.y, 0.0, 1.0));
     }
 
-    fragColor = vec4(outc, 1.0);
+    fragColor = vec4(revealed(sc.rgb, outc, d), 1.0);
 }
 
 void main() {
@@ -264,7 +288,9 @@ void main() {
         vec3 deep = D2.rgb * 0.22 + D1.rgb * 0.06;
         vec3 wcol = mix(deep, refl, F);
         wcol += D1.rgb * 0.05 * smoothstep(0.7, 1.0, vn3(vec3(P.xz * 0.5, D0.w * 0.4)));
-        float fog = 1.0 - exp(-t * 0.0025);
+        float mp = fbm3(vec3(P.xz * 0.05, D0.w * 0.04));
+        wcol += mix(D1.rgb, vec3(0.7, 0.9, 1.0), 0.4) * 0.5 * smoothstep(0.42, 0.78, mp) * D6.w * 0.45 * (1.0 - exp(-t * 0.03));
+        float fog = 1.0 - exp(-t * 0.0025 * (1.0 + D6.w * 2.5));
         wcol = mix(wcol, sky(normalize(vec3(d.x, 0.003, d.z))) * 0.9, fog * 0.5);
         outc = wcol;
         changed = true;
@@ -277,5 +303,5 @@ void main() {
         outc = mix(sc.rgb, outc, clamp(D0.y, 0.0, 1.0));
     }
 
-    fragColor = vec4(outc, 1.0);
+    fragColor = vec4(revealed(sc.rgb, outc, d), 1.0);
 }

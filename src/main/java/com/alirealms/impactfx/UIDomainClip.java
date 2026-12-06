@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 public class UIDomainClip extends UIClip<DomainClip>
 {
     private UIButton source, pick;
-    public UITrackpad mode, actor, x, y, z, mix, open, autoOpen, domeSize, domeRise, ground, hue, cloud, cloudCeil, hideClouds, wave, waveSpeed, ripples, reflection, ringSize, glow, ringBright, skyBright, domeDark, speed, size, height, side, depth, jagged, keep, bright;
+    public UITrackpad mode, actor, x, y, z, mix, open, autoOpen, domeSize, domeRise, ground, hue, cloud, cloudCeil, hideClouds, wave, waveSpeed, ripples, reflection, ringSize, glow, ringBright, skyBright, domeDark, speed, size, height, side, depth, jagged, keep, bright, fog, reveal, autoReveal, revealTime;
     public UIColor color, dark;
 
     public UIDomainClip(DomainClip clip, IUIClipsDelegate editor)
@@ -54,6 +54,10 @@ public class UIDomainClip extends UIClip<DomainClip>
         this.jagged = this.f(c.jagged, "Eye domain: Jaggedness", 0, 3);
         this.keep = this.f(c.keep, "Eye domain: radius around the source that stays visible", 0.5, 60);
         this.bright = this.f(c.bright, "Eye domain: Brightness", 0, 4);
+        this.fog = this.f(c.fog, "Light fog", 0, 2);
+        this.reveal = this.f(c.reveal, "Change wave: how far it spread (0..1)", 0, 1);
+        this.autoReveal = this.i(c.autoReveal, "Change wave: automatic 0/1", 0, 1);
+        this.revealTime = this.f(c.revealTime, "Change wave: part of the clip it takes", 0.02, 1);
         this.source = ReplayPicker.create(this, this.editor, c.actor, c.mode, 1, 0, () ->
         {
             c.x.set(0F);
@@ -99,7 +103,8 @@ public class UIDomainClip extends UIClip<DomainClip>
         this.panels.add(this.section(IKey.raw("Eye domain"), this.size, this.height, this.side, this.depth, this.jagged, this.keep, this.bright));
         this.panels.add(this.section(IKey.raw("Place"), this.source, this.mode, this.actor, this.x, this.y, this.z, this.ground));
         this.panels.add(this.section(IKey.raw("Domain"), this.mix, this.open, this.autoOpen, this.domeSize, this.domeRise, this.ringSize, this.glow, this.ringBright, this.domeDark));
-        this.panels.add(this.section(IKey.raw("Sky"), this.hue, this.skyBright, this.cloud, this.cloudCeil, this.hideClouds));
+        this.panels.add(this.section(IKey.raw("World change animation"), this.autoReveal, this.revealTime, this.reveal));
+        this.panels.add(this.section(IKey.raw("Sky"), this.hue, this.skyBright, this.cloud, this.cloudCeil, this.hideClouds, this.fog));
         this.panels.add(this.section(IKey.raw("Sea"), this.wave, this.waveSpeed, this.ripples, this.reflection, this.speed));
         this.panels.add(this.section(IKey.raw("Main color"), this.color));
         this.panels.add(this.section(IKey.raw("Dark color"), this.dark));

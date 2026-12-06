@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.SimpleFramebuffer;
@@ -183,9 +182,45 @@ public final class DomainFx
         hideClouds = c.hideClouds.get() == 1;
 
         MinecraftClient mc = MinecraftClient.getInstance();
-        Framebuffer main = mc.getFramebuffer();
-        int w = main.textureWidth, h = main.textureHeight;
 
+        /* work on the framebuffer that is being drawn right now (the film preview may not use the main one) */
+        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int[] vp = new int[4];
+
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
+
+        if (drawFbo == 0)
+        {
+            drawFbo = mc.getFramebuffer().fbo;
+        }
+
+        int w = mc.getFramebuffer().textureWidth, h = mc.getFramebuffer().textureHeight;
+
+        if (drawFbo != mc.getFramebuffer().fbo)
+        {
+            int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+
+            if (type != GL11.GL_TEXTURE)
+            {
+                return;
+            }
+
+            int tex = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+            int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+            GlStateManager._bindTexture(tex);
+            w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            GlStateManager._bindTexture(prevTex);
+        }
+
+        if (w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        /* creating / resizing a framebuffer binds it: put the bindings back afterwards */
         if (snap == null)
         {
             snap = new SimpleFramebuffer(w, h, true, MinecraftClient.IS_SYSTEM_MAC);
@@ -196,14 +231,12 @@ public final class DomainFx
         }
 
         /* the finished picture and its depth */
-        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, drawFbo);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, snap.fbo);
         GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+        GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
 
         float time = rel / 20F * c.speed.get();
         int duration = Math.max(1, c.duration.get());
@@ -237,6 +270,15 @@ public final class DomainFx
             }
         }
 
+        float reveal = c.reveal.get();
+
+        if (c.autoReveal.get() == 1)
+        {
+            float k = Math.min(1F, prog01 / Math.max(0.02F, c.revealTime.get()));
+
+            reveal *= 1F - (1F - k) * (1F - k);
+        }
+
         float er = (float) Math.toRadians(c.domeRise.get());
         float dirY = (float) Math.sin(er), dirH = (float) Math.cos(er);
 
@@ -246,7 +288,6 @@ public final class DomainFx
         Matrix4f view = new Matrix4f(context.matrixStack().peek().getPositionMatrix());
         Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
 
-        main.beginWrite(false);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
@@ -265,11 +306,11 @@ public final class DomainFx
         u4("D3", dx * dirH, dirY, dz * dirH, (float) Math.toRadians(c.domeSize.get()) * open);
         u4("D4", c.ringSize.get(), c.glow.get() * Math.min(1F, open * 2F), c.reflection.get(), c.cloudCeil.get());
         u4("D5", ax, az, c.ripples.get(), c.waveSpeed.get());
-        u4("D6", c.ringBright.get(), c.skyBright.get(), c.domeDark.get(), 0F);
+        u4("D6", c.ringBright.get(), c.skyBright.get(), c.domeDark.get(), c.fog.get());
 
         u4("D7", c.type.get(), c.size.get(), c.height.get(), c.side.get());
         u4("D8", c.depth.get(), c.jagged.get(), c.keep.get(), c.bright.get());
-        u4("D9", ay, 0F, 0F, 0F);
+        u4("D9", ay, reveal, 0F, 0F);
 
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
 
@@ -285,5 +326,7 @@ public final class DomainFx
         RenderSystem.depthFunc(515);
         RenderSystem.enableCull();
         RenderSystem.defaultBlendFunc();
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+        GlStateManager._viewport(vp[0], vp[1], vp[2], vp[3]);
     }
 }
