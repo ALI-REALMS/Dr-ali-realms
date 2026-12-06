@@ -85,6 +85,7 @@ public final class ImpactRenderer
                 context.register(Identifier.of("impactfx", "depthcopy"), VertexFormats.POSITION, (p) -> depthCopy = p);
                 context.register(Identifier.of("impactfx", "glow"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glow = p);
                 context.register(Identifier.of("impactfx", "glowlate"), VertexFormats.POSITION_COLOR, (p) -> Gfx.glowLate = p);
+                context.register(Identifier.of("impactfx", "glowtexlate"), VertexFormats.POSITION_TEXTURE_COLOR, (p) -> Gfx.glowTexLate = p);
                 context.register(Identifier.of("impactfx", "aura"), VertexFormats.POSITION, (p) -> auraProg = p);
                 context.register(Identifier.of("impactfx", "dissolve"), VertexFormats.POSITION, (p) -> dissolveProg = p);
             });
@@ -198,7 +199,7 @@ public final class ImpactRenderer
     /** the Impact FX clips with a character vanish: asks for the dissolve of the picked replay, and keeps the actors' picture */
     private static void impactDissolve(BaseFilmController controller, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context)
     {
-        if (Compat.iris() || context.matrixStack() == null)
+        if (context.matrixStack() == null)
         {
             return;
         }
@@ -229,7 +230,11 @@ public final class ImpactRenderer
         if (!actorsDone)
         {
             actorsDone = true;
-            snapshotActors();
+
+            if (!Compat.iris())
+            {
+                snapshotActors();
+            }
         }
 
         int tick = controller.getTick();
@@ -638,6 +643,93 @@ public final class ImpactRenderer
     }
 
 
+    private static SimpleFramebuffer sceneCopy;
+
+    /** shader packs: dissolve on the finished image (body column of the scene depth, background taken from beside the body) */
+    private static void runDissolveScene(Framebuffer target)
+    {
+        try
+        {
+            if (dissolveProg == null || dissolveReq.isEmpty())
+            {
+                return;
+            }
+
+            MinecraftClient mc = MinecraftClient.getInstance();
+            int w = target.textureWidth;
+            int h = target.textureHeight;
+
+            if (sceneCopy == null)
+            {
+                sceneCopy = new SimpleFramebuffer(w, h, true, MinecraftClient.IS_SYSTEM_MAC);
+            }
+            else if (sceneCopy.textureWidth != w || sceneCopy.textureHeight != h)
+            {
+                sceneCopy.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+            }
+
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target.fbo);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, sceneCopy.fbo);
+            GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+            target.beginWrite(false);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+            RenderSystem.setShader(() -> dissolveProg);
+
+            for (int i = 0; i < 7; i++)
+            {
+                RenderSystem.setShaderTexture(i, i == 0 || i == 1 ? sceneCopy.getDepthAttachment() : sceneCopy.getColorAttachment());
+            }
+
+            GlUniform g = dissolveProg.getUniform("InvProj");
+
+            if (g != null)
+            {
+                g.set(new Matrix4f(auraProj).invert());
+            }
+
+            g = dissolveProg.getUniform("InvView");
+
+            if (g != null)
+            {
+                g.set(new Matrix4f(auraView).invert());
+            }
+
+            for (float[] r : dissolveReq)
+            {
+                du4("DP0", r[0], r[1], r[2], r[3]);
+                du4("DP1", r[4], r[5], r[6], r[7]);
+                du4("DP2", r[8], r[9], r[10], r[11]);
+                du4("DP3", r[12], r[13], r[14], r[15]);
+                du4("DP4", r[16], r[17], r[18], r[19]);
+                du4("DP5", 0F, 0F, 0F, 1F);
+
+                BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
+                buffer.vertex(-1F, -1F, 0F);
+                buffer.vertex(1F, -1F, 0F);
+                buffer.vertex(1F, 1F, 0F);
+                buffer.vertex(-1F, 1F, 0F);
+                BufferRenderer.drawWithGlobalProgram(buffer.end());
+            }
+        }
+        catch (Throwable t)
+        {
+            /* never break rendering because of the dissolve */
+        }
+        finally
+        {
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+            dissolveReq.clear();
+        }
+    }
+
     private static void runDissolve(Framebuffer target)
     {
         try
@@ -867,6 +959,7 @@ public final class ImpactRenderer
 
             Gfx.flushLate(target);
             runAura(target);
+            runDissolveScene(target);
             run(true);
         }
     }
