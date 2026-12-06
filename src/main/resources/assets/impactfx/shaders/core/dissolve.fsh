@@ -54,11 +54,23 @@ void body() {
     float H = max(DP0.w, 0.2);
     float R = max(DP4.z * 2.2, 0.9);
 
-    // 1) the real surface seen at this pixel (character, feet, shadow on the ground)
+    // shader packs (DP5.w = 1): there is no picture from before the actors and no before/after depth. Sampler1 is the depth of the
+    // finished image and Sampler2 its colour: the character is the surface of the scene inside its body column, and what it
+    // hides is replaced by the background right beside the body (same row)
+    bool irisMode = DP5.w > 0.5;
     vec3 w = worldAt(uv, min(b, 0.99999)) - DP0.xyz;
     bool real = b < 0.99999 && length(w.xz) <= R && w.y >= -0.35 && w.y <= H * 1.5 + 0.35;
     bool actorPx = false;
-    if (real) {
+    vec3 irisBg = vec3(0.0);
+    if (irisMode) {
+        real = b < 0.99999 && length(w.xz) < max(DP4.z * 1.6, 0.55) && w.y > 0.08 && w.y < H * 1.1 + 0.1;
+        if (!real) discard;
+        actorPx = true;
+        float ld = max(linDepth(b), 0.05);
+        float side = dot(w, InvView[0].xyz) >= 0.0 ? 1.0 : -1.0;
+        float sh = 0.5 * 1.0 / (ld * max(abs(InvProj[0][0]), 1e-4)) * max(DP4.z * 2.4, 0.9);
+        irisBg = texture(Sampler2, clamp(uv + vec2(side * sh, 0.0), vec2(0.001), vec2(0.999))).rgb;
+    } else if (real) {
         float a = texture(Sampler0, uv).r;
         float la = linDepth(a), lb = linDepth(b);
         actorPx = la - lb > 0.02 + 0.004 * lb;
@@ -68,7 +80,7 @@ void body() {
 
     // 2) everything else that was painted around the character (aura, glow, particles of other effects, even over the sky):
     //    the point of the view ray that is closest to the character decides, so the whole halo goes with the body
-    if (!real) {
+    if (!real && !irisMode) {
         vec3 dir = normalize(worldAt(uv, 0.9));
         vec3 c = DP0.xyz + vec3(0.0, H * 0.5, 0.0);
         vec3 q = dir * max(dot(c, dir), 0.0);
@@ -78,8 +90,8 @@ void body() {
     bool soft = !actorPx;
     actorPxG = actorPx;
 
-    vec3 bg = texture(Sampler2, uv).rgb;
-    if (!real) {
+    vec3 bg = irisMode ? irisBg : texture(Sampler2, uv).rgb;
+    if (!real && !irisMode) {
         // only pixels that an effect really painted (rain, clouds and the world stay): film effects differ between the
         // picture before the actors and the one after them, the screen effects between the last two pictures
         bool fxLast = max(max(abs(texture(Sampler5, uv).r - texture(Sampler4, uv).r), abs(texture(Sampler5, uv).g - texture(Sampler4, uv).g)),
