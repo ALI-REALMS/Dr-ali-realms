@@ -29,6 +29,10 @@ public class EffectClip extends CameraClip
     /** Matrix void on a replay: 0 the character just stays visible, 1-3 it also vanishes (top-down / slices / hologram) */
     public final ValueInt dissolve = new ValueInt("dissolve", 0, 0, 3);
     /** Sword Rain (fx 20) settings */
+    /** Sword Rain: scales the whole effect together (radius, height, swords, giant sword, glow) */
+    public final ValueFloat total = new ValueFloat("total", 1F, 0.05F, 30F);
+    /** upper limit of the light, so a big or dense effect never burns the picture out */
+    public final ValueFloat limit = new ValueFloat("limit", 1F, 0.05F, 2F);
     public final ValueInt swords = new ValueInt("swords", 500, 1, 4000);
     public final ValueFloat giantSize = new ValueFloat("giantSize", 1F, 0.1F, 10F);
     public final ValueInt circle = new ValueInt("circle", 1, 0, 1);
@@ -61,6 +65,8 @@ public class EffectClip extends CameraClip
         this.add(this.intensity);
         this.add(this.seed);
         this.add(this.dissolve);
+        this.add(this.total);
+        this.add(this.limit);
         this.add(this.swords);
         this.add(this.giantSize);
         this.add(this.circle);
