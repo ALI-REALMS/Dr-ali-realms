@@ -38,6 +38,7 @@ final class Gfx
     {
         final net.minecraft.util.Identifier tex;
         final boolean add, tris;
+        boolean dep = true;
         float[] d = new float[9 * 64];
         int n;
 
@@ -73,7 +74,11 @@ final class Gfx
 
     static TexBatch beginTex(net.minecraft.util.Identifier tex, boolean add, boolean tris)
     {
-        return new TexBatch(tex, add, tris);
+        TexBatch t = new TexBatch(tex, add, tris);
+
+        t.dep = depthOn;
+
+        return t;
     }
 
     static void endTex(TexBatch b)
@@ -86,6 +91,9 @@ final class Gfx
     }
     private static boolean late;
     private static boolean additive = true;
+    /** depth test requested for the geometry recorded next (shader-pack path: done against the finished picture's depth) */
+    private static boolean depthOn = true;
+    private static net.minecraft.client.gl.SimpleFramebuffer depthCopy;
     private static Matrix4f proj = new Matrix4f();
     private static final Vector4f tmp = new Vector4f();
     private static final List<Batch> queue = new ArrayList<>();
@@ -95,6 +103,7 @@ final class Gfx
     private static final class Batch
     {
         final boolean add;
+        boolean dep = true;
         float[] d = new float[7 * 64];
         int n;
 
@@ -145,6 +154,7 @@ final class Gfx
             return;
         }
 
+        copyDepth(target);
         flushTexLate(target);
 
         if (queue.isEmpty())
@@ -178,6 +188,7 @@ final class Gfx
             for (Batch b : queue)
             {
                 RenderSystem.blendFunc(b.add ? 1 : 770, 771);
+                depthUniform(p, b.dep);
 
                 BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
@@ -203,6 +214,53 @@ final class Gfx
 
         queue.clear();
         queued = 0;
+    }
+
+    /** the depth of the finished picture, so the effects can still be hidden by the player and the world */
+    private static void copyDepth(net.minecraft.client.gl.Framebuffer target)
+    {
+        try
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            int w = target.textureWidth, h = target.textureHeight;
+
+            if (depthCopy == null)
+            {
+                depthCopy = new net.minecraft.client.gl.SimpleFramebuffer(w, h, true, MinecraftClient.IS_SYSTEM_MAC);
+            }
+            else if (depthCopy.textureWidth != w || depthCopy.textureHeight != h)
+            {
+                depthCopy.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+            }
+
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.fbo);
+            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER, depthCopy.fbo);
+            org.lwjgl.opengl.GL30.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, org.lwjgl.opengl.GL11.GL_NEAREST);
+            target.beginWrite(false);
+        }
+        catch (Throwable t)
+        {
+            depthCopy = null;
+        }
+    }
+
+    private static void depthUniform(ShaderProgram p, boolean on)
+    {
+        GlUniform u = p.getUniform("DepthOn");
+
+        if (u != null)
+        {
+            u.set(on && depthCopy != null ? 1F : 0F);
+        }
+
+        if (depthCopy != null)
+        {
+            RenderSystem.setShaderTexture(1, depthCopy.getDepthAttachment());
+        }
     }
 
     private static void flushTexLate(net.minecraft.client.gl.Framebuffer target)
@@ -233,6 +291,7 @@ final class Gfx
             for (TexBatch b : texQueue)
             {
                 RenderSystem.setShaderTexture(0, b.tex);
+                depthUniform(p, b.dep);
                 RenderSystem.blendFunc(770, b.add ? 1 : 771);
 
                 BufferBuilder bb = Tessellator.getInstance().begin(b.tris ? VertexFormat.DrawMode.TRIANGLES : VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
@@ -297,6 +356,7 @@ final class Gfx
         {
             proj = new Matrix4f(RenderSystem.getProjectionMatrix());
             additive = true;
+            depthOn = true;
             return;
         }
 
@@ -313,6 +373,8 @@ final class Gfx
     {
         if (late)
         {
+            depthOn = on;
+
             return;
         }
 
@@ -373,6 +435,7 @@ final class Gfx
         if (late)
         {
             cur = new Batch(additive);
+            cur.dep = depthOn;
             return;
         }
 
