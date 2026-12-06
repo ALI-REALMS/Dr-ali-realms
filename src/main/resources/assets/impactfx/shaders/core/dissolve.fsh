@@ -63,12 +63,42 @@ void body() {
     bool actorPx = false;
     vec3 irisBg = vec3(0.0);
     if (irisMode) {
-        real = b < 0.99999 && length(w.xz) < max(DP4.z * 1.6, 0.55) && w.y > 0.08 && w.y < H * 1.1 + 0.1;
+        // where the actor is on screen (needs no depth): feet and head projected, so the body shape can be drawn directly
+        mat4 Pm = inverse(InvProj);
+        mat4 Vm = inverse(InvView);
+        vec4 fv = Vm * vec4(DP0.xyz, 1.0);
+        vec4 hv = Vm * vec4(DP0.xyz + vec3(0.0, H, 0.0), 1.0);
+        vec4 cv = Vm * vec4(DP0.xyz + vec3(0.0, H * 0.5, 0.0), 1.0);
+        vec4 fp = Pm * fv;
+        vec4 hp = Pm * hv;
+        if (fp.w <= 0.0 || hp.w <= 0.0) discard;
+        vec2 footUv = fp.xy / fp.w * 0.5 + 0.5;
+        vec2 headUv = hp.xy / hp.w * 0.5 + 0.5;
+        vec2 ctr = (footUv + headUv) * 0.5;
+        float ah = max(abs(headUv.y - footUv.y), 0.02);
+        float asp = InvProj[0][0] / max(abs(InvProj[1][1]), 1e-5);
+        float expect = abs(cv.z);
+        float cd = texture(Sampler1, clamp(ctr, vec2(0.001), vec2(0.999))).r;
+        bool depthOk = cd < 0.99999 && abs(linDepth(cd) - expect) < 1.2;
+        float ld = expect;
+        if (depthOk) {
+            // the real surface of the finished image inside the body column
+            real = b < 0.99999 && length(w.xz) < max(DP4.z * 1.6, 0.55) && w.y > 0.08 && w.y < H * 1.1 + 0.1;
+            ld = max(linDepth(b), 0.05);
+        } else {
+            // no usable depth (shader pack): the body shape drawn straight in screen space
+            vec2 dd = vec2((uv.x - ctr.x) * asp, uv.y - ctr.y);
+            float torso = length((dd - vec2(0.0, 0.07 * ah)) / vec2(0.25 * ah, 0.24 * ah));
+            float head = length((dd - vec2(0.0, 0.39 * ah)) / vec2(0.135 * ah, 0.135 * ah));
+            float legs = length((dd - vec2(0.0, -0.27 * ah)) / vec2(0.135 * ah, 0.26 * ah));
+            real = torso < 1.0 || head < 1.0 || legs < 1.0;
+            float hh = (uv.y - footUv.y) / max(headUv.y - footUv.y, 1e-4);
+            w = vec3(dd.x * H / ah, clamp(hh, -0.2, 1.3) * H, 0.0);
+        }
         if (!real) discard;
         actorPx = true;
-        float ld = max(linDepth(b), 0.05);
-        float side = dot(w, InvView[0].xyz) >= 0.0 ? 1.0 : -1.0;
-        float sh = 0.5 * 1.0 / (ld * max(abs(InvProj[0][0]), 1e-4)) * max(DP4.z * 2.4, 0.9);
+        float side = (uv.x >= ctr.x) ? 1.0 : -1.0;
+        float sh = 0.5 / (ld * max(abs(InvProj[0][0]), 1e-4)) * max(DP4.z * 2.4, 0.9);
         irisBg = texture(Sampler2, clamp(uv + vec2(side * sh, 0.0), vec2(0.001), vec2(0.999))).rgb;
     } else if (real) {
         float a = texture(Sampler0, uv).r;
