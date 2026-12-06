@@ -50,7 +50,7 @@ public final class DomainFx
 
         FilmEvents.RENDER_AFTER.register((controller, context) ->
         {
-            if (Compat.shadow() || Compat.iris())
+            if (Compat.shadow())
             {
                 return;
             }
@@ -181,6 +181,54 @@ public final class DomainFx
 
         hideClouds = c.hideClouds.get() == 1;
 
+        Matrix4f viewM = new Matrix4f(context.matrixStack().peek().getPositionMatrix());
+        Matrix4f projM = new Matrix4f(RenderSystem.getProjectionMatrix());
+        org.joml.Quaternionf rot = new org.joml.Quaternionf(context.camera().getRotation());
+
+        if (Compat.iris())
+        {
+            /* shader pack: the pack owns the picture until its final pass, so the domain is drawn later, from the HUD callback */
+            pending = new Object[] {c, rel, amount, x, y, z, cam, rot, viewM, projM};
+            irisSeen = System.nanoTime();
+
+            return;
+        }
+
+        draw(c, rel, amount, x, y, z, cam, rot, viewM, projM, null);
+    }
+
+    static volatile long irisSeen;
+    private static Object[] pending;
+
+    /** shader packs: draws the domain on the finished image (called after the pack's final pass) */
+    static void flushIris(net.minecraft.client.gl.Framebuffer target)
+    {
+        Object[] p = pending;
+
+        pending = null;
+
+        if (p == null || prog == null || System.nanoTime() - irisSeen > 300_000_000L)
+        {
+            return;
+        }
+
+        try
+        {
+            draw((DomainClip) p[0], (Float) p[1], (Float) p[2], (Double) p[3], (Double) p[4], (Double) p[5], (Vec3d) p[6], (org.joml.Quaternionf) p[7], (Matrix4f) p[8], (Matrix4f) p[9], target);
+        }
+        catch (Throwable t)
+        {
+            /* never break the frame */
+        }
+    }
+
+    private static void draw(DomainClip c, float rel, float amount, double x, double y, double z, Vec3d cam, org.joml.Quaternionf rot, Matrix4f viewM, Matrix4f projM, net.minecraft.client.gl.Framebuffer irisTarget)
+    {
+        if (irisTarget != null)
+        {
+            irisTarget.beginWrite(false);
+        }
+
         MinecraftClient mc = MinecraftClient.getInstance();
 
         /* work on the framebuffer that is being drawn right now (the film preview may not use the main one) */
@@ -260,7 +308,7 @@ public final class DomainFx
             /* nothing to look towards: the direction the camera faces */
             org.joml.Vector3f f = new org.joml.Vector3f(0F, 0F, -1F);
 
-            context.camera().getRotation().transform(f);
+            rot.transform(f);
             float fl = (float) Math.sqrt(f.x * f.x + f.z * f.z);
 
             if (fl > 0.001F)
@@ -285,8 +333,8 @@ public final class DomainFx
         float[] col = hue(c.color.get(), c.hue.get());
         float[] dk = hue(c.dark.get(), c.hue.get());
 
-        Matrix4f view = new Matrix4f(context.matrixStack().peek().getPositionMatrix());
-        Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f view = viewM;
+        Matrix4f proj = projM;
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -294,7 +342,10 @@ public final class DomainFx
         RenderSystem.disableCull();
         RenderSystem.setShader(() -> prog);
         RenderSystem.setShaderTexture(0, snap.getColorAttachment());
-        RenderSystem.setShaderTexture(1, snap.getDepthAttachment());
+        int irisDepth = irisTarget != null ? ImpactRenderer.postDepthTex() : -1;
+
+        /* shader packs: the main framebuffer's depth is empty, the scene depth was copied from the pack's own buffers */
+        RenderSystem.setShaderTexture(1, irisDepth > 0 ? irisDepth : snap.getDepthAttachment());
 
         um("InvProj", new Matrix4f(proj).invert());
         um("InvView", new Matrix4f(view).invert());
@@ -312,7 +363,7 @@ public final class DomainFx
         u4("D8", c.depth.get(), c.jagged.get(), c.keep.get(), c.bright.get());
         u4("D9", ay, reveal, 0F, 0F);
 
-        SimpleFramebuffer[] pre = ImpactRenderer.preSnapshots();
+        SimpleFramebuffer[] pre = irisTarget != null ? null : ImpactRenderer.preSnapshots();
 
         /* pass 0: the picture; pass 1: the picture from before the actors (what a dissolving character reveals), so it shows the domain too */
         for (int pass = 0; pass < 2; pass++)
