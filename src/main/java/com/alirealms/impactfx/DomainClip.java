@@ -1,0 +1,94 @@
+package com.alirealms.impactfx;
+
+import mchorse.bbs_mod.camera.clips.CameraClip;
+import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
+
+/** Domain FX: covers the whole world: no sun, no clouds, a new sky, the ground becomes a reflective moving sea, a black dome with a glowing ring. */
+public class DomainClip extends CameraClip
+{
+    /** 0 = fixed in the world (X Y Z are world coordinates), 1 = on a replay (X Y Z are offsets) */
+    public final ValueInt mode = new ValueInt("mode", 1, 0, 1);
+    public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
+    public final ValueFloat x = new ValueFloat("x", 0F, -100000F, 100000F);
+    public final ValueFloat y = new ValueFloat("y", 0F, -100000F, 100000F);
+    public final ValueFloat z = new ValueFloat("z", 0F, -100000F, 100000F);
+    /** world fade 0..1 */
+    public final ValueFloat mix = new ValueFloat("mix", 1F, 0F, 1F);
+    /** dome opening 0..1 */
+    public final ValueFloat open = new ValueFloat("open", 1F, 0F, 1F);
+    /** 1 = the dome opens by itself during the first part of the clip */
+    public final ValueInt autoOpen = new ValueInt("autoOpen", 1, 0, 1);
+    /** angular radius of the dome in degrees */
+    public final ValueFloat domeSize = new ValueFloat("domeSize", 13F, 1F, 60F);
+    /** how high the dome centre sits over the horizon, degrees */
+    public final ValueFloat domeRise = new ValueFloat("domeRise", 0F, -30F, 60F);
+    /** height of the sea relative to the anchor's feet */
+    public final ValueFloat ground = new ValueFloat("ground", 0F, -200F, 200F);
+    public final ValueFloat hue = new ValueFloat("hue", 0F, -180F, 180F);
+    public final ValueInt color = new ValueInt("color", 0x2A5CFF);
+    public final ValueInt dark = new ValueInt("dark", 0x060C48);
+    public final ValueFloat cloud = new ValueFloat("cloud", 1F, 0F, 2F);
+    /** metres over the sea above which any surface counts as sky/cloud and is hidden */
+    public final ValueFloat cloudCeil = new ValueFloat("cloudCeil", 60F, 5F, 500F);
+    public final ValueInt hideClouds = new ValueInt("hideClouds", 1, 0, 1);
+    public final ValueFloat wave = new ValueFloat("wave", 1F, 0F, 4F);
+    public final ValueFloat waveSpeed = new ValueFloat("waveSpeed", 1F, 0F, 6F);
+    public final ValueFloat ripples = new ValueFloat("ripples", 1F, 0F, 4F);
+    public final ValueFloat reflection = new ValueFloat("reflection", 1F, 0F, 1.5F);
+    public final ValueFloat ringSize = new ValueFloat("ringSize", 1.9F, 1.1F, 4F);
+    public final ValueFloat glow = new ValueFloat("glow", 1F, 0F, 2F);
+    public final ValueFloat ringBright = new ValueFloat("ringBright", 1F, 0F, 3F);
+    public final ValueFloat skyBright = new ValueFloat("skyBright", 1F, 0.1F, 3F);
+    public final ValueFloat domeDark = new ValueFloat("domeDark", 1F, 0F, 1F);
+    public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 10F);
+
+    public DomainClip()
+    {
+        super();
+
+        this.add(this.mode);
+        this.add(this.actor);
+        this.add(this.x);
+        this.add(this.y);
+        this.add(this.z);
+        this.add(this.mix);
+        this.add(this.open);
+        this.add(this.autoOpen);
+        this.add(this.domeSize);
+        this.add(this.domeRise);
+        this.add(this.ground);
+        this.add(this.hue);
+        this.add(this.color);
+        this.add(this.dark);
+        this.add(this.cloud);
+        this.add(this.cloudCeil);
+        this.add(this.hideClouds);
+        this.add(this.wave);
+        this.add(this.waveSpeed);
+        this.add(this.ripples);
+        this.add(this.reflection);
+        this.add(this.ringSize);
+        this.add(this.glow);
+        this.add(this.ringBright);
+        this.add(this.skyBright);
+        this.add(this.domeDark);
+        this.add(this.speed);
+
+        this.title.set(ImpactAddon.DOMAIN_LABEL);
+        this.duration.set(100);
+    }
+
+    @Override
+    protected void applyClip(ClipContext context, Position position)
+    {}
+
+    @Override
+    protected Clip create()
+    {
+        return new DomainClip();
+    }
+}
