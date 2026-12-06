@@ -24,6 +24,11 @@ public final class EffectRenderer
             return "Sword Rain";
         }
 
+        if (i >= 20 && i <= 25)
+        {
+            return new String[] {"Singularity", "Supernova", "I am Atomic", "Fuga", "Silent Gate", "Purple"}[i - 20];
+        }
+
         if (i >= 10 && i < 13)
         {
             return new String[] {"Dissolve: top-down (character)", "Dissolve: slices (character)", "Dissolve: hologram (character)"}[i - 10];
@@ -164,6 +169,26 @@ public final class EffectRenderer
 
                 SwordRainFx.draw(clip, FxXform.around(base, xt, sx, sy, sz), sx, sy, sz, rel, duration, amount,
                     PowerRenderer.camRight, PowerRenderer.camUp);
+
+                continue;
+            }
+
+            if (clip.fx.get() >= 21)
+            {
+                /* God Wand inspired skills: Singularity, Supernova, I am Atomic, Fuga, Silent Gate, Purple */
+                FxPrim.begin(clip, base, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), rel, duration, amount, PowerRenderer.camRight, PowerRenderer.camUp);
+
+                switch (clip.fx.get())
+                {
+                    case 21 -> SingularityFx.draw();
+                    case 22 -> SupernovaFx.draw();
+                    case 23 -> AtomicFx.draw();
+                    case 24 -> FugaFx.draw();
+                    case 25 -> SilentGateFx.draw();
+                    default -> PurpleFx.draw();
+                }
+
+                FxPrim.end();
 
                 continue;
             }
