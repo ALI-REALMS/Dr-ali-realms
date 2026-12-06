@@ -28,6 +28,7 @@ public class ImpactClient implements ClientModInitializer
                     return 1;
                 })));
 
+        DomainFx.init();
         ImpactRenderer.init();
         PowerRenderer.init();
         SlashRenderer.init();
