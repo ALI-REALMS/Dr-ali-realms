@@ -4,7 +4,7 @@ public final class PowerPresets
 {
     public static final String[] NAMES = {
         "Golden aura", "Blue energy pillar", "Red shockwave", "Charge-up (white)", "Energy burst (purple)", "Dark orb",
-        "Body aura: ice flame", "Body aura: red lightning", "Body aura: blue", "Body aura: white flame", "Body aura: pink", "Matrix void (cracks, black world, green code)"
+        "Body aura: ice flame", "Body aura: red lightning", "Body aura: blue", "Body aura: white flame", "Body aura: pink"
     };
 
     private PowerPresets() {}
@@ -49,10 +49,6 @@ public final class PowerPresets
                 break;
             case 10:
                 c.type.set(6); c.core.set(0xFFC0D8); c.edge.set(0xFF2060); c.count.set(10);
-                break;
-            case 11:
-                c.type.set(7); c.core.set(0xC8FFD0); c.edge.set(0x00FF41); c.radius.set(9F); c.height.set(16F); c.count.set(60);
-                c.speed.set(1F); c.intensity.set(1.2F); c.offY.set(0.02F);
                 break;
             default:
                 break;
