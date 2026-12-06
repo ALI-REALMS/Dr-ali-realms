@@ -79,9 +79,30 @@ public class UIEffectClip extends UIClip<EffectClip>
 
         this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
         {
-            int k = (c.fx.get() + 1) % 21;
+            int k = (c.fx.get() + 1) % 27;
 
             c.fx.set(k);
+
+            if (k >= 21)
+            {
+                /* God Wand inspired skill defaults */
+                c.size.set(1F);
+                c.speed.set(1F);
+                c.intensity.set(1.2F);
+                c.total.set(1F);
+                switch (k)
+                {
+                    case 21 -> { c.radius.set(22F); c.height.set(9F); c.count.set(60); c.core.set(0xD8FFFF); c.edge.set(0x20D8FF); }
+                    case 22 -> { c.radius.set(22F); c.height.set(70F); c.count.set(60); c.core.set(0xFFC8F0); c.edge.set(0xFF3C9B); }
+                    case 23 -> { c.radius.set(14F); c.height.set(40F); c.count.set(60); c.core.set(0xE8B8FF); c.edge.set(0xA040FF); }
+                    case 24 -> { c.radius.set(18F); c.height.set(40F); c.count.set(60); c.core.set(0xFFE08A); c.edge.set(0xFF6A00); }
+                    case 25 -> { c.radius.set(7F); c.height.set(30F); c.count.set(60); c.core.set(0xE8FFFF); c.edge.set(0x40E8FF); }
+                    case 26 -> { c.radius.set(4F); c.height.set(3F); c.count.set(60); c.core.set(0xE6B8FF); c.edge.set(0x9B30FF); }
+                    default -> {}
+                }
+
+                this.fillData();
+            }
 
             if (k == 20)
             {
