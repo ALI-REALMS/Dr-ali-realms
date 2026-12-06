@@ -52,7 +52,7 @@ public class UIDomainClip extends UIClip<DomainClip>
         this.side = this.f(c.side, "Eye domain: Side", -50, 50);
         this.depth = this.f(c.depth, "Eye domain: Depth (behind the character)", 0.2, 60);
         this.jagged = this.f(c.jagged, "Eye domain: Jaggedness", 0, 3);
-        this.keep = this.f(c.keep, "Eye domain: radius around the source that stays visible", 0.5, 60);
+        this.keep = this.f(c.keep, "Eye domain: character radius that stays visible (max 1.1)", 0.5, 60);
         this.bright = this.f(c.bright, "Eye domain: Brightness", 0, 4);
         this.fog = this.f(c.fog, "Light fog", 0, 2);
         this.reveal = this.f(c.reveal, "Change wave: how far it spread (0..1)", 0, 1);

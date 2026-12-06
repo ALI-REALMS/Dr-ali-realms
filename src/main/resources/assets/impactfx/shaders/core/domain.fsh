@@ -229,7 +229,8 @@ void eyeMain(vec4 sc, vec3 d, float depth, vec3 pos, float dist, bool isSky) {
     vec3 C = A + nh * D8.x + right * D7.w + vec3(0.0, D7.z, 0.0);
     float dn = dot(d, nh);
     float tp = dn > 0.01 ? dot(C, nh) / dn : 1.0e9;
-    bool keep = !isSky && dist < tp && length(pos - A) < D8.z && pos.y > D0.x + 0.03;
+    // everything is hidden except the character itself: a body-sized column around the anchor
+    bool keep = !isSky && dist < tp && length(pos.xz - A.xz) < min(D8.z, 1.1) && pos.y > D0.x + 0.03 && pos.y < A.y + 2.8;
     vec3 outc = sc.rgb;
 
     if (!keep) {
