@@ -151,20 +151,24 @@ float fb2(vec2 p) {
 }
 vec2 rot2(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 
-float eyeShape(vec2 e, float scale, out float iris) {
+// one eye: lids (blink), iris that follows a gaze direction, lids hide the iris
+float eyeShape(vec2 e, float scale, float lid, vec2 gaze, out float iris) {
     e /= scale;
-    float L = 0.42, w = 0.2;
+    float L = 0.42, w = 0.2 * lid;
     float edgeY = w * (1.0 - (e.x * e.x) / (L * L));
     float inside = step(abs(e.x), L);
     float lens = exp(-pow((abs(e.y) - max(edgeY, 0.0)) / 0.014, 2.0)) * inside;
     float lensFill = smoothstep(0.0, 0.05, edgeY - abs(e.y)) * inside;
-    float r2 = length(e);
-    float ang = atan(e.y, e.x);
+    vec2 g = gaze * vec2(0.17, 0.07);
+    vec2 q = e - g;
+    float r2 = length(q);
+    float ang = atan(q.y, q.x);
     float ring = exp(-pow((r2 - 0.115) / 0.02, 2.0));
     float donut = smoothstep(0.13, 0.11, r2) * smoothstep(0.03, 0.055, r2);
     float spokes = 0.55 + 0.45 * sin(ang * 26.0);
     float pupil = smoothstep(0.045, 0.02, r2);
-    iris = (donut * (0.7 + 0.5 * spokes) + ring * 1.2) * (1.0 - pupil);
+    float vis = smoothstep(0.0, 0.025, edgeY - abs(e.y)) * inside;
+    iris = (donut * (0.7 + 0.5 * spokes) + ring * 1.2) * (1.0 - pupil) * vis;
     return lens * 1.3 + lensFill * 0.18;
 }
 
@@ -185,11 +189,31 @@ vec3 eyeBg(vec2 q, float t, float open) {
     // jagged edge
     c += (col * 0.6 + 0.6) * exp(-pow((r - R) / 0.03, 2.0)) * 1.2;
     // eyes
-    float irisA = 0.0, irisB = 0.0, irisC = 0.0;
-    float e1 = eyeShape(rot2(q - vec2(0.15, 0.0) * open, 0.55 + 0.05 * sin(t * 0.4)), 1.5 * open + 0.001, irisA);
-    float e2 = eyeShape(rot2(q - vec2(-0.7, -0.4) * open, -0.35), 0.9 * open + 0.001, irisB);
-    float e3 = eyeShape(rot2(q - vec2(0.75, 0.55) * open, 0.9), 0.7 * open + 0.001, irisC);
-    c += col * (e1 + e2 + e3) * 1.0 + (col * 0.5 + 0.5) * (irisA + irisB + irisC) * 0.9;
+    float eSum = 0.0, iSum = 0.0;
+    for (int i = 0; i < 11; i++) {
+        float fi = float(i);
+        float h1 = hh2(vec2(fi, 1.7)), h2 = hh2(vec2(fi, 5.3)), h3 = hh2(vec2(fi, 9.1));
+        float big = (i == 0) ? 1.0 : 0.0;
+        vec2 pos = (i == 0) ? vec2(0.15, 0.0) : rot2(vec2(0.42 + 0.5 * h1, 0.0), fi * 2.399 + h2);
+        float sc2 = (i == 0) ? 1.5 : 0.45 + 0.6 * h3;
+        float bt = t / (2.4 + 3.2 * h1) + h2;
+        float ph = fract(bt);
+        // blink: the lids close and open quickly now and then (some eyes blink twice)
+        float lid = 1.0 - sin(clamp(ph / 0.1, 0.0, 1.0) * 3.14159) * step(ph, 0.1);
+        float ph2 = fract(bt * 1.0 + 0.5);
+        lid *= 1.0 - 0.9 * sin(clamp(ph2 / 0.07, 0.0, 1.0) * 3.14159) * step(ph2, 0.07) * step(0.5, h3);
+        // gaze wanders and jumps
+        float jt = floor(t * (0.5 + h1) + h2 * 10.0);
+        vec2 jump = vec2(hh2(vec2(jt, fi)) - 0.5, hh2(vec2(fi, jt + 7.0)) - 0.5) * 2.0;
+        float sm = smoothstep(0.0, 0.25, fract(t * (0.5 + h1) + h2 * 10.0));
+        vec2 jumpPrev = vec2(hh2(vec2(jt - 1.0, fi)) - 0.5, hh2(vec2(fi, jt + 6.0)) - 0.5) * 2.0;
+        vec2 gz = mix(jumpPrev, jump, sm) + 0.25 * vec2(sin(t * 1.3 + fi), cos(t * 1.1 + fi * 2.0));
+        float ia = 0.0;
+        float es = eyeShape(rot2(q - pos * open, (i == 0 ? 0.55 : (h2 - 0.5) * 1.6) + 0.05 * sin(t * 0.4 + fi)), sc2 * open + 0.001, lid, gz, ia);
+        eSum += es;
+        iSum += ia;
+    }
+    c += col * eSum * 1.0 + (col * 0.5 + 0.5) * iSum * 0.9;
     // lightning
     float l1 = 1.0 - abs(2.0 * fb2(q * 2.3 + vec2(0.0, t * 0.25)) - 1.0);
     float l2 = 1.0 - abs(2.0 * fb2(q * 4.1 + vec2(t * 0.3, 3.0)) - 1.0);
