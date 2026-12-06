@@ -134,6 +134,17 @@ public final class ImpactRenderer
         return main;
     }
 
+    /**
+     * Character dissolve (screen pass). Not available on the 1.21.11 render pipeline: it needs the depth and colour of the
+     * scene captured before and after BBS draws the actors, which this branch does not capture. The clips and fields are
+     * kept so saved films load; the call is a safe no-op (the character is simply not dissolved).
+     */
+    public static void addDissolve(Matrix4f view, float ox, float oy, float oz, float actorHeight, int mode, float amount, float edgeWidth,
+                                   float noise, int core, int edge, float brightness, float time, float count, float seed, float bodyW, float noiseStrength,
+                                   float voidMode, float voidAmount)
+    {
+    }
+
     /** Power FX "Body aura": remember where the actor is on screen; drawn later around its silhouette */
     public static void addAura(Matrix4f view, float ox, float oy, float oz, float actorHeight, int core, int edge,
                                float gain, float time, float flame, float lightning, float glowWidth, float seed, float bodyW)
