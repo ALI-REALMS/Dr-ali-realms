@@ -125,7 +125,7 @@ public final class IrisCut
                                 out.add(cols[layer][0] * a);
                                 out.add(cols[layer][1] * a);
                                 out.add(cols[layer][2] * a);
-                                out.add(0F);
+                                out.add(0.004F);
                             }
                         }
                     }
