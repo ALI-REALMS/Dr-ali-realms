@@ -44,7 +44,7 @@ public final class DomainFx
     public static void init()
     {
         CoreShaderRegistrationCallback.EVENT.register((context) ->
-            context.register(new Identifier("impactfx", "domain"), VertexFormats.POSITION, (p) -> prog = p));
+            context.register(Identifier.of("impactfx", "domain"), VertexFormats.POSITION, (p) -> prog = p));
 
         WorldRenderEvents.START.register((context) -> hideClouds = false);
 
@@ -312,13 +312,12 @@ public final class DomainFx
         u4("D8", c.depth.get(), c.jagged.get(), c.keep.get(), c.bright.get());
         u4("D9", ay, reveal, 0F, 0F);
 
-        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
 
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
-        buffer.vertex(-1F, -1F, 0F).next();
-        buffer.vertex(1F, -1F, 0F).next();
-        buffer.vertex(1F, 1F, 0F).next();
-        buffer.vertex(-1F, 1F, 0F).next();
+        buffer.vertex(-1F, -1F, 0F);
+        buffer.vertex(1F, -1F, 0F);
+        buffer.vertex(1F, 1F, 0F);
+        buffer.vertex(-1F, 1F, 0F);
         BufferRenderer.drawWithGlobalProgram(buffer.end());
 
         RenderSystem.depthMask(true);
