@@ -56,6 +56,13 @@ public class DomainClip extends CameraClip
     public final ValueFloat ringBright = new ValueFloat("ringBright", 1F, 0F, 3F);
     public final ValueFloat skyBright = new ValueFloat("skyBright", 1F, 0.1F, 3F);
     public final ValueFloat domeDark = new ValueFloat("domeDark", 1F, 0F, 1F);
+    /** light mist over the sea and at the horizon */
+    public final ValueFloat fog = new ValueFloat("fog", 0.5F, 0F, 2F);
+    /** world change animation: a wave of the new world spreads from the source over the old one (0..1 = how far) */
+    public final ValueFloat reveal = new ValueFloat("reveal", 1F, 0F, 1F);
+    public final ValueInt autoReveal = new ValueInt("autoReveal", 1, 0, 1);
+    /** part of the clip (0..1) that the spreading wave takes */
+    public final ValueFloat revealTime = new ValueFloat("revealTime", 0.3F, 0.02F, 1F);
     public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 10F);
 
     public DomainClip()
@@ -96,6 +103,10 @@ public class DomainClip extends CameraClip
         this.add(this.ringBright);
         this.add(this.skyBright);
         this.add(this.domeDark);
+        this.add(this.fog);
+        this.add(this.reveal);
+        this.add(this.autoReveal);
+        this.add(this.revealTime);
         this.add(this.speed);
 
         this.title.set(ImpactAddon.DOMAIN_LABEL);
