@@ -247,13 +247,11 @@ final class Gfx
         RenderSystem.disableDepthTest();
         RenderSystem.blendFunc(1, 771);
 
-        BufferBuilder bb = Tessellator.getInstance().getBuffer();
-
-        bb.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         for (int i = 0; i + 6 < d.length; i += 7)
         {
-            bb.vertex(d[i], d[i + 1], d[i + 2]).color(d[i + 3], d[i + 4], d[i + 5], d[i + 6]).next();
+            bb.vertex(d[i], d[i + 1], d[i + 2]).color(d[i + 3], d[i + 4], d[i + 5], d[i + 6]);
         }
 
         BufferRenderer.drawWithGlobalProgram(bb.end());
