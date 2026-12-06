@@ -640,7 +640,7 @@ public final class ImpactRenderer
         if (Compat.iris())
         {
             /* shader packs: the character is cut while it is drawn (IrisCut), no screen pass */
-            IrisCut.add(ox, oy, oz, actorHeight, mode, amount);
+            IrisCut.add(ox, oy, oz, actorHeight, mode, amount, core, edge, bright, edgeWidth, bodyW);
 
             return;
         }
@@ -990,6 +990,7 @@ public final class ImpactRenderer
 
             DomainFx.flushIris(target);
             Gfx.flushLate(target);
+            Gfx.drawNdc(target, IrisCut.edgeQuads(snapProj, snapRot, snapPos));
             runAura(target);
             run(true);
         }
