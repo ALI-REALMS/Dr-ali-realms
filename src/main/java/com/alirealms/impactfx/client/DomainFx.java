@@ -267,6 +267,10 @@ public final class DomainFx
         u4("D5", ax, az, c.ripples.get(), c.waveSpeed.get());
         u4("D6", c.ringBright.get(), c.skyBright.get(), c.domeDark.get(), 0F);
 
+        u4("D7", c.type.get(), c.size.get(), c.height.get(), c.side.get());
+        u4("D8", c.depth.get(), c.jagged.get(), c.keep.get(), c.bright.get());
+        u4("D9", ay, 0F, 0F, 0F);
+
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
 
         buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);

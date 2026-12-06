@@ -10,6 +10,18 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 /** Domain FX: covers the whole world: no sun, no clouds, a new sky, the ground becomes a reflective moving sea, a black dome with a glowing ring. */
 public class DomainClip extends CameraClip
 {
+    public static final String[] TYPES = {"Sea domain (dome + sea)", "Eye domain (energy star with eyes)"};
+
+    /** 0 = sea domain, 1 = eye domain */
+    public final ValueInt type = new ValueInt("type", 0, 0, 1);
+    /** eye domain: size of the pattern (metres), height / side offset, distance behind the character, jaggedness, radius around the source that stays visible, brightness */
+    public final ValueFloat size = new ValueFloat("size", 4F, 0.2F, 60F);
+    public final ValueFloat height = new ValueFloat("height", 1F, -50F, 50F);
+    public final ValueFloat side = new ValueFloat("side", 0F, -50F, 50F);
+    public final ValueFloat depth = new ValueFloat("depth", 3F, 0.2F, 60F);
+    public final ValueFloat jagged = new ValueFloat("jagged", 1F, 0F, 3F);
+    public final ValueFloat keep = new ValueFloat("keep", 6F, 0.5F, 60F);
+    public final ValueFloat bright = new ValueFloat("bright", 1.2F, 0F, 4F);
     /** 0 = fixed in the world (X Y Z are world coordinates), 1 = on a replay (X Y Z are offsets) */
     public final ValueInt mode = new ValueInt("mode", 1, 0, 1);
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
@@ -50,6 +62,14 @@ public class DomainClip extends CameraClip
     {
         super();
 
+        this.add(this.type);
+        this.add(this.size);
+        this.add(this.height);
+        this.add(this.side);
+        this.add(this.depth);
+        this.add(this.jagged);
+        this.add(this.keep);
+        this.add(this.bright);
         this.add(this.mode);
         this.add(this.actor);
         this.add(this.x);
