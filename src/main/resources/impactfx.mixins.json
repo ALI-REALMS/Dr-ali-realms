@@ -4,7 +4,8 @@
   "package": "com.alirealms.impactfx.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "InGameHudMixin"
+    "InGameHudMixin",
+    "WorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

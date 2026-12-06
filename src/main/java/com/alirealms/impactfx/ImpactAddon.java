@@ -25,6 +25,8 @@ public class ImpactAddon implements BBSAddonMod
     public static final String EFFECT_LABEL = "ALI effect fx";
     public static final Link CUSTOM_ID = new Link("impactfx", "custom_fx");
     public static final String CUSTOM_LABEL = "ALI custom fx";
+    public static final Link DOMAIN_ID = new Link("impactfx", "domain_fx");
+    public static final String DOMAIN_LABEL = "Domain FX";
 
     @Subscribe
     public void registerClips(RegisterCameraClipsEvent event)
@@ -35,6 +37,7 @@ public class ImpactAddon implements BBSAddonMod
         event.factory.register(RIFT_ID, RiftClip.class, new ClipFactoryData(Icons.PARTICLE, 0xB04CFF));
         event.factory.register(EFFECT_ID, EffectClip.class, new ClipFactoryData(Icons.GLOBE, 0x00E676));
         event.factory.register(CUSTOM_ID, CustomClip.class, new ClipFactoryData(Icons.BLOCK, 0x66BB6A));
+        event.factory.register(DOMAIN_ID, DomainClip.class, new ClipFactoryData(Icons.GLOBE, 0x2A5CFF));
     }
 
     @Subscribe
@@ -46,6 +49,7 @@ public class ImpactAddon implements BBSAddonMod
         event.register(RiftClip.class, new UILabelRenderer<RiftClip>(RIFT_LABEL));
         event.register(CustomClip.class, new UILabelRenderer<CustomClip>(CUSTOM_LABEL));
         event.register(EffectClip.class, new UILabelRenderer<EffectClip>(EFFECT_LABEL));
+        event.register(DomainClip.class, new UILabelRenderer<DomainClip>(DOMAIN_LABEL));
     }
 
     @Subscribe
@@ -57,6 +61,7 @@ public class ImpactAddon implements BBSAddonMod
         event.register(RiftClip.class, UIRiftClip::new);
         event.register(CustomClip.class, UICustomClip::new);
         event.register(EffectClip.class, UIEffectClip::new);
+        event.register(DomainClip.class, UIDomainClip::new);
     }
 
 
@@ -72,6 +77,7 @@ public class ImpactAddon implements BBSAddonMod
         name(event, map, RIFT_ID, RIFT_LABEL);
         name(event, map, CUSTOM_ID, CUSTOM_LABEL);
         name(event, map, EFFECT_ID, EFFECT_LABEL);
+        name(event, map, DOMAIN_ID, DOMAIN_LABEL);
 
         event.l10n.overwrite(map);
     }
