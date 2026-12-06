@@ -13,6 +13,9 @@ uniform vec4 D3;   // dome direction xyz, dome angular radius (radians)
 uniform vec4 D4;   // ring size, glow, reflection strength, cloud ceiling (height above the ground that counts as sky)
 uniform vec4 D5;   // ripple centre x, z (camera relative), ripple strength, wave speed
 uniform vec4 D6;   // ring brightness, sky brightness, dome darkness, 0
+uniform vec4 D7;   // type (0 sea, 1 eye), size, height, side
+uniform vec4 D8;   // depth, jaggedness, keep radius, brightness
+uniform vec4 D9;   // anchor y (camera relative), 0, 0, 0
 in vec2 uv;
 out vec4 fragColor;
 
@@ -107,6 +110,95 @@ vec2 waveGrad(vec2 p, float t, float far) {
     return g;
 }
 
+
+// ---------------------------------------------------------------- eye domain
+float hh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hh2(i), hh2(i + vec2(1, 0)), f.x), mix(hh2(i + vec2(0, 1)), hh2(i + vec2(1, 1)), f.x), f.y);
+}
+float fb2(vec2 p) {
+    float a = 0.5, s = 0.0;
+    for (int i = 0; i < 5; i++) { s += a * vn2(p); p = p * 2.02 + 3.1; a *= 0.5; }
+    return s;
+}
+vec2 rot2(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+
+float eyeShape(vec2 e, float scale, out float iris) {
+    e /= scale;
+    float L = 0.42, w = 0.2;
+    float edgeY = w * (1.0 - (e.x * e.x) / (L * L));
+    float inside = step(abs(e.x), L);
+    float lens = exp(-pow((abs(e.y) - max(edgeY, 0.0)) / 0.014, 2.0)) * inside;
+    float lensFill = smoothstep(0.0, 0.05, edgeY - abs(e.y)) * inside;
+    float r2 = length(e);
+    float ang = atan(e.y, e.x);
+    float ring = exp(-pow((r2 - 0.115) / 0.02, 2.0));
+    float donut = smoothstep(0.13, 0.11, r2) * smoothstep(0.03, 0.055, r2);
+    float spokes = 0.55 + 0.45 * sin(ang * 26.0);
+    float pupil = smoothstep(0.045, 0.02, r2);
+    iris = (donut * (0.7 + 0.5 * spokes) + ring * 1.2) * (1.0 - pupil);
+    return lens * 1.3 + lensFill * 0.18;
+}
+
+vec3 eyeBg(vec2 q, float t, float open) {
+    vec3 col = D1.rgb;
+    float jag = D8.y;
+    float r = length(q);
+    float a = atan(q.y, q.x);
+    float R = (0.75 + 0.1 * sin(t * 0.8)) * open;
+    float spike = pow(abs(sin(a * 3.5 + t * 0.15)), 3.0) * 0.55 + pow(abs(sin(a * 7.0 - t * 0.2)), 5.0) * 0.25;
+    float rough = (vn2(vec2(a * 5.0, t * 0.6)) - 0.5) * 0.5 + (vn2(vec2(a * 17.0, t * 1.3)) - 0.5) * 0.25;
+    R *= 1.0 + jag * (spike * 1.25 + rough);
+    // soft clouds inside and around
+    float cl = fb2(q * 1.6 + vec2(t * 0.05, -t * 0.03));
+    float fillm = smoothstep(R + 0.55, R - 0.25, r);
+    vec3 c = col * fillm * (0.05 + 0.85 * cl * cl) * 0.8;
+    c += col * exp(-max(r - R, 0.0) * 3.0) * 0.5 * fillm;
+    // jagged edge
+    c += (col * 0.6 + 0.6) * exp(-pow((r - R) / 0.03, 2.0)) * 1.2;
+    // eyes
+    float irisA = 0.0, irisB = 0.0, irisC = 0.0;
+    float e1 = eyeShape(rot2(q - vec2(0.15, 0.0) * open, 0.55 + 0.05 * sin(t * 0.4)), 1.5 * open + 0.001, irisA);
+    float e2 = eyeShape(rot2(q - vec2(-0.7, -0.4) * open, -0.35), 0.9 * open + 0.001, irisB);
+    float e3 = eyeShape(rot2(q - vec2(0.75, 0.55) * open, 0.9), 0.7 * open + 0.001, irisC);
+    c += col * (e1 + e2 + e3) * 1.0 + (col * 0.5 + 0.5) * (irisA + irisB + irisC) * 0.9;
+    // lightning
+    float l1 = 1.0 - abs(2.0 * fb2(q * 2.3 + vec2(0.0, t * 0.25)) - 1.0);
+    float l2 = 1.0 - abs(2.0 * fb2(q * 4.1 + vec2(t * 0.3, 3.0)) - 1.0);
+    float flick = 0.6 + 0.4 * step(0.35, vn2(vec2(floor(t * 10.0), 3.0)));
+    float bolt = (pow(l1, 28.0) * 1.2 + pow(l2, 36.0) * 0.8) * flick;
+    c += (col * 0.4 + 0.6) * bolt * smoothstep(R + 0.9, R - 0.2, r) * 1.2;
+    c *= D8.w;
+    return 1.0 - exp(-c * 1.3);
+}
+
+void eyeMain(vec4 sc, vec3 d, float depth, vec3 pos, float dist, bool isSky) {
+    vec3 A = vec3(D5.x, D9.x, D5.y);
+    vec3 nh = normalize(vec3(A.x, 0.0, A.z) + vec3(0.0001, 0.0, 0.0));
+    vec3 right = vec3(nh.z, 0.0, -nh.x);
+    vec3 C = A + nh * D8.x + right * D7.w + vec3(0.0, D7.z, 0.0);
+    float dn = dot(d, nh);
+    float tp = dn > 0.01 ? dot(C, nh) / dn : 1.0e9;
+    bool keep = !isSky && dist < tp && length(pos - A) < D8.z && pos.y > D0.x + 0.03;
+    vec3 outc = sc.rgb;
+
+    if (!keep) {
+        vec3 col = vec3(0.0);
+
+        if (dn > 0.01) {
+            vec3 P = d * tp;
+            vec2 q = vec2(dot(P - C, right), P.y - C.y) / max(D7.y, 0.01);
+            col = eyeBg(q, D0.w, D0.z);
+        }
+
+        outc = mix(sc.rgb, col, clamp(D0.y, 0.0, 1.0));
+    }
+
+    fragColor = vec4(outc, 1.0);
+}
+
 void main() {
     vec4 sc = texture(Sampler0, uv);
     float depth = texture(Sampler1, uv).r;
@@ -118,6 +210,11 @@ void main() {
     vec3 pos = worldAt(uv, min(depth, 0.99999));
     bool isSky = depth >= 0.99999 || (d.y > 0.0 && pos.y > gy + D4.w);
     float dist = isSky ? 1.0e9 : length(pos);
+
+    if (D7.x > 0.5) {
+        eyeMain(sc, d, depth, pos, dist, isSky);
+        return;
+    }
 
     vec3 outc = sc.rgb;
     bool changed = false;

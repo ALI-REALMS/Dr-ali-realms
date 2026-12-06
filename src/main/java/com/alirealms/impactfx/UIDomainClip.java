@@ -11,8 +11,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
 public class UIDomainClip extends UIClip<DomainClip>
 {
-    private UIButton source;
-    public UITrackpad mode, actor, x, y, z, mix, open, autoOpen, domeSize, domeRise, ground, hue, cloud, cloudCeil, hideClouds, wave, waveSpeed, ripples, reflection, ringSize, glow, ringBright, skyBright, domeDark, speed;
+    private UIButton source, pick;
+    public UITrackpad mode, actor, x, y, z, mix, open, autoOpen, domeSize, domeRise, ground, hue, cloud, cloudCeil, hideClouds, wave, waveSpeed, ripples, reflection, ringSize, glow, ringBright, skyBright, domeDark, speed, size, height, side, depth, jagged, keep, bright;
     public UIColor color, dark;
 
     public UIDomainClip(DomainClip clip, IUIClipsDelegate editor)
@@ -37,6 +37,23 @@ public class UIDomainClip extends UIClip<DomainClip>
 
         DomainClip c = this.clip;
 
+        this.pick = new UIButton(IKey.raw("Type (click = next): " + DomainClip.TYPES[c.type.get()]), (bt) ->
+        {
+            int k = (c.type.get() + 1) % DomainClip.TYPES.length;
+
+            c.type.set(k);
+            c.color.set(k == 1 ? 0x1AD9FF : 0x2A5CFF);
+            c.dark.set(k == 1 ? 0x00061A : 0x060C48);
+            this.fillData();
+            bt.label = IKey.raw("Type (click = next): " + DomainClip.TYPES[k]);
+        });
+        this.size = this.f(c.size, "Eye domain: Size", 0.2, 60);
+        this.height = this.f(c.height, "Eye domain: Height", -50, 50);
+        this.side = this.f(c.side, "Eye domain: Side", -50, 50);
+        this.depth = this.f(c.depth, "Eye domain: Depth (behind the character)", 0.2, 60);
+        this.jagged = this.f(c.jagged, "Eye domain: Jaggedness", 0, 3);
+        this.keep = this.f(c.keep, "Eye domain: radius around the source that stays visible", 0.5, 60);
+        this.bright = this.f(c.bright, "Eye domain: Brightness", 0, 4);
         this.source = ReplayPicker.create(this, this.editor, c.actor, c.mode, 1, 0, () ->
         {
             c.x.set(0F);
@@ -78,6 +95,8 @@ public class UIDomainClip extends UIClip<DomainClip>
     {
         super.registerPanels();
 
+        this.panels.add(this.section(IKey.raw("Type"), this.pick));
+        this.panels.add(this.section(IKey.raw("Eye domain"), this.size, this.height, this.side, this.depth, this.jagged, this.keep, this.bright));
         this.panels.add(this.section(IKey.raw("Place"), this.source, this.mode, this.actor, this.x, this.y, this.z, this.ground));
         this.panels.add(this.section(IKey.raw("Domain"), this.mix, this.open, this.autoOpen, this.domeSize, this.domeRise, this.ringSize, this.glow, this.ringBright, this.domeDark));
         this.panels.add(this.section(IKey.raw("Sky"), this.hue, this.skyBright, this.cloud, this.cloudCeil, this.hideClouds));

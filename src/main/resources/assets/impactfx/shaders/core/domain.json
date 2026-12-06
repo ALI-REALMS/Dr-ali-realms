@@ -178,6 +178,39 @@
     0,
     0
    ]
+  },
+  {
+   "name": "D7",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "D8",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "D9",
+   "type": "float",
+   "count": 4,
+   "values": [
+    0,
+    0,
+    0,
+    0
+   ]
   }
  ]
 }
