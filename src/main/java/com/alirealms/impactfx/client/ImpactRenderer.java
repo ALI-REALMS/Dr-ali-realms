@@ -406,6 +406,12 @@ public final class ImpactRenderer
         com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
     }
 
+    /** colour and depth of the picture from before the actors were drawn (null when not taken this frame) */
+    static SimpleFramebuffer[] preSnapshots()
+    {
+        return preDone && colorDone && colorPre != null && depthPre != null ? new SimpleFramebuffer[] {colorPre, depthPre} : null;
+    }
+
     private static SimpleFramebuffer ensure(SimpleFramebuffer fb, int w, int h)
     {
         if (fb == null)
@@ -617,6 +623,14 @@ public final class ImpactRenderer
     public static void addDissolve(Matrix4f view, float ox, float oy, float oz, float actorHeight, int mode, float amount, float edgeWidth,
                                    float noiseScale, int core, int edge, float bright, float time, float count, float seed, float bodyW, float noiseStrength, float restore, float voidAmt)
     {
+        if (Compat.iris())
+        {
+            /* shader packs: the character is cut while it is drawn (IrisCut), no screen pass */
+            IrisCut.add(ox, oy, oz, actorHeight, mode, amount);
+
+            return;
+        }
+
         auraProj = new Matrix4f(RenderSystem.getProjectionMatrix());
         auraView = new Matrix4f(view);
         dissolveSeen = System.nanoTime();
@@ -639,6 +653,12 @@ public final class ImpactRenderer
         }
     }
 
+
+    /** true when the character dissolve runs through the render-time cut (shader pack) */
+    public static boolean irisDissolve()
+    {
+        return Compat.iris();
+    }
 
     private static SimpleFramebuffer sceneCopy;
 
@@ -964,7 +984,6 @@ public final class ImpactRenderer
 
             Gfx.flushLate(target);
             runAura(target);
-            runDissolveScene(target);
             run(true);
         }
     }
