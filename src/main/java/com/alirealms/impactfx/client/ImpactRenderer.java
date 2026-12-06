@@ -312,6 +312,11 @@ public final class ImpactRenderer
     /** true when some film that is being rendered contains at least one impact clip */
     private static boolean hasImpactClips()
     {
+        if (System.nanoTime() - DomainFx.irisSeen < 500_000_000L)
+        {
+            return true;
+        }
+
         dissolveFilm = false;
 
         if (System.nanoTime() - dissolveSeen < 400_000_000L)
@@ -397,6 +402,12 @@ public final class ImpactRenderer
     }
 
     /** colour and depth of the picture from before the actors were drawn (null when not taken this frame) */
+    /** the scene depth copied at the end of the world render (shader packs), -1 when there is none */
+    static int postDepthTex()
+    {
+        return postDone && depthPost != null ? depthPost.getDepthAttachment() : -1;
+    }
+
     static SimpleFramebuffer[] preSnapshots()
     {
         return preDone && colorDone && colorPre != null && depthPre != null ? new SimpleFramebuffer[] {colorPre, depthPre} : null;
@@ -972,6 +983,7 @@ public final class ImpactRenderer
         {
             Framebuffer target = hudTarget();
 
+            DomainFx.flushIris(target);
             Gfx.flushLate(target);
             runAura(target);
             run(true);
