@@ -969,11 +969,22 @@ final class Vfx
         }
     }
 
+    /** shader packs: the quads are recorded here and drawn after the pack's final pass (see Gfx) */
+    private static Gfx.TexBatch tb;
+
     private static void draw(Matrix4f base, Layer l, List<P> list, int pass)
     {
-        BufferBuilder bb = Tessellator.getInstance().getBuffer();
+        boolean late = Gfx.isLate();
+        BufferBuilder bb = late ? null : Tessellator.getInstance().getBuffer();
 
-        bb.begin(l.mode == 4 ? VertexFormat.DrawMode.TRIANGLES : VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        if (late)
+        {
+            tb = Gfx.beginTex(l.texId, pass == 1 || l.add, l.mode == 4);
+        }
+        else
+        {
+            bb.begin(l.mode == 4 ? VertexFormat.DrawMode.TRIANGLES : VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        }
 
         for (P p : list)
         {
@@ -1011,12 +1022,27 @@ final class Vfx
             }
         }
 
+        if (late)
+        {
+            Gfx.endTex(tb);
+            tb = null;
+
+            return;
+        }
+
         BufferRenderer.drawWithGlobalProgram(bb.end());
     }
 
     private static void vtx(BufferBuilder bb, Matrix4f m, Layer l, float x, float y, float z, float u, float v, float r, float g, float b, float a)
     {
         float uu = u * l.ts[0] + l.to[0] + l.flow[0] * time, vv = v * l.ts[1] + l.to[1] + l.flow[1] * time;
+
+        if (tb != null)
+        {
+            tb.put(m, x, y, z, uu, 1F - vv, r, g, b, a);
+
+            return;
+        }
 
         bb.vertex(m, x, y, z).texture(uu, 1F - vv).color(r, g, b, a).next();
     }

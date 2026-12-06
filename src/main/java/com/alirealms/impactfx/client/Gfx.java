@@ -29,6 +29,61 @@ final class Gfx
     /* shader-pack (Iris) mode: geometry is recorded and drawn later with our own shader */
     static ShaderProgram glow;
     static ShaderProgram glowLate;
+    static ShaderProgram glowTexLate;
+    private static final List<TexBatch> texQueue = new ArrayList<>();
+    private static int texQueued;
+
+    /** textured geometry recorded for the shader-pack path (view space, drawn after the pack's final pass) */
+    static final class TexBatch
+    {
+        final net.minecraft.util.Identifier tex;
+        final boolean add, tris;
+        float[] d = new float[9 * 64];
+        int n;
+
+        TexBatch(net.minecraft.util.Identifier tex, boolean add, boolean tris)
+        {
+            this.tex = tex;
+            this.add = add;
+            this.tris = tris;
+        }
+
+        void put(Matrix4f m, float x, float y, float z, float u, float v, float r, float g, float b, float a)
+        {
+            if (n * 9 + 9 > d.length)
+            {
+                d = java.util.Arrays.copyOf(d, d.length * 2);
+            }
+
+            m.transform(x, y, z, 1F, tmp);
+
+            int i = n * 9;
+
+            d[i] = tmp.x; d[i + 1] = tmp.y; d[i + 2] = tmp.z; d[i + 3] = u; d[i + 4] = v;
+            d[i + 5] = r; d[i + 6] = g; d[i + 7] = b; d[i + 8] = a;
+            n++;
+        }
+    }
+
+    /** true while the effects are being recorded for the shader-pack path */
+    static boolean isLate()
+    {
+        return late && glowTexLate != null;
+    }
+
+    static TexBatch beginTex(net.minecraft.util.Identifier tex, boolean add, boolean tris)
+    {
+        return new TexBatch(tex, add, tris);
+    }
+
+    static void endTex(TexBatch b)
+    {
+        if (b != null && b.n > 0 && texQueued < 600000)
+        {
+            texQueued += b.n;
+            texQueue.add(b);
+        }
+    }
     private static boolean late;
     private static boolean additive = true;
     private static Matrix4f proj = new Matrix4f();
@@ -71,6 +126,8 @@ final class Gfx
         {
             queue.clear();
             queued = 0;
+            texQueue.clear();
+            texQueued = 0;
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register((context) ->
         {
@@ -83,6 +140,13 @@ final class Gfx
 
     static void flushLate(net.minecraft.client.gl.Framebuffer target)
     {
+        if (queue.isEmpty() && texQueue.isEmpty())
+        {
+            return;
+        }
+
+        flushTexLate(target);
+
         if (queue.isEmpty())
         {
             return;
@@ -141,6 +205,64 @@ final class Gfx
 
         queue.clear();
         queued = 0;
+    }
+
+    private static void flushTexLate(net.minecraft.client.gl.Framebuffer target)
+    {
+        ShaderProgram p = glowTexLate;
+
+        if (p != null && !texQueue.isEmpty())
+        {
+            if (target != null)
+            {
+                target.beginWrite(false);
+            }
+
+            RenderSystem.setShader(() -> p);
+
+            GlUniform u = p.getUniform("Proj");
+
+            if (u != null)
+            {
+                u.set(proj);
+            }
+
+            RenderSystem.enableBlend();
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableDepthTest();
+
+            for (TexBatch b : texQueue)
+            {
+                RenderSystem.setShaderTexture(0, b.tex);
+                RenderSystem.blendFunc(770, b.add ? 1 : 771);
+
+                BufferBuilder bb = Tessellator.getInstance().getBuffer();
+
+                bb.begin(b.tris ? VertexFormat.DrawMode.TRIANGLES : VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+
+                for (int i = 0; i < b.n; i++)
+                {
+                    int k = i * 9;
+
+                    bb.vertex(b.d[k], b.d[k + 1], b.d[k + 2]).texture(b.d[k + 3], b.d[k + 4]).color(b.d[k + 5], b.d[k + 6], b.d[k + 7], b.d[k + 8]).next();
+                }
+
+                BufferRenderer.drawWithGlobalProgram(bb.end());
+            }
+
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.depthMask(true);
+
+            if (target != null)
+            {
+                MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+            }
+        }
+
+        texQueue.clear();
+        texQueued = 0;
     }
 
     private Gfx() {}
