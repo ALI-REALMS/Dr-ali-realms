@@ -218,6 +218,57 @@ final class Gfx
         queued = 0;
     }
 
+    /** screen-space (NDC) additive quads, drawn over the finished picture (x, y, z, r, g, b, a per vertex) */
+    static void drawNdc(net.minecraft.client.gl.Framebuffer target, float[] d)
+    {
+        ShaderProgram p = glowLate;
+
+        if (p == null || d == null || d.length < 28)
+        {
+            return;
+        }
+
+        if (target != null)
+        {
+            target.beginWrite(false);
+        }
+
+        RenderSystem.setShader(() -> p);
+
+        GlUniform u = p.getUniform("Proj");
+
+        if (u != null)
+        {
+            u.set(new Matrix4f());
+        }
+
+        depthUniform(p, false);
+        RenderSystem.enableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableDepthTest();
+        RenderSystem.blendFunc(1, 771);
+
+        BufferBuilder bb = Tessellator.getInstance().getBuffer();
+
+        bb.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+        for (int i = 0; i + 6 < d.length; i += 7)
+        {
+            bb.vertex(d[i], d[i + 1], d[i + 2]).color(d[i + 3], d[i + 4], d[i + 5], d[i + 6]).next();
+        }
+
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+        RenderSystem.enableCull();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(true);
+
+        if (target != null)
+        {
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+        }
+    }
+
     /** the depth of the finished picture, so the effects can still be hidden by the player and the world */
     private static void copyDepth(net.minecraft.client.gl.Framebuffer target)
     {

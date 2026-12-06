@@ -26,7 +26,7 @@ public final class IrisCut
     private IrisCut() {}
 
     /** x, y, z (world), height, mode, amount, time(ms) */
-    static void add(double ox, double oy, double oz, float height, int mode, float amount)
+    static void add(double ox, double oy, double oz, float height, int mode, float amount, int core, int edge, float bright, float ew, float bodyW)
     {
         Vec3d cam = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
         double x = cam.x + ox, y = cam.y + oy, z = cam.z + oz;
@@ -35,8 +35,119 @@ public final class IrisCut
         synchronized (cuts)
         {
             cuts.removeIf((c) -> now - c[6] > 250L || (Math.abs(c[0] - x) < 0.4 && Math.abs(c[2] - z) < 0.4 && Math.abs(c[1] - y) < 1.5));
-            cuts.add(new double[] {x, y, z, height, mode, amount, now});
+            cuts.add(new double[] {x, y, z, height, mode, amount, now, core, edge, bright, ew, bodyW});
         }
+    }
+
+    /** the glowing edge on the cut line, as quads in screen space (x, y, z, r, g, b, a per vertex; additive) */
+    static float[] edgeQuads(Matrix4f proj, Quaternionf camRot, Vec3d cam)
+    {
+        long now = System.nanoTime() / 1000000L;
+        List<Float> out = new ArrayList<>();
+        Matrix4f view = new Matrix4f().rotation(new Quaternionf(camRot).conjugate());
+        org.joml.Vector3f right = new org.joml.Vector3f(1F, 0F, 0F), up = new org.joml.Vector3f(0F, 1F, 0F);
+
+        camRot.transform(right);
+        camRot.transform(up);
+
+        synchronized (cuts)
+        {
+            for (double[] c : cuts)
+            {
+                if (now - c[6] > 250L || c.length < 12 || c[5] <= 0.0005)
+                {
+                    continue;
+                }
+
+                double H = Math.max(c[3], 0.2);
+                double lineH = (1.12 + (-0.12 - 1.12) * Math.min(1.0, c[5])) * H;
+
+                if (lineH <= -0.05 * H || lineH >= H * 1.1)
+                {
+                    continue;
+                }
+
+                float bw = (float) Math.max(c[11] * 1.6, 0.5);
+                float th = (float) Math.min(0.4, 0.06 + c[10] * 1.5);
+                float bright = (float) Math.min(2.5, Math.max(0.2, c[9]));
+                float[][] cols = {rgb((int) c[8]), rgb((int) c[7])};
+                float[] ths = {th, th * 0.3F};
+                float[] amp = {0.6F, 1.1F};
+
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    float[] x = new float[3], y = new float[3];
+                    boolean ok = true;
+                    float t = ths[layer];
+
+                    for (int i = 0; i < 3 && ok; i++)
+                    {
+                        for (int j = 0; j < 3 && ok; j++)
+                        {
+                            double wx = c[0] - cam.x + right.x * bw * (i - 1) + up.x * t * (j - 1);
+                            double wy = c[1] + lineH - cam.y + right.y * bw * (i - 1) + up.y * t * (j - 1);
+                            double wz = c[2] - cam.z + right.z * bw * (i - 1) + up.z * t * (j - 1);
+                            Vector4f v = new Vector4f((float) wx, (float) wy, (float) wz, 1F);
+
+                            view.transform(v);
+                            proj.transform(v);
+
+                            if (v.w <= 0.0001F)
+                            {
+                                ok = false;
+
+                                break;
+                            }
+
+                            grid[i][j][0] = v.x / v.w;
+                            grid[i][j][1] = v.y / v.w;
+                        }
+                    }
+
+                    if (!ok)
+                    {
+                        continue;
+                    }
+
+                    for (int i = 0; i < 2; i++)
+                    {
+                        for (int j = 0; j < 2; j++)
+                        {
+                            int[][] corner = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+
+                            for (int[] k : corner)
+                            {
+                                float a = (k[0] == 1 ? 1F : 0.15F) * (k[1] == 1 ? 1F : 0F) * amp[layer] * bright;
+
+                                out.add(grid[k[0]][k[1]][0]);
+                                out.add(grid[k[0]][k[1]][1]);
+                                out.add(0F);
+                                out.add(cols[layer][0] * a);
+                                out.add(cols[layer][1] * a);
+                                out.add(cols[layer][2] * a);
+                                out.add(0F);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        float[] r = new float[out.size()];
+
+        for (int i = 0; i < r.length; i++)
+        {
+            r[i] = out.get(i);
+        }
+
+        return r;
+    }
+
+    private static final float[][][] grid = new float[3][3][2];
+
+    private static float[] rgb(int c)
+    {
+        return new float[] {((c >> 16) & 255) / 255F, ((c >> 8) & 255) / 255F, (c & 255) / 255F};
     }
 
     private static double[] find(IEntity e)
