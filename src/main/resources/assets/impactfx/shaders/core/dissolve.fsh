@@ -48,6 +48,7 @@ vec3 worldAt(vec2 u, float d) {
 }
 
 bool actorPxG = false;
+float gmaskG = 1.0;   // shader packs: fades the edge glow out with the distance from the body shape (it must not smear past the character)
 
 void body() {
     float b = texture(Sampler1, uv).r;
@@ -80,6 +81,13 @@ void body() {
         float expect = abs(cv.z);
         float cd = texture(Sampler1, clamp(ctr, vec2(0.001), vec2(0.999))).r;
         bool depthOk = cd < 0.99999 && abs(linDepth(cd) - expect) < 1.2;
+        {
+            vec2 gd = vec2((uv.x - ctr.x) * asp, uv.y - ctr.y);
+            float gt = length((gd - vec2(0.0, 0.07 * ah)) / vec2(0.25 * ah, 0.24 * ah));
+            float gh = length((gd - vec2(0.0, 0.39 * ah)) / vec2(0.135 * ah, 0.135 * ah));
+            float gl = length((gd - vec2(0.0, -0.27 * ah)) / vec2(0.135 * ah, 0.26 * ah));
+            gmaskG = 1.0 - smoothstep(1.0, 1.4, min(gt, min(gh, gl)));
+        }
         float ld = expect;
         if (depthOk) {
             // the real surface of the finished image inside the body column
@@ -196,6 +204,7 @@ void body() {
 void main() {
     body();
     bool gone = fragColor.a >= 0.99;
+    if (fragColor.a < 0.01) { fragColor.rgb *= gmaskG; }
     if (DP5.z > 0.5) {
         // depth pass: only the parts that vanished, they stop counting as character for the other passes (Impact FX, aura)
         if (!gone) discard;
