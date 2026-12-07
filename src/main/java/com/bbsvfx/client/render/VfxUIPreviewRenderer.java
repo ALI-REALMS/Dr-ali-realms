@@ -28,13 +28,11 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -821,14 +819,13 @@ public final class VfxUIPreviewRenderer
 
             RenderSystem.setProjectionMatrix(CAMERA.projection, VertexSorter.BY_Z);
             TMP_INV_VIEW.set(CAMERA.view).invert();
-            RenderSystem.setInverseViewRotationMatrix(TMP_INV_VIEW);
 
             stack.push();
             stack.loadIdentity();
             MatrixStackUtils.multiply(stack, CAMERA.view);
             stack.translate(-CAMERA.position.x, -CAMERA.position.y, -CAMERA.position.z);
 
-            RenderSystem.setupLevelDiffuseLighting(LIGHT_DIR_A, LIGHT_DIR_B, CAMERA.view);
+            RenderSystem.setupLevelDiffuseLighting(LIGHT_DIR_A, LIGHT_DIR_B);
 
             try
             {
@@ -1028,7 +1025,7 @@ public final class VfxUIPreviewRenderer
     private static void renderGrid3D(MatrixStack stack)
     {
         Matrix4f matrix = stack.peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        Vb builder = new Vb();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -1052,27 +1049,27 @@ public final class VfxUIPreviewRenderer
             if (center)
             {
                 /* Z axis line (blue) */
-                builder.vertex(matrix, coord, 0F, -half).color(0.28F, 0.52F, 0.95F, 0.9F).next();
-                builder.vertex(matrix, coord, 0F, half).color(0.28F, 0.52F, 0.95F, 0.9F).next();
+                builder.vertex(matrix, coord, 0F, -half).color(0.28F, 0.52F, 0.95F, 0.9F);
+                builder.vertex(matrix, coord, 0F, half).color(0.28F, 0.52F, 0.95F, 0.9F);
 
                 /* X axis line (red) */
-                builder.vertex(matrix, -half, 0F, coord).color(0.92F, 0.30F, 0.32F, 0.9F).next();
-                builder.vertex(matrix, half, 0F, coord).color(0.92F, 0.30F, 0.32F, 0.9F).next();
+                builder.vertex(matrix, -half, 0F, coord).color(0.92F, 0.30F, 0.32F, 0.9F);
+                builder.vertex(matrix, half, 0F, coord).color(0.92F, 0.30F, 0.32F, 0.9F);
             }
             else
             {
                 float c = major ? 0.38F : 0.25F;
                 float a = major ? 0.70F : 0.42F;
 
-                builder.vertex(matrix, coord, 0F, -half).color(c, c, c + 0.04F, a).next();
-                builder.vertex(matrix, coord, 0F, half).color(c, c, c + 0.04F, a).next();
+                builder.vertex(matrix, coord, 0F, -half).color(c, c, c + 0.04F, a);
+                builder.vertex(matrix, coord, 0F, half).color(c, c, c + 0.04F, a);
 
-                builder.vertex(matrix, -half, 0F, coord).color(c, c, c + 0.04F, a).next();
-                builder.vertex(matrix, half, 0F, coord).color(c, c, c + 0.04F, a).next();
+                builder.vertex(matrix, -half, 0F, coord).color(c, c, c + 0.04F, a);
+                builder.vertex(matrix, half, 0F, coord).color(c, c, c + 0.04F, a);
             }
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        { var built = builder.end(); if (built != null) BufferRenderer.drawWithGlobalProgram(built); }
     }
 
     private static final class SortParticleEntry
@@ -1105,7 +1102,7 @@ public final class VfxUIPreviewRenderer
         CAM_FORWARD.set(0F, 0F, -1F).mul(TMP_INV_VIEW).normalize();
 
         Matrix4f viewMatrix = stack.peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        Vb builder = new Vb();
         float clipTintMax = instance.getClipTintMaxRgb();
         float camX = (float) CAMERA.position.x;
         float camY = (float) CAMERA.position.y;
@@ -1296,7 +1293,7 @@ public final class VfxUIPreviewRenderer
         VfxMaterialDef mat,
         VfxMaterialDef.BlendMode effectiveBlend,
         boolean isMesh,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix
     )
     {
@@ -1404,13 +1401,13 @@ public final class VfxUIPreviewRenderer
         RenderSystem.disableCull();
     }
 
-    private static void drawEmitterTrails3D(VfxEmitterInstance emitter, float clipTintMax, BufferBuilder builder, Matrix4f viewMatrix)
+    private static void drawEmitterTrails3D(VfxEmitterInstance emitter, float clipTintMax, Vb builder, Matrix4f viewMatrix)
     {
         VfxWorldRenderer.drawEmitterTrails(emitter, clipTintMax, builder, viewMatrix, 0F, 0F, 0F, CAM_FORWARD);
     }
 
     private static void emitQuad3D(
-        BufferBuilder builder, Matrix4f matrix,
+        Vb builder, Matrix4f matrix,
         float cx, float cy, float cz,
         Vector3f u, Vector3f v,
         float u0, float v0, float u1, float v1,
@@ -1422,13 +1419,13 @@ public final class VfxUIPreviewRenderer
         float x2 = cx + u.x + v.x, y2 = cy + u.y + v.y, z2 = cz + u.z + v.z;
         float x3 = cx - u.x + v.x, y3 = cy - u.y + v.y, z3 = cz - u.z + v.z;
 
-        builder.vertex(matrix, x0, y0, z0).texture(u0, v1).color(r, g, b, a).next();
-        builder.vertex(matrix, x1, y1, z1).texture(u1, v1).color(r, g, b, a).next();
-        builder.vertex(matrix, x2, y2, z2).texture(u1, v0).color(r, g, b, a).next();
+        builder.vertex(matrix, x0, y0, z0).texture(u0, v1).color(r, g, b, a);
+        builder.vertex(matrix, x1, y1, z1).texture(u1, v1).color(r, g, b, a);
+        builder.vertex(matrix, x2, y2, z2).texture(u1, v0).color(r, g, b, a);
 
-        builder.vertex(matrix, x0, y0, z0).texture(u0, v1).color(r, g, b, a).next();
-        builder.vertex(matrix, x2, y2, z2).texture(u1, v0).color(r, g, b, a).next();
-        builder.vertex(matrix, x3, y3, z3).texture(u0, v0).color(r, g, b, a).next();
+        builder.vertex(matrix, x0, y0, z0).texture(u0, v1).color(r, g, b, a);
+        builder.vertex(matrix, x2, y2, z2).texture(u1, v0).color(r, g, b, a);
+        builder.vertex(matrix, x3, y3, z3).texture(u0, v0).color(r, g, b, a);
     }
 
     private static void applyBlendMode(VfxMaterialDef.BlendMode mode)

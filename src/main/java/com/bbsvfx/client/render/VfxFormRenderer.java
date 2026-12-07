@@ -109,7 +109,7 @@ public class VfxFormRenderer extends FormRenderer<VfxForm>
 
             Camera cam = mc.gameRenderer.getCamera();
             Vec3d camPos = cam != null ? cam.getPos() : new Vec3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
-            Matrix3f invView = new Matrix3f(RenderSystem.getInverseViewRotationMatrix());
+            Matrix3f invView = cam != null ? new Matrix3f().rotation(new org.joml.Quaternionf(cam.getRotation())) : new Matrix3f();
 
             /* Derive exact world transform from context.stack (works for Model Blocks whose StubEntity sits at 0,0,0,
              * as well as Entities, Actors, Replays, and nested BodyParts). */

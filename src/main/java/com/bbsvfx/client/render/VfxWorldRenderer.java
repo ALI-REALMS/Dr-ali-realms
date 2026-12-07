@@ -29,11 +29,9 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -126,7 +124,7 @@ public final class VfxWorldRenderer
         {
             if (id.getPath().contains("/core/"))
             {
-                return manager.getResource(new Identifier(BBSVfxAddon.MOD_ID, id.getPath()));
+                return manager.getResource(Identifier.of(BBSVfxAddon.MOD_ID, id.getPath()));
             }
             return manager.getResource(id);
         };
@@ -193,7 +191,7 @@ public final class VfxWorldRenderer
         }
 
         Map<PowersFXClip, CachedInstance> clipMap = CONTROLLERS.computeIfAbsent(controller, (k) -> new IdentityHashMap<>());
-        float transition = controller.paused ? 0F : context.tickDelta();
+        float transition = controller.paused ? 0F : context.tickCounter().getTickDelta(false);
         float filmTick = controller.getTick() + transition;
 
         Camera camera = context.camera();
@@ -391,14 +389,14 @@ public final class VfxWorldRenderer
 
         Matrix4f previousProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var previousSorting = RenderSystem.getVertexSorting();
-        MatrixStack modelViewStack = RenderSystem.getModelViewStack();
-        modelViewStack.push();
+        org.joml.Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
 
         try
         {
             for (FilmDraw draw : deferred)
             {
-                modelViewStack.peek().getPositionMatrix().set(draw.modelView);
+                modelViewStack.set(draw.modelView);
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setProjectionMatrix(draw.projection, draw.sorting);
                 renderFilm(draw.effects, draw.view, draw.cameraPos, draw.cameraRotation, draw.unityScene);
@@ -406,7 +404,7 @@ public final class VfxWorldRenderer
         }
         finally
         {
-            modelViewStack.pop();
+            modelViewStack.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(previousProjection, previousSorting);
         }
@@ -480,7 +478,7 @@ public final class VfxWorldRenderer
 
     private static void drawEmission(VfxEffectInstance effect, Matrix4f view, Vec3d camPos)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        Vb builder = new Vb();
         float tint = effect.getClipTintMaxRgb();
         for (VfxEmitterInstance emitter : effect.emitters)
         {
@@ -502,7 +500,7 @@ public final class VfxWorldRenderer
 
     private static void renderEffect(VfxEffectInstance instance, Matrix4f viewMatrix, Vec3d camPos)
     {
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        Vb builder = new Vb();
         float clipTintMax = instance.getClipTintMaxRgb();
 
         int translucentCount = 0;
@@ -648,7 +646,7 @@ public final class VfxWorldRenderer
         int startIdx,
         int endIdx,
         float clipTintMax,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix,
         Vec3d camPos
     )
@@ -698,7 +696,7 @@ public final class VfxWorldRenderer
     private static void drawEmitterParticles(
         VfxEmitterInstance emitter,
         float clipTintMax,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix,
         Vec3d camPos
     )
@@ -774,7 +772,7 @@ public final class VfxWorldRenderer
         float flowV,
         boolean isMesh,
         VfxMeshLibrary.MeshData mesh,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix,
         Vec3d camPos
     )
@@ -872,7 +870,7 @@ public final class VfxWorldRenderer
     private static void drawEmitterTrails(
         VfxEmitterInstance emitter,
         float clipTintMax,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix,
         Vec3d camPos
     )
@@ -883,7 +881,7 @@ public final class VfxWorldRenderer
     public static void drawEmitterTrails(
         VfxEmitterInstance emitter,
         float clipTintMax,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix,
         float camX, float camY, float camZ,
         Vector3f camForward
@@ -1010,7 +1008,7 @@ public final class VfxWorldRenderer
     private static void drawEmitterRibbons(
         VfxEmitterInstance emitter,
         float clipTintMax,
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f viewMatrix,
         float camX, float camY, float camZ,
         Vector3f camForward
@@ -1221,7 +1219,7 @@ public final class VfxWorldRenderer
     }
 
     public static void emitMeshTriangles(
-        BufferBuilder builder,
+        Vb builder,
         Matrix4f matrix,
         VfxMeshLibrary.MeshData mesh,
         VfxEmitterInstance emitter,
@@ -1596,7 +1594,7 @@ public final class VfxWorldRenderer
     }
 
     private static void emitQuad(
-        BufferBuilder builder, Matrix4f matrix,
+        Vb builder, Matrix4f matrix,
         float cx, float cy, float cz,
         Vector3f axisU, Vector3f axisV,
         float u0, float v0, float u1, float v1,
@@ -1618,11 +1616,11 @@ public final class VfxWorldRenderer
     }
 
     private static void emitVertex(
-        BufferBuilder builder, Matrix4f matrix,
+        Vb builder, Matrix4f matrix,
         float x, float y, float z, float u, float v, float r, float g, float b, float a
     )
     {
-        builder.vertex(matrix, x, y, z).texture(u, v).color(r, g, b, a).next();
+        builder.vertex(matrix, x, y, z).texture(u, v).color(r, g, b, a);
     }
 
     static int quantizeErosionBucket(VfxEmitterInstance emitter, VfxParticle p)
@@ -1635,12 +1633,12 @@ public final class VfxWorldRenderer
         return Math.max(0, Math.min(24, Math.round(p.custom1X * 20F)));
     }
 
-    static void submitBuffer(BufferBuilder builder, VfxMaterialDef mat, VfxMaterialDef.BlendMode effectiveBlend, boolean isMesh)
+    static void submitBuffer(Vb builder, VfxMaterialDef mat, VfxMaterialDef.BlendMode effectiveBlend, boolean isMesh)
     {
         submitBuffer(builder, mat, effectiveBlend, isMesh, -1F);
     }
 
-    static void submitBuffer(BufferBuilder builder, VfxMaterialDef mat, VfxMaterialDef.BlendMode effectiveBlend, boolean isMesh, float erosionThreshold)
+    static void submitBuffer(Vb builder, VfxMaterialDef mat, VfxMaterialDef.BlendMode effectiveBlend, boolean isMesh, float erosionThreshold)
     {
         ShaderProgram shader = getParticleShader();
         RenderSystem.setShader(() -> shader);
@@ -1660,7 +1658,7 @@ public final class VfxWorldRenderer
         }
         else if (capturing)
         {
-            builder.end().release();
+            { var dropped = builder.end(); if (dropped != null) dropped.close(); }
             return;
         }
         boolean usePremultipliedAlpha = effectiveBlend == VfxMaterialDef.BlendMode.ALPHA
@@ -1713,7 +1711,7 @@ public final class VfxWorldRenderer
             RenderSystem.depthMask(false);
             VfxBloom.applyAdditiveBlend();
         }
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        { var built = builder.end(); if (built != null) BufferRenderer.drawWithGlobalProgram(built); }
     }
 
     private static void applyMaterialState(VfxMaterialDef mat, VfxMaterialDef.BlendMode effectiveBlend, boolean premultHdr, boolean oneOneAdditive, boolean isMesh)

@@ -99,7 +99,7 @@ public class BBSVfxAddonClient implements BBSAddonMod
                 @Override
                 public Identifier getFabricId()
                 {
-                    return new Identifier("bbsvfx", "vfx_reload");
+                    return Identifier.of("bbsvfx", "vfx_reload");
                 }
 
                 @Override
