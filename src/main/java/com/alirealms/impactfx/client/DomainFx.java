@@ -183,8 +183,7 @@ public final class DomainFx
 
         Matrix4f projM = new Matrix4f(RenderSystem.getProjectionMatrix());
         org.joml.Quaternionf rot = new org.joml.Quaternionf(context.camera().getRotation());
-        /* the camera rotation itself (same as 1.21): right for any camera pose, also the editor flight camera */
-        Matrix4f viewM = new Matrix4f().rotation(new org.joml.Quaternionf(rot).conjugate());
+        Matrix4f viewM = new Matrix4f(context.matrixStack().peek().getPositionMatrix());
 
         if (Compat.iris())
         {
