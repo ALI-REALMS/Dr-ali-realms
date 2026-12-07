@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
 public class UIDomainClip extends UIClip<DomainClip>
 {
-    private UIButton source, pick;
+    private UIButton source, pick, prevBtn, nextBtn;
     private mchorse.bbs_mod.ui.framework.elements.UISection typeSec, eyeSec, seaSec;
     public UITrackpad mode, actor, x, y, z, mix, open, autoOpen, domeSize, domeRise, ground, hue, cloud, cloudCeil, hideClouds, wave, waveSpeed, ripples, reflection, ringSize, glow, ringBright, skyBright, domeDark, speed, size, height, side, depth, jagged, keep, bright, fog, reveal, autoReveal, revealTime;
     public UIColor color, dark;
@@ -31,16 +31,13 @@ public class UIDomainClip extends UIClip<DomainClip>
         return this.trackpad(v).limit(min, max).integer().forcedLabel(IKey.raw(label));
     }
 
-    @Override
-    protected void registerUI()
+    /** previous / next domain type */
+    private void step(int dir)
     {
-        super.registerUI();
-
         DomainClip c = this.clip;
+        UIButton bt = this.pick;
 
-        this.pick = new UIButton(IKey.raw("Type (click = next): " + DomainClip.TYPES[c.type.get()]), (bt) ->
-        {
-            int k = (c.type.get() + 1) % DomainClip.TYPES.length;
+            int k = (c.type.get() + dir + DomainClip.TYPES.length) % DomainClip.TYPES.length;
 
             c.type.set(k);
             c.color.set(k == 1 ? 0x1AD9FF : 0x2A5CFF);
@@ -48,7 +45,18 @@ public class UIDomainClip extends UIClip<DomainClip>
             this.fillData();
             bt.label = IKey.raw("Type (click = next): " + DomainClip.TYPES[k]);
             this.refreshSections();
-        });
+    }
+
+    @Override
+    protected void registerUI()
+    {
+        super.registerUI();
+
+        DomainClip c = this.clip;
+
+        this.pick = new UIButton(IKey.raw("Type (click = next): " + DomainClip.TYPES[c.type.get()]), (bt) -> this.step(1));
+        this.prevBtn = new UIButton(IKey.raw("<  previous type"), (bt) -> this.step(-1));
+        this.nextBtn = new UIButton(IKey.raw("next type  >"), (bt) -> this.step(1));
         this.size = this.f(c.size, "Eye domain: Size", 0.2, 60);
         this.height = this.f(c.height, "Eye domain: Height", -50, 50);
         this.side = this.f(c.side, "Eye domain: Side", -50, 50);
@@ -121,7 +129,7 @@ public class UIDomainClip extends UIClip<DomainClip>
     {
         super.registerPanels();
 
-        this.typeSec = this.section(IKey.raw("Type"), this.pick);
+        this.typeSec = this.section(IKey.raw("Type"), this.pick, this.prevBtn, this.nextBtn);
         this.eyeSec = this.section(IKey.raw("Eye domain"), this.size, this.height, this.side, this.depth, this.jagged, this.keep, this.bright);
         this.seaSec = this.section(IKey.raw("Sea"), this.wave, this.waveSpeed, this.ripples, this.reflection);
         this.panels.add(this.typeSec);

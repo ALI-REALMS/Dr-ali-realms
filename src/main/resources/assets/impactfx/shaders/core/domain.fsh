@@ -225,6 +225,48 @@ vec3 eyeBg(vec2 q, float t, float open) {
     return 1.0 - exp(-c * 1.3);
 }
 
+// glow on the character: an aura around the body and two glowing eyes on the head (screen space, works with shader packs)
+vec3 charGlow(vec3 A, vec2 pix, bool keep) {
+    vec3 col = D1.rgb;
+    vec3 hotc = col * 0.5 + 0.5;
+    float asp = Proj[1][1] / max(Proj[0][0], 1e-4);
+    vec4 fv = View * vec4(A, 1.0);
+    vec4 hv = View * vec4(A + vec3(0.0, 1.8, 0.0), 1.0);
+
+    if (fv.z > -0.05 || hv.z > -0.05) {
+        return vec3(0.0);
+    }
+
+    vec4 fp = Proj * fv;
+    vec4 hp = Proj * hv;
+    vec2 f = fp.xy / fp.w * 0.5 + 0.5;
+    vec2 h = hp.xy / hp.w * 0.5 + 0.5;
+    float hs = max(abs(h.y - f.y), 0.02);
+    // distance to the body segment (feet..head) in units of the body height
+    vec2 a = vec2(f.x * asp, f.y), b = vec2(h.x * asp, h.y), p = vec2(pix.x * asp, pix.y);
+    vec2 ab = b - a;
+    float tt = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    float dd = length(p - (a + ab * tt)) / hs;
+    float flick = 0.85 + 0.15 * sin(D0.w * 9.0 + pix.y * 40.0);
+    float aura = (exp(-pow(dd / 0.16, 2.0)) * 0.9 + exp(-pow(dd / 0.42, 2.0)) * 0.5) * flick;
+    vec3 g = (col * 0.9 + hotc * 0.25) * aura * (keep ? 0.3 : 0.9);
+
+    // eyes: two bright slits on the head, a little apart in the view
+    for (int i = 0; i < 2; i++) {
+        float sx = (i == 0) ? -1.0 : 1.0;
+        vec4 ev = hv + vec4(sx * 0.12, -0.18, 0.0, 0.0);
+        vec4 ep = Proj * ev;
+        vec2 e = ep.xy / ep.w * 0.5 + 0.5;
+        float sz = max(0.5 * Proj[1][1] / (-ev.z) * 0.05, 0.0015);
+        vec2 q = vec2((pix.x - e.x) * asp, pix.y - e.y) / sz;
+        float core = exp(-(q.x * q.x * 0.35 + q.y * q.y * 3.0));
+        float halo = exp(-(q.x * q.x * 0.04 + q.y * q.y * 0.25));
+        g += hotc * core * 1.6 + col * halo * 0.5;
+    }
+
+    return g * D8.w * 1.1;
+}
+
 void eyeMain(vec4 sc, vec3 d, float depth, vec3 pos, float dist, bool isSky) {
     vec3 A = vec3(D5.x, D9.x, D5.y);
     vec3 nh = normalize(vec3(A.x, 0.0, A.z) + vec3(0.0001, 0.0, 0.0));
@@ -248,6 +290,7 @@ void eyeMain(vec4 sc, vec3 d, float depth, vec3 pos, float dist, bool isSky) {
         outc = mix(sc.rgb, col, clamp(D0.y, 0.0, 1.0));
     }
 
+    outc += charGlow(A, uv, keep) * clamp(D0.y, 0.0, 1.0);
     fragColor = vec4(revealed(sc.rgb, outc, d), 1.0);
 }
 
