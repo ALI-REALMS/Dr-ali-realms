@@ -1,4 +1,6 @@
 name: build
+permissions:
+  contents: write
 on:
   push:
   workflow_dispatch:
@@ -20,3 +22,14 @@ jobs:
         with:
           name: bbs-vfx-addon-mc1.20.1
           path: build/libs/*.jar
+      - name: Publish the jar on the dist branch
+        if: github.ref == 'refs/heads/bbs-vfx-addon'
+        run: |
+          mkdir -p /tmp/dist && cp build/libs/bbs-vfx-addon-*.jar /tmp/dist/
+          rm -f /tmp/dist/*-sources.jar /tmp/dist/*-dev.jar
+          cd /tmp/dist
+          git init -q -b bbs-vfx-addon-dist
+          git config user.name "ci"; git config user.email "ci@example.com"
+          git add -A
+          git commit -qm "bbs-vfx-addon jar [skip ci]"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bbs-vfx-addon-dist
