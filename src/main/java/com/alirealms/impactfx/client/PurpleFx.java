@@ -19,8 +19,9 @@ final class PurpleFx
             return;
         }
 
-        glowC(x, y, z, rad * 2.4F, r, g, b, 0.26F * a);
-        haloC(x, y, z, rad * 0.55F, rad * 0.98F, r, g, b, 0.12F * a, 0.7F * a, 28);
+        glowC(x, y, z, rad * 2.8F, r, g, b, 0.4F * a);
+        glowC(x, y, z, rad * 1.4F, r, g, b, 0.45F * a);
+        haloC(x, y, z, rad * 0.3F, rad * 0.98F, r, g, b, 0.4F * a, 0.9F * a, 28);
         haloC(x, y, z, rad * 0.98F, rad * 1.07F, r, g, b, 0.9F * a, 0F, 28);
         glowC(x, y, z, rad * 0.8F, 0.55F + r * 0.45F, 0.55F + g * 0.45F, 0.55F + b * 0.45F, 0.65F * a);
 
@@ -76,7 +77,7 @@ final class PurpleFx
         if (bp > 0F && bp < 1F)
         {
             float env = smooth(0F, 0.08F, bp) * (1F - smooth(0.9F, 1F, bp));
-            float rad = R * 0.2F * (0.6F + 0.8F * smooth(0F, 0.4F, bp));
+            float rad = R * 0.4F * (0.6F + 0.8F * smooth(0F, 0.4F, bp));
             float rise = smooth(0.05F, 0.55F, bp);
             float bx = cx + rx * R * 0.5F * (float) Math.sin(bp * 3F) * rise;
             float by = gy + 0.5F * K + (hc - 0.5F * K) * rise;
@@ -139,7 +140,7 @@ final class PurpleFx
         if (rp > 0F && rp < 1F)
         {
             float env = smooth(0F, 0.1F, rp) * (1F - smooth(0.85F, 1F, rp));
-            float rad = R * 0.2F * (0.8F + 0.5F * smooth(0.1F, 0.6F, rp));
+            float rad = R * 0.38F * (0.8F + 0.5F * smooth(0.1F, 0.6F, rp));
             float x = cx, y = gy + hc * 0.6F, z = cz;
 
             if (rp < 0.3F)
@@ -182,11 +183,11 @@ final class PurpleFx
         {
             float env = smooth(0F, 0.06F, pp) * (1F - smooth(0.95F, 1F, pp));
             float u = smooth(0F, 0.45F, pp);
-            float d = R * 1.1F * (1F - u);
+            float d = R * 1.6F * (1F - u);
 
             if (pp < 0.45F)
             {
-                float rad = R * 0.2F * (0.8F + 0.3F * u);
+                float rad = R * 0.4F * (0.8F + 0.3F * u);
 
                 sphere(cx + rx * d, cy + ry * d, cz + rz * d, rad, 0.2F, 0.5F, 1F, 0.95F * env, 3.5F);
                 sphere(cx - rx * d, cy - ry * d, cz - rz * d, rad, 1F, 0.15F, 0.2F, 0.95F * env, -3.5F);
@@ -205,7 +206,7 @@ final class PurpleFx
             else
             {
                 float k = (pp - 0.45F) / 0.55F;
-                float rad = R * (0.3F + 0.35F * smooth(0F, 0.6F, k));
+                float rad = R * (0.55F + 0.5F * smooth(0F, 0.6F, k));
                 float f = (float) Math.exp(-k * 6F);
 
                 /* rays and a shock halo at the merge */
