@@ -181,9 +181,10 @@ public final class DomainFx
 
         hideClouds = c.hideClouds.get() == 1;
 
-        Matrix4f viewM = new Matrix4f(context.matrixStack().peek().getPositionMatrix());
         Matrix4f projM = new Matrix4f(RenderSystem.getProjectionMatrix());
         org.joml.Quaternionf rot = new org.joml.Quaternionf(context.camera().getRotation());
+        /* the camera rotation itself: on 1.21 the matrix stack does not carry it, so the sky and ground were only right for one camera pose */
+        Matrix4f viewM = new Matrix4f().rotation(new org.joml.Quaternionf(rot).conjugate());
 
         if (Compat.iris())
         {
