@@ -241,8 +241,16 @@ final class FxPrim
             return;
         }
 
-        float z = -0.6F;
-        float hx = 1.6F, hy = 1.2F;
+        /* a dark flat tint is a black rectangle on screen: dark colours only ever make an edge vignette, never a full cover */
+        if (Math.max(r, Math.max(g, b)) < 0.35F)
+        {
+            screenRadial(r, g, b, 0F, Math.min(a, 0.45F));
+
+            return;
+        }
+
+        float z = -0.3F;
+        float hx = 3.2F, hy = 2.4F;
         Vector3f[] p = {new Vector3f(-hx, -hy, z), new Vector3f(hx, -hy, z), new Vector3f(hx, hy, z), new Vector3f(-hx, hy, z)};
 
         for (Vector3f v : p)
@@ -255,15 +263,15 @@ final class FxPrim
     /** radial screen vignette / flash: bright at the centre of the screen (or the edge when inward = false) */
     static void screenRadial(float r, float g, float b, float centerA, float edgeA)
     {
-        float z = -0.6F;
+        float z = -0.3F;
         int n = 16;
 
         for (int i = 0; i < n; i++)
         {
             float a0 = (float) (i * Math.PI * 2 / n), a1 = (float) ((i + 1) * Math.PI * 2 / n);
             Vector3f c = new Vector3f(0F, 0F, z);
-            Vector3f p0 = new Vector3f((float) Math.cos(a0) * 2.2F, (float) Math.sin(a0) * 1.6F, z);
-            Vector3f p1 = new Vector3f((float) Math.cos(a1) * 2.2F, (float) Math.sin(a1) * 1.6F, z);
+            Vector3f p0 = new Vector3f((float) Math.cos(a0) * 4.2F, (float) Math.sin(a0) * 3.2F, z);
+            Vector3f p1 = new Vector3f((float) Math.cos(a1) * 4.2F, (float) Math.sin(a1) * 3.2F, z);
 
             inv.transformPosition(c);
             inv.transformPosition(p0);
@@ -273,6 +281,16 @@ final class FxPrim
             Gfx.v(m, p1.x, p1.y, p1.z, r, g, b, edgeA);
             Gfx.v(m, p0.x, p0.y, p0.z, r, g, b, edgeA);
         }
+    }
+
+    /** a glowing sphere: hot core, soft body and a bright rim (camera facing) */
+    static void orb(float x, float y, float z, float rad, float r, float g, float b, float a)
+    {
+        glowC(x, y, z, rad * 2.2F, r, g, b, 0.35F * a);
+        haloC(x, y, z, 0F, rad * 0.8F, r * 0.8F, g * 0.8F, b * 0.8F, 0.9F * a, 0.7F * a, 20);
+        haloC(x, y, z, rad * 0.7F, rad, r, g, b, 0.7F * a, 0.95F * a, 20);
+        haloC(x, y, z, rad, rad * 1.18F, r, g, b, 0.9F * a, 0F, 20);
+        glowC(x, y, z, rad * 0.7F, 1F, 1F, 1F, 0.95F * a);
     }
 
     /** a long straight light beam (a ribbon with a hot core) */

@@ -27,11 +27,13 @@ final class FugaFx
         groundFire(cx, cy, cz, R, K, p, t, dens);
         sun(cx, cy, cz, R, H, K, p, t);
         pillar(cx, cy, cz, R, H, K, p, t, dens);
+        blast(cx, cy, cz, R, H, K, p, t, dens);
         aftermath(cx, cy, cz, R, H, K, p, t, dens);
 
         /* black out at the start, white flashes between the scenes */
-        FxPrim.screen(0F, 0F, 0F, 0.85F * (1F - FxPrim.smooth(0.2F, 0.3F, p)));
-        FxPrim.screen(1F, 0.95F, 0.8F, 0.5F * flash(p, 0.46F, 0.50F) + 0.5F * flash(p, 0.84F, 0.9F));
+        FxPrim.screenRadial(0.05F, 0.02F, 0F, 0F, 0.4F * (1F - FxPrim.smooth(0.2F, 0.3F, p)));
+        FxPrim.screen(1F, 0.95F, 0.8F, 0.45F * flash(p, 0.46F, 0.50F) + 0.45F * flash(p, 0.84F, 0.9F));
+        FxPrim.screenRadial(1F, 0.5F, 0.15F, 0F, 0.35F * FxPrim.smooth(0.5F, 0.56F, p) * (1F - FxPrim.smooth(0.8F, 0.9F, p)));
     }
 
     private static float flash(float p, float a, float b)
@@ -205,6 +207,58 @@ final class FugaFx
         FxPrim.glowC(cx, cy + 0.6F * K, cz, R * 0.5F, 1F, 0.55F, 0.12F, 0.4F * a);
     }
 
+
+    /** the explosion itself: a fast fireball bloom, a mushroom of fire, a ground shock wave and a ring of dust */
+    private static void blast(float cx, float cy, float cz, float R, float H, float K, float p, float t, float dens)
+    {
+        float e = (p - 0.47F) / 0.4F;
+
+        if (e <= 0F || e >= 1F)
+        {
+            return;
+        }
+
+        float grow = 1F - (1F - e) * (1F - e) * (1F - e);
+        float fade = 1F - FxPrim.smooth(0.55F, 1F, e);
+        float rise = H * 0.35F * grow;
+
+        /* fireball: layered hot lobes, white yellow orange red from the middle to the edge */
+        int n = (int) (22 * dens);
+
+        for (int i = 0; i < n; i++)
+        {
+            float an = FxPrim.rnd(i, 70) * TAU, up = FxPrim.rnd(i, 71);
+            float rr = R * 0.5F * grow * (float) Math.sqrt(FxPrim.rnd(i, 72));
+            float lx = cx + (float) Math.cos(an) * rr, lz = cz + (float) Math.sin(an) * rr;
+            float ly = cy + (0.15F + up * 0.8F) * (R * 0.5F * grow) + rise * up;
+            float sz = R * (0.22F + 0.25F * FxPrim.rnd(i, 73)) * (0.4F + 0.6F * grow);
+            float heat = 1F - e;
+
+            FxPrim.glowC(lx, ly, lz, sz, 1F, 0.35F + 0.4F * heat, 0.05F + 0.3F * heat * heat, 0.3F * fade);
+        }
+
+        FxPrim.orb(cx, cy + R * 0.25F * grow + rise * 0.3F, cz, R * 0.32F * (0.5F + grow), 1F, 0.8F - 0.4F * e, 0.35F - 0.25F * e, 0.9F * fade);
+
+        /* shock wave on the ground and an expanding dome ring */
+        float sr = R * 2.4F * grow;
+
+        FxPrim.flatRing(cx, cy + 0.07F, cz, sr * 0.92F, sr, 0.9F * fade * 0.2F, 0.9F * fade, 0.2F, 56);
+        FxPrim.flatRing(cx, cy + 0.07F, cz, sr, sr * 1.08F, 0.9F * fade, 0F, 0.3F, 56);
+        FxPrim.flatDiscC(cx, cy + 0.06F, cz, sr, 1F, 0.45F, 0.1F, 0.35F * fade, 40);
+
+        /* radial flame streaks thrown outwards */
+        int m = (int) (30 * dens);
+
+        for (int i = 0; i < m; i++)
+        {
+            float an = i * TAU / m + FxPrim.rnd(i, 74) * 0.2F;
+            float l0 = sr * 0.55F, l1 = sr * (0.9F + 0.3F * FxPrim.rnd(i, 75));
+
+            FxPrim.ribbonC(cx + (float) Math.cos(an) * l0, cy + 0.2F * K, cz + (float) Math.sin(an) * l0, cx + (float) Math.cos(an) * l1, cy + (0.4F + FxPrim.rnd(i, 76)) * K, cz + (float) Math.sin(an) * l1,
+                0.18F * K, 0.03F * K, 1F, 0.7F, 0.25F, 0.8F * fade, 0F);
+        }
+    }
+
     /** smoke, debris and embers after the blast */
     private static void aftermath(float cx, float cy, float cz, float R, float H, float K, float p, float t, float dens)
     {
@@ -218,7 +272,7 @@ final class FugaFx
         float e = FxPrim.smooth(0.88F, 1F, p);
 
         /* a dark smoke dome (dark colours darken with the premultiplied blend) */
-        FxPrim.glowC(cx, cy + H * 0.5F, cz, R * (1.4F + e), 0.12F, 0.05F, 0.03F, 0.55F * a);
+        FxPrim.glowC(cx, cy + H * 0.5F, cz, R * (1.4F + e), 0.55F, 0.3F, 0.18F, 0.3F * a);
         FxPrim.glowC(cx, cy + H * 0.3F, cz, R * (1.0F + e * 0.6F), 1F, 0.4F, 0.1F, 0.2F * a);
 
         int n = (int) (60 * dens);
