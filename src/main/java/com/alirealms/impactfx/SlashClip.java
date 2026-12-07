@@ -13,7 +13,7 @@ import mchorse.bbs_mod.utils.clips.ClipContext;
 /** 3D sword slash / swing effect in front of a replay. */
 public class SlashClip extends CameraClip
 {
-    public final ValueInt type = new ValueInt("type", 0, 0, 6);
+    public final ValueInt type = new ValueInt("slashType", 0, 0, 6);
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     public final ValueFloat offX = new ValueFloat("offX", 0F, -50F, 50F);
     public final ValueFloat offY = new ValueFloat("offY", 1.1F, -50F, 50F);

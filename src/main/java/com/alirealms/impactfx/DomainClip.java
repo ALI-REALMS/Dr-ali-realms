@@ -13,7 +13,7 @@ public class DomainClip extends CameraClip
     public static final String[] TYPES = {"Sea domain (dome + sea)", "Eye domain (energy star with eyes)"};
 
     /** 0 = sea domain, 1 = eye domain */
-    public final ValueInt type = new ValueInt("type", 0, 0, 1);
+    public final ValueInt type = new ValueInt("domainType", 0, 0, 1);
     /** eye domain: size of the pattern (metres), height / side offset, distance behind the character, jaggedness, radius around the source that stays visible, brightness */
     public final ValueFloat size = new ValueFloat("size", 4F, 0.2F, 60F);
     public final ValueFloat height = new ValueFloat("height", 1F, -50F, 50F);
