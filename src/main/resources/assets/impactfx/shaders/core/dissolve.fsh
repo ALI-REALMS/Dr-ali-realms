@@ -81,17 +81,21 @@ void body() {
         float expect = abs(cv.z);
         float cd = texture(Sampler1, clamp(ctr, vec2(0.001), vec2(0.999))).r;
         bool depthOk = cd < 0.99999 && abs(linDepth(cd) - expect) < 1.2;
+        float shapeV = 0.0;
         {
             vec2 gd = vec2((uv.x - ctr.x) * asp, uv.y - ctr.y);
             float gt = length((gd - vec2(0.0, 0.07 * ah)) / vec2(0.25 * ah, 0.24 * ah));
             float gh = length((gd - vec2(0.0, 0.39 * ah)) / vec2(0.135 * ah, 0.135 * ah));
             float gl = length((gd - vec2(0.0, -0.27 * ah)) / vec2(0.135 * ah, 0.26 * ah));
-            gmaskG = 1.0 - smoothstep(1.0, 1.4, min(gt, min(gh, gl)));
+            shapeV = min(gt, min(gh, gl));
+            gmaskG = 1.0 - smoothstep(1.0, 1.25, shapeV);
         }
         float ld = expect;
         if (depthOk) {
             // the real surface of the finished image inside the body column
             real = b < 0.99999 && length(w.xz) < max(DP4.z * 1.6, 0.55) && w.y > 0.08 && w.y < H * 1.1 + 0.1;
+            // shader packs: never outside the body shape on the screen (the depth of a pack can be off and paint a wide band)
+            real = real && shapeV < 1.3;
             ld = max(linDepth(b), 0.05);
         } else {
             // no usable depth (shader pack): the body shape drawn straight in screen space

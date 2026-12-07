@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
 public class UIEffectClip extends UIClip<EffectClip>
 {
-    private UIButton here;
+    private UIButton here, prevBtn, nextBtn;
     private mchorse.bbs_mod.ui.framework.elements.UISection shapeSec, matrixSec, skillSec, rainSec;
 
     private UIButton pick, source;
@@ -60,27 +60,13 @@ public class UIEffectClip extends UIClip<EffectClip>
         return "Effect (click = next): " + (k == 0 ? "Matrix void" : com.alirealms.impactfx.client.EffectRenderer.label(k - 1));
     }
 
-    @Override
-    protected void registerUI()
+    /** previous / next effect */
+    private void step(int dir)
     {
-        super.registerUI();
-
         EffectClip c = this.clip;
+        UIButton bt = this.pick;
 
-        this.here = new UIButton(IKey.raw("Place on the ground in front of the camera now"), (b) ->
-        {
-            this.placeFromCamera();
-            this.fillData();
-        });
-
-        if (c.placed.get() == 0)
-        {
-            this.placeFromCamera();
-        }
-
-        this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) ->
-        {
-            int k = (c.fx.get() + 1) % 27;
+            int k = (c.fx.get() + dir + 27) % 27;
 
             c.fx.set(k);
 
@@ -134,7 +120,29 @@ public class UIEffectClip extends UIClip<EffectClip>
 
             bt.label = IKey.raw(this.fxLabel());
             this.refreshSections();
+    }
+
+    @Override
+    protected void registerUI()
+    {
+        super.registerUI();
+
+        EffectClip c = this.clip;
+
+        this.here = new UIButton(IKey.raw("Place on the ground in front of the camera now"), (b) ->
+        {
+            this.placeFromCamera();
+            this.fillData();
         });
+
+        if (c.placed.get() == 0)
+        {
+            this.placeFromCamera();
+        }
+
+        this.pick = new UIButton(IKey.raw(this.fxLabel()), (bt) -> this.step(1));
+        this.prevBtn = new UIButton(IKey.raw("<  previous effect"), (bt) -> this.step(-1));
+        this.nextBtn = new UIButton(IKey.raw("next effect  >"), (bt) -> this.step(1));
         this.size = this.f(c.size, "Size of the effect (x)", 0.05, 50);
         this.yaw = this.f(c.yaw, "Turn (degrees)", -360, 360);
         this.source = ReplayPicker.create(this, this.editor, c.actor, c.mode, 1, 0, () ->
@@ -215,7 +223,7 @@ public class UIEffectClip extends UIClip<EffectClip>
     {
         super.registerPanels();
 
-        this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
+        this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.prevBtn, this.nextBtn, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
         this.shapeSec = this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed);
         this.matrixSec = this.section(IKey.raw("Matrix void"), this.matrixChar);
         this.skillSec = this.section(IKey.raw("Skill"), this.total, this.limit);
