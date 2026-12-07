@@ -14,7 +14,7 @@ public class PowerClip extends CameraClip
 {
     public static final String[] TYPES = {"Aura", "Energy pillar", "Shockwave rings", "Charge-up orbs", "Energy burst", "Energy ball", "Body aura (flames)", "Matrix void", "Dissolve (top-down)", "Dissolve (slices)", "Dissolve (hologram)"};
 
-    public final ValueInt type = new ValueInt("type", 0, 0, 10);
+    public final ValueInt type = new ValueInt("powerType", 0, 0, 10);
     /** 0 = attached to the replay, 1 = free in the world (no character needed, Offset X/Y/Z are world coordinates) */
     public final ValueInt free = new ValueInt("free", 0, 0, 1);
     /** 1-based number of the replay in the film (first replay = 1). */
