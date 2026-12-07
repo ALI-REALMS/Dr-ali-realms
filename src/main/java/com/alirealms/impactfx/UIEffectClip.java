@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 public class UIEffectClip extends UIClip<EffectClip>
 {
     private UIButton here;
+    private mchorse.bbs_mod.ui.framework.elements.UISection shapeSec, matrixSec, skillSec, rainSec, xformSec;
 
     private UIButton pick, source;
     public UITrackpad size, yaw, mode, actor, x, y, z, radius, height, count, speed, intensity, seed, matrixChar, swords, total, limit, giantSize, circle, rain, giant, impact, wall, vortex;
@@ -134,6 +135,7 @@ public class UIEffectClip extends UIClip<EffectClip>
             }
 
             bt.label = IKey.raw(this.fxLabel());
+            this.refreshSections();
         });
         this.size = this.f(c.size, "Size of the effect (x)", 0.05, 50);
         this.yaw = this.f(c.yaw, "Turn (degrees)", -360, 360);
@@ -176,16 +178,55 @@ public class UIEffectClip extends UIClip<EffectClip>
         this.edge = this.color(c.edge);
     }
 
+    /** each effect has its own menu: only the one of the selected effect is shown (like the Power FX types) */
+    private void refreshSections()
+    {
+        if (this.shapeSec == null)
+        {
+            return;
+        }
+
+        int k = this.clip.fx.get();
+
+        for (mchorse.bbs_mod.ui.framework.elements.UISection sec : new mchorse.bbs_mod.ui.framework.elements.UISection[] {this.matrixSec, this.skillSec, this.rainSec, this.xformSec})
+        {
+            if (sec.hasParent())
+            {
+                sec.removeFromParent();
+            }
+        }
+
+        this.skillSec.title(IKey.raw(k >= 20 ? com.alirealms.impactfx.client.EffectRenderer.label(k - 1) + ": TOTAL SIZE (scales everything) and LIGHT LIMIT (max brightness)" : "Skill"));
+
+        mchorse.bbs_mod.ui.framework.elements.UISection prev = this.shapeSec;
+        mchorse.bbs_mod.ui.framework.elements.UISection[] show = k == 0 ? new mchorse.bbs_mod.ui.framework.elements.UISection[] {this.matrixSec}
+            : k == 20 ? new mchorse.bbs_mod.ui.framework.elements.UISection[] {this.skillSec, this.rainSec, this.xformSec}
+            : k >= 21 ? new mchorse.bbs_mod.ui.framework.elements.UISection[] {this.skillSec}
+            : new mchorse.bbs_mod.ui.framework.elements.UISection[0];
+
+        for (mchorse.bbs_mod.ui.framework.elements.UISection sec : show)
+        {
+            this.panels.addAfter(prev, sec);
+            prev = sec;
+        }
+
+        this.panels.resize();
+    }
+
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Effect (no character needed)"), this.pick, this.size, this.yaw, this.here, this.source, this.x, this.y, this.z));
-        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed, this.matrixChar));
-        this.panels.add(this.section(IKey.raw("Sword Rain (effect 20): radius=Radius, circle height=Height, sword size=Size"), this.total, this.limit, this.swords, this.giantSize, this.circle, this.rain, this.giant, this.impact, this.wall, this.vortex));
-        this.panels.add(this.section(IKey.raw("Transform (Sword Rain): move / rotate / scale"), this.xform));
+        this.shapeSec = this.section(IKey.raw("Shape"), this.radius, this.height, this.count, this.speed, this.intensity, this.seed);
+        this.matrixSec = this.section(IKey.raw("Matrix void"), this.matrixChar);
+        this.skillSec = this.section(IKey.raw("Skill"), this.total, this.limit);
+        this.rainSec = this.section(IKey.raw("Sword Rain: radius=Radius, circle height=Height, sword size=Size"), this.swords, this.giantSize, this.circle, this.rain, this.giant, this.impact, this.wall, this.vortex);
+        this.xformSec = this.section(IKey.raw("Transform (Sword Rain): move / rotate / scale"), this.xform);
+        this.panels.add(this.shapeSec);
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
+        this.refreshSections();
     }
 }
