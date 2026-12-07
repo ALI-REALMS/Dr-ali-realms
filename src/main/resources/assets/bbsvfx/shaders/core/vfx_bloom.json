@@ -1,0 +1,11 @@
+{
+    "vertex": "vfx_bloom",
+    "fragment": "vfx_bloom",
+    "attributes": [],
+    "samplers": [
+        { "name": "Sampler0" }
+    ],
+    "uniforms": [
+        { "name": "BloomPass", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 1.0 ] }
+    ]
+}

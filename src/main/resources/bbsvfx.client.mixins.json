@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "package": "com.bbsvfx.mixin.client",
+    "compatibilityLevel": "JAVA_17",
+    "client": [
+        "UIFilmPanelMixin",
+        "UIReplaysEditorMixin",
+        "WorldRendererVfxMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}
