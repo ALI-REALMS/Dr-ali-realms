@@ -20,16 +20,16 @@ jobs:
         run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: bbs-vfx-addon-mc1.20.1
+          name: bbs-vfx-addon-mc1.21.1
           path: build/libs/*.jar
       - name: Publish the jar on the dist branch
-        if: github.ref == 'refs/heads/bbs-vfx-addon'
+        if: github.ref == 'refs/heads/bbs-vfx-addon-1.21.1'
         run: |
           mkdir -p /tmp/dist && cp build/libs/bbs-vfx-addon-*.jar /tmp/dist/
           rm -f /tmp/dist/*-sources.jar /tmp/dist/*-dev.jar
           cd /tmp/dist
-          git init -q -b bbs-vfx-addon-dist
+          git init -q -b bbs-vfx-addon-1.21.1-dist
           git config user.name "ci"; git config user.email "ci@example.com"
           git add -A
           git commit -qm "bbs-vfx-addon jar [skip ci]"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bbs-vfx-addon-dist
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bbs-vfx-addon-1.21.1-dist
