@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 public class UIDomainClip extends UIClip<DomainClip>
 {
     private UIButton source, pick;
+    private mchorse.bbs_mod.ui.framework.elements.UISection typeSec, eyeSec, seaSec;
     public UITrackpad mode, actor, x, y, z, mix, open, autoOpen, domeSize, domeRise, ground, hue, cloud, cloudCeil, hideClouds, wave, waveSpeed, ripples, reflection, ringSize, glow, ringBright, skyBright, domeDark, speed, size, height, side, depth, jagged, keep, bright, fog, reveal, autoReveal, revealTime;
     public UIColor color, dark;
 
@@ -46,6 +47,7 @@ public class UIDomainClip extends UIClip<DomainClip>
             c.dark.set(k == 1 ? 0x00061A : 0x060C48);
             this.fillData();
             bt.label = IKey.raw("Type (click = next): " + DomainClip.TYPES[k]);
+            this.refreshSections();
         });
         this.size = this.f(c.size, "Eye domain: Size", 0.2, 60);
         this.height = this.f(c.height, "Eye domain: Height", -50, 50);
@@ -94,19 +96,41 @@ public class UIDomainClip extends UIClip<DomainClip>
         this.dark = this.color(c.dark);
     }
 
+    /** each domain type has its own menu: only the one of the selected type is shown */
+    private void refreshSections()
+    {
+        if (this.typeSec == null)
+        {
+            return;
+        }
+
+        for (mchorse.bbs_mod.ui.framework.elements.UISection sec : new mchorse.bbs_mod.ui.framework.elements.UISection[] {this.eyeSec, this.seaSec})
+        {
+            if (sec.hasParent())
+            {
+                sec.removeFromParent();
+            }
+        }
+
+        this.panels.addAfter(this.typeSec, this.clip.type.get() == 1 ? this.eyeSec : this.seaSec);
+        this.panels.resize();
+    }
+
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
 
-        this.panels.add(this.section(IKey.raw("Type"), this.pick));
-        this.panels.add(this.section(IKey.raw("Eye domain"), this.size, this.height, this.side, this.depth, this.jagged, this.keep, this.bright));
+        this.typeSec = this.section(IKey.raw("Type"), this.pick);
+        this.eyeSec = this.section(IKey.raw("Eye domain"), this.size, this.height, this.side, this.depth, this.jagged, this.keep, this.bright);
+        this.seaSec = this.section(IKey.raw("Sea"), this.wave, this.waveSpeed, this.ripples, this.reflection);
+        this.panels.add(this.typeSec);
         this.panels.add(this.section(IKey.raw("Place"), this.source, this.mode, this.actor, this.x, this.y, this.z, this.ground));
-        this.panels.add(this.section(IKey.raw("Domain"), this.mix, this.open, this.autoOpen, this.domeSize, this.domeRise, this.ringSize, this.glow, this.ringBright, this.domeDark));
+        this.panels.add(this.section(IKey.raw("Domain"), this.mix, this.open, this.autoOpen, this.domeSize, this.domeRise, this.ringSize, this.glow, this.ringBright, this.domeDark, this.speed));
         this.panels.add(this.section(IKey.raw("World change animation"), this.autoReveal, this.revealTime, this.reveal));
         this.panels.add(this.section(IKey.raw("Sky"), this.hue, this.skyBright, this.cloud, this.cloudCeil, this.hideClouds, this.fog));
-        this.panels.add(this.section(IKey.raw("Sea"), this.wave, this.waveSpeed, this.ripples, this.reflection, this.speed));
         this.panels.add(this.section(IKey.raw("Main color"), this.color));
         this.panels.add(this.section(IKey.raw("Dark color"), this.dark));
+        this.refreshSections();
     }
 }
