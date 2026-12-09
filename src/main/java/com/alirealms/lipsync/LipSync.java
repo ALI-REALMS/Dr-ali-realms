@@ -3,7 +3,6 @@ package com.alirealms.lipsync;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.audio.Wave;
 import mchorse.bbs_mod.audio.ogg.VorbisReader;
-import mchorse.bbs_mod.audio.wav.WaveReader;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.presets.PresetManager;
@@ -34,19 +33,49 @@ public class LipSync
             return "File not found: " + f.getPath();
         }
 
-        Wave wave;
+        float[] mono;
+        int rate;
 
-        try (InputStream in = new FileInputStream(f))
+        if (name.toLowerCase().endsWith(".ogg"))
         {
-            wave = name.toLowerCase().endsWith(".ogg") ? VorbisReader.read(mchorse.bbs_mod.resources.Link.assets("audio/" + name), in) : new WaveReader().read(in);
+            Wave wave;
+
+            try (InputStream in = new FileInputStream(f))
+            {
+                wave = VorbisReader.read(mchorse.bbs_mod.resources.Link.assets("audio/" + name), in).convertTo16();
+            }
+
+            int ch = Math.max(1, wave.numChannels);
+
+            rate = wave.sampleRate;
+            mono = new float[wave.data.length / 2 / ch];
+
+            for (int i = 0; i < mono.length; i++)
+            {
+                float s = 0;
+
+                for (int k = 0; k < ch; k++)
+                {
+                    int p = (i * ch + k) * 2;
+
+                    s += (short) ((wave.data[p] & 0xFF) | (wave.data[p + 1] << 8)) / 32768F;
+                }
+
+                mono[i] = s / ch;
+            }
+        }
+        else
+        {
+            byte[] raw = java.nio.file.Files.readAllBytes(f.toPath());
+            float[][] out = new float[1][];
+
+            rate = readWav(raw, out);
+            mono = out[0];
         }
 
-        wave = wave.convertTo16();
-
-        int ch = Math.max(1, wave.numChannels);
-        int rate = wave.sampleRate;
-        int frames = wave.data.length / 2 / ch;
-        int per = Math.max(1, rate / 20);
+        int rateF = rate;
+        int frames = mono.length;
+        int per = Math.max(1, rateF / 20);
         int ticks = frames / per + 1;
         float[] rms = new float[ticks];
         float[] zcr = new float[ticks];
@@ -60,16 +89,8 @@ public class LipSync
 
             for (int i = t * per; i < Math.min(frames, (t + 1) * per); i++)
             {
-                float s = 0;
+                float s = mono[i];
 
-                for (int k = 0; k < ch; k++)
-                {
-                    int p = (i * ch + k) * 2;
-
-                    s += (short) ((wave.data[p] & 0xFF) | (wave.data[p + 1] << 8)) / 32768F;
-                }
-
-                s /= ch;
                 sum += s * s;
 
                 if (n > 0 && (s >= 0) != (last >= 0))
@@ -189,5 +210,102 @@ public class LipSync
         PresetManager.KEYFRAMES.save(pn, root);
 
         return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", ticks / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and pick it at the tick where the audio starts.";
+    }
+
+    /** a tolerant RIFF reader: walks the chunks (LIST, fact, ... are skipped), handles PCM 8/16/24/32 bit, float 32 and extensible; returns the sample rate and a mono signal */
+    private static int readWav(byte[] d, float[][] out) throws Exception
+    {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(d).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+
+        if (d.length < 12 || d[0] != 'R' || d[1] != 'I' || d[2] != 'F')
+        {
+            throw new Exception("not a wav file (convert it to wav or ogg)");
+        }
+
+        int pos = 12, fmt = 1, ch = 1, rate = 44100, bits = 16, dataPos = -1, dataLen = 0;
+
+        while (pos + 8 <= d.length)
+        {
+            String id = new String(d, pos, 4, java.nio.charset.StandardCharsets.US_ASCII);
+            int len = b.getInt(pos + 4);
+
+            if (id.equals("fmt "))
+            {
+                fmt = b.getShort(pos + 8) & 0xFFFF;
+                ch = Math.max(1, b.getShort(pos + 10));
+                rate = b.getInt(pos + 12);
+                bits = b.getShort(pos + 22);
+
+                if (fmt == 0xFFFE && len >= 26)
+                {
+                    fmt = b.getShort(pos + 32) & 0xFFFF;
+                }
+            }
+            else if (id.equals("data"))
+            {
+                dataPos = pos + 8;
+                dataLen = len < 0 || dataPos + len > d.length ? d.length - dataPos : len;
+
+                break;
+            }
+
+            if (len < 0)
+            {
+                break;
+            }
+
+            pos += 8 + len + (len & 1);
+        }
+
+        if (dataPos < 0)
+        {
+            throw new Exception("no audio data in the wav file");
+        }
+
+        if (fmt != 1 && fmt != 3)
+        {
+            throw new Exception("this wav is compressed (format " + fmt + "), convert it to a normal PCM wav or ogg");
+        }
+
+        int bytes = bits / 8;
+        int frames = dataLen / (bytes * ch);
+        float[] m = new float[frames];
+
+        for (int i = 0; i < frames; i++)
+        {
+            float s = 0;
+
+            for (int k = 0; k < ch; k++)
+            {
+                int p = dataPos + (i * ch + k) * bytes;
+
+                if (fmt == 3 && bits == 32)
+                {
+                    s += b.getFloat(p);
+                }
+                else if (bits == 8)
+                {
+                    s += ((d[p] & 0xFF) - 128) / 128F;
+                }
+                else if (bits == 16)
+                {
+                    s += b.getShort(p) / 32768F;
+                }
+                else if (bits == 24)
+                {
+                    s += (((d[p + 2] << 16) | ((d[p + 1] & 0xFF) << 8) | (d[p] & 0xFF))) / 8388608F;
+                }
+                else if (bits == 32)
+                {
+                    s += b.getInt(p) / 2147483648F;
+                }
+            }
+
+            m[i] = s / ch;
+        }
+
+        out[0] = m;
+
+        return rate;
     }
 }
