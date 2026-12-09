@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "bbslipsync",
+  "version": "${version}",
+  "name": "BBS Lip Sync (addon)",
+  "description": "Lip Sync clip for BBS: analyses an audio file and saves a keyframe preset that moves a mouth model. Idea of the tool: bbs-lip-sync by Wemppy4.",
+  "authors": [
+    "ALI-REALMS"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "bbs-addon": [
+      "com.alirealms.lipsync.LipSyncAddon"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "bbs": "*"
+  }
+}
