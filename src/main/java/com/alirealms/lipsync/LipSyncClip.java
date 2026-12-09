@@ -17,13 +17,15 @@ public class LipSyncClip extends CameraClip
     /** audio file name inside the BBS audio folder (wav or ogg) */
     public final ValueString file = new ValueString("file", "");
     /** the mouth shape while the character is silent (image name without .png, or "empty") */
-    public final ValueString idle = new ValueString("idle", "empty");
+    public final ValueString idle = new ValueString("idle", "B_M_P_Close");
+    /** names of the six mouth shapes, separated by commas: loud open, medium, soft sharp (s, t), loud sharp (d), round (o), small (u). Default = the poses of the wemppy_mouth rig */
+    public final ValueString names = new ValueString("names", "A_E,A_E,T_H,C_D_G_K_N_S_T_X_Y_Z,O_U,R");
     /** BBS path of the mouth images, used only in texture mode */
     public final ValueString shapes = new ValueString("shapes", "assets:models/Mouth/Pixel shapes/");
     /** preset name */
     public final ValueString preset = new ValueString("preset", "lipsync");
     /** 0 = texture (Mouth model), 1 = pose (Mouth RIG) */
-    public final ValueInt mode = new ValueInt("mode", 0, 0, 1);
+    public final ValueInt mode = new ValueInt("mode", 1, 0, 1);
     /** body part index of the mouth model inside the character form (0 = first body part) */
     public final ValueInt part = new ValueInt("part", 0, 0, 100);
     /** how easily the mouth opens (higher = opens on quieter sounds) */
@@ -37,6 +39,7 @@ public class LipSyncClip extends CameraClip
 
         this.add(this.file);
         this.add(this.idle);
+        this.add(this.names);
         this.add(this.shapes);
         this.add(this.preset);
         this.add(this.mode);

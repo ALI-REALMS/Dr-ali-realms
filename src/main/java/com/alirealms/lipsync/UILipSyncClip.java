@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 
 public class UILipSyncClip extends UIClip<LipSyncClip>
 {
-    public UITextbox file, idle, shapes, preset;
+    public UITextbox file, idle, names, shapes, preset;
     public UIButton mode, generate;
     public UITrackpad part, sens, hold;
 
@@ -44,6 +44,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
 
         this.file = this.textbox(200, c.file);
         this.idle = this.textbox(100, c.idle);
+        this.names = this.textbox(300, c.names);
         this.shapes = this.textbox(300, c.shapes);
         this.preset = this.textbox(100, c.preset);
         this.mode = new UIButton(IKey.raw(this.modeLabel()), (bt) ->
@@ -77,7 +78,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         super.registerPanels();
 
         this.panels.add(this.section(IKey.raw("Audio file name (wav / ogg inside the BBS audio folder, e.g. voice.wav)"), this.file));
-        this.panels.add(this.section(IKey.raw("Mouth model"), this.mode, this.part, this.idle, this.shapes));
+        this.panels.add(this.section(IKey.raw("Mouth model. Names: loud, medium, soft sharp, loud sharp, round, small (the poses / images of your mouth)"), this.mode, this.part, this.idle, this.names, this.shapes));
         this.panels.add(this.section(IKey.raw("Analysis"), this.sens, this.hold));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }

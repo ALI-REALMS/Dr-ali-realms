@@ -94,6 +94,13 @@ public class LipSync
         int hold = c.hold.get();
         float thr = 0.07F / c.sens.get();
         int seed = 7;
+        String[] nm = c.names.get().split(",");
+        String[] role = {"a", "ai", "ee", "d", "o", "u"};
+
+        for (int i = 0; i < 6; i++)
+        {
+            role[i] = i < nm.length && !nm[i].trim().isEmpty() ? nm[i].trim() : role[i];
+        }
 
         for (int t = 0; t < ticks; t++)
         {
@@ -106,24 +113,24 @@ public class LipSync
             }
             else if (zcr[t] > 0.22F)
             {
-                s = l > 0.4F ? "d" : "ee";
+                s = l > 0.4F ? role[3] : role[2];
             }
             else if (l > 0.65F)
             {
-                s = "a";
+                s = role[0];
             }
             else if (l > 0.4F)
             {
                 seed = seed * 1103515245 + 12345;
-                s = ((seed >> 16) & 1) == 0 ? "ai" : "ee";
+                s = ((seed >> 16) & 1) == 0 ? role[1] : role[2];
             }
             else if (l > 0.22F)
             {
-                s = "o";
+                s = role[4];
             }
             else
             {
-                s = "u";
+                s = role[5];
             }
 
             /* close the lips right before a sound begins */
