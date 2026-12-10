@@ -113,7 +113,7 @@ public class LipSync
         String cur = null;
         int lastTick = -100;
         int hold = c.hold.get();
-        float thr = 0.07F / c.sens.get();
+        float thr = 0.12F / c.sens.get();
         int seed = 7;
         String[] nm = c.names.get().split(",");
         String[] role = {"a", "ai", "ee", "d", "o", "u"};
