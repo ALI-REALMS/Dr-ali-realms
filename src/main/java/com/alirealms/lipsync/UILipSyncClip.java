@@ -13,7 +13,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
 {
     public UITextbox file, idle, names, modelPath, shapes, preset;
     public UIButton mode, generate;
-    public UITrackpad part, sens, hold, skip;
+    public UITrackpad part, sens, hold, skip, shift, stretch;
 
     public UILipSyncClip(LipSyncClip clip, IUIClipsDelegate editor)
     {
@@ -28,6 +28,36 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
     private UITrackpad i(ValueInt v, String label, int min, int max)
     {
         return this.trackpad(v).limit(min, max).integer().forcedLabel(IKey.raw(label));
+    }
+
+    /** builds the preset and fits the clip length; silent when it is automatic */
+    private void regen(boolean loud)
+    {
+        if (this.clip.file.get().trim().isEmpty())
+        {
+            return;
+        }
+
+        String msg;
+
+        try
+        {
+            msg = LipSync.generate(this.clip);
+        }
+        catch (Throwable e)
+        {
+            if (!loud)
+            {
+                return;
+            }
+
+            msg = "Could not read the audio: " + e;
+        }
+
+        if (loud || msg.startsWith("Saved"))
+        {
+            this.getContext().notifyInfo(IKey.raw(msg));
+        }
     }
 
     private String modeLabel()
@@ -57,21 +87,42 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         this.sens = this.f(c.sens, "Sensitivity (higher = the mouth opens on quieter sounds)", 0.2, 5);
         this.hold = this.i(c.hold, "Shortest time of a shape (ticks)", 1, 10);
         this.skip = this.i(c.skip, "Ticks cut from the start (-1 = cut the silence, 0 = none)", -1, 2000);
-        this.generate = new UIButton(IKey.raw("Generate the lip sync preset from the audio"), (bt) ->
+        this.shift = this.i(c.shift, "Timing shift in ticks (negative = mouth earlier, positive = later)", -200, 200);
+        this.stretch = this.i(c.stretch, "Timing speed in percent (100 = same as the audio)", 50, 200);
+        this.generate = new UIButton(IKey.raw("Generate the lip sync preset from the audio"), (bt) -> this.regen(true));
+
+        /* everything regenerates by itself when the audio name or a timing value changes */
+        java.util.function.Consumer<String> old = this.file.callback;
+
+        this.file.callback = (t) ->
         {
-            String msg;
-
-            try
+            if (old != null)
             {
-                msg = LipSync.generate(this.clip);
-            }
-            catch (Throwable e)
-            {
-                msg = "Could not read the audio: " + e;
+                old.accept(t);
             }
 
-            this.getContext().notifyInfo(IKey.raw(msg));
-        });
+            String l = t == null ? "" : t.toLowerCase();
+
+            if (l.endsWith(".wav") || l.endsWith(".ogg"))
+            {
+                this.regen(false);
+            }
+        };
+
+        for (UITrackpad tp : new UITrackpad[] {this.sens, this.hold, this.skip, this.shift, this.stretch})
+        {
+            java.util.function.Consumer<Double> o = tp.callback;
+
+            tp.callback = (v) ->
+            {
+                if (o != null)
+                {
+                    o.accept(v);
+                }
+
+                this.regen(false);
+            };
+        }
     }
 
     @Override
@@ -81,7 +132,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
 
         this.panels.add(this.section(IKey.raw("Audio file name (wav / ogg inside the BBS audio folder, e.g. voice.wav)"), this.file));
         this.panels.add(this.section(IKey.raw("Mouth model. Names: loud, medium, soft sharp, loud sharp, round, small (the poses / images of your mouth)"), this.mode, this.part, this.idle, this.names, this.modelPath, this.shapes));
-        this.panels.add(this.section(IKey.raw("Analysis"), this.sens, this.hold, this.skip));
+        this.panels.add(this.section(IKey.raw("Analysis"), this.sens, this.hold, this.skip, this.shift, this.stretch));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }
 }

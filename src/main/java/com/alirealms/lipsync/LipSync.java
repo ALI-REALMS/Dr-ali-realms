@@ -174,7 +174,7 @@ public class LipSync
 
             if (!s.equals(cur) && (cur == null || t - lastTick >= hold || s.equals(idle)))
             {
-                tk.add(t - off);
+                tk.add(Math.max(0, Math.round((t - off) * c.stretch.get() / 100F) + c.shift.get()));
                 sh.add(s);
                 cur = s;
                 lastTick = t;
@@ -313,6 +313,9 @@ public class LipSync
         String pn = c.preset.get().trim().isEmpty() ? "lipsync" : c.preset.get().trim();
 
         PresetManager.KEYFRAMES.save(pn, root);
+
+        /* the clip lasts as long as the speech */
+        c.duration.set(Math.max(1, Math.round((ticks - off) * c.stretch.get() / 100F) + Math.max(0, c.shift.get())));
 
         return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and pick it at the tick where the audio starts.";
     }
