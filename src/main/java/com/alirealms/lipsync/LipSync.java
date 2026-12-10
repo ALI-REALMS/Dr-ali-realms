@@ -158,13 +158,35 @@ public class LipSync
             }
         }
 
+        /* adaptive levels: a noise floor, a silence limit above it, and the level of each tick compared to the
+         * loudest sound around it, so quiet words still move the mouth and silence always closes it */
+        float[] sorted = rms.clone();
+
+        java.util.Arrays.sort(sorted);
+
+        float floor = sorted[(int) (sorted.length * 0.1F)];
+        float silence = Math.max(floor * 1.6F, peak * 0.04F) / Math.max(0.2F, c.sens.get());
+        float[] lvl = new float[ticks];
+
+        for (int t = 0; t < ticks; t++)
+        {
+            float lm = 0;
+
+            for (int q = Math.max(0, t - 20); q < Math.min(ticks, t + 21); q++)
+            {
+                lm = Math.max(lm, rms[q]);
+            }
+
+            lvl[t] = Math.min(1F, rms[t] / Math.max(lm, peak * 0.35F));
+        }
+
         int off = c.skip.get();
 
         if (off < 0)
         {
             off = 0;
 
-            while (off < ticks - 1 && rms[off] / peak < thr)
+            while (off < ticks - 1 && rms[off] < silence)
             {
                 off++;
             }
@@ -172,10 +194,10 @@ public class LipSync
 
         for (int t = off; t < ticks; t++)
         {
-            float l = rms[t] / peak;
+            float l = lvl[t];
             String s;
 
-            if (l < thr)
+            if (rms[t] < silence)
             {
                 s = idle;
             }
@@ -207,7 +229,7 @@ public class LipSync
                 /* nothing: idle already is the closed mouth */
             }
 
-            if (!s.equals(cur) && (cur == null || t - lastTick >= hold || s.equals(idle)))
+            if (!s.equals(cur) && (cur == null || t - lastTick >= hold || s.equals(idle) || cur.equals(idle)))
             {
                 tk.add(Math.max(0, Math.round((t - off) * c.stretch.get() / 100F) + c.shift.get()));
                 sh.add(s);
