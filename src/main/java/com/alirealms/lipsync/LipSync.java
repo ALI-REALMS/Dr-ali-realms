@@ -216,7 +216,7 @@ public class LipSync
             MapType k = new MapType();
 
             k.putFloat("duration", 0F);
-            k.putString("interp", pose ? "cubic_out" : "linear");
+            k.putString("interp", "constant");
             k.putFloat("tick", tk.get(i));
 
             if (pose)
