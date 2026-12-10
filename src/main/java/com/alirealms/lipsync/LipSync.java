@@ -209,6 +209,16 @@ public class LipSync
             }
         }
 
+        java.util.Set<String> allBones = new java.util.LinkedHashSet<>();
+
+        if (pose)
+        {
+            for (String pn : poses.keys())
+            {
+                allBones.addAll(bonesOf(poses.get(pn)).keys());
+            }
+        }
+
         ListType list = new ListType();
 
         for (int i = 0; i < tk.size(); i++)
@@ -221,20 +231,43 @@ public class LipSync
 
             if (pose)
             {
-                mchorse.bbs_mod.data.types.BaseType pv = poses.get(sh.get(i)).copy();
+                /* every keyframe lists EVERY bone of the model: the wanted one with its pose, all the others reset,
+                 * otherwise BBS keeps the bones of the previous keyframe and the shapes pile up in one place */
+                MapType full = new MapType();
+                MapType mine = bonesOf(poses.get(sh.get(i)));
 
-                if (pv.isMap() && pv.asMap().has("pose"))
+                for (String bone : allBones)
                 {
-                    k.put("value", pv);
-                }
-                else
-                {
-                    MapType v = new MapType();
+                    if (mine.has(bone))
+                    {
+                        full.put(bone, mine.get(bone).copy());
+                    }
+                    else
+                    {
+                        MapType d = new MapType();
+                        ListType z = new ListType();
+                        ListType o = new ListType();
 
-                    v.putBool("static", false);
-                    v.put("pose", pv);
-                    k.put("value", v);
+                        for (int q = 0; q < 3; q++)
+                        {
+                            z.addFloat(0F);
+                            o.addFloat(1F);
+                        }
+
+                        d.put("r2", z.copy());
+                        d.put("r", z.copy());
+                        d.put("s", o);
+                        d.put("t", z.copy());
+                        d.putFloat("fix", 0F);
+                        full.put(bone, d);
+                    }
                 }
+
+                MapType v = new MapType();
+
+                v.putBool("static", false);
+                v.put("pose", full);
+                k.put("value", v);
             }
             else
             {
@@ -417,5 +450,23 @@ public class LipSync
         }
 
         return null;
+    }
+
+    /** the bone map of a pose entry ({static,pose:{bones}} or the bones directly) */
+    private static MapType bonesOf(mchorse.bbs_mod.data.types.BaseType t)
+    {
+        if (t != null && t.isMap())
+        {
+            MapType m = t.asMap();
+
+            if (m.has("pose") && m.get("pose").isMap())
+            {
+                return m.get("pose").asMap();
+            }
+
+            return m;
+        }
+
+        return new MapType();
     }
 }
