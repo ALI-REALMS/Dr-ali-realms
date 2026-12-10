@@ -123,6 +123,41 @@ public class LipSync
             role[i] = i < nm.length && !nm[i].trim().isEmpty() ? nm[i].trim() : role[i];
         }
 
+        /* emotion: the loud / medium shapes are replaced by the extra shapes of the _plus model */
+        if (c.mode.get() == 1 && c.emotion.get() != 0)
+        {
+            try
+            {
+                File ef = new File(BBSMod.getAssetsFolder(), "models/" + c.modelPath.get().trim() + "/poses.json");
+                mchorse.bbs_mod.data.types.BaseType eb = ef.isFile() ? mchorse.bbs_mod.data.DataToString.read(ef) : null;
+
+                if (eb != null && eb.isMap())
+                {
+                    MapType ep = eb.asMap();
+                    String[][] map = {
+                        {},
+                        {"Shout", "Angry", "Angry", "Angry", "Angry", "Angry"},
+                        {"Grin", "Smile", "Grin", "Smile", null, null},
+                        {"Cry", "Sad", "Sad", "Sad", "Sad", null},
+                        {"Shout", "Shout", null, null, null, null}
+                    };
+                    String[] m = map[c.emotion.get()];
+
+                    for (int i = 0; i < 6; i++)
+                    {
+                        if (m[i] != null && ep.has(m[i]))
+                        {
+                            role[i] = m[i];
+                        }
+                    }
+                }
+            }
+            catch (Throwable e)
+            {
+                /* keep the normal shapes */
+            }
+        }
+
         int off = c.skip.get();
 
         if (off < 0)

@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 public class UILipSyncClip extends UIClip<LipSyncClip>
 {
     public UITextbox file, idle, names, modelPath, shapes, preset;
-    public UIButton mode, generate;
+    public UIButton mode, generate, emo, build;
     public UITrackpad part, sens, hold, skip, shift, stretch;
 
     public UILipSyncClip(LipSyncClip clip, IUIClipsDelegate editor)
@@ -60,6 +60,13 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         }
     }
 
+    private String emoLabel()
+    {
+        String[] n = {"normal", "angry", "happy", "sad", "shout"};
+
+        return "Emotion of the speech: " + n[this.clip.emotion.get()] + " - click to change";
+    }
+
     private String modeLabel()
     {
         return this.clip.mode.get() == 0 ? "Mode: texture (Mouth model) - click to change" : "Mode: pose (Mouth RIG) - click to change";
@@ -87,6 +94,14 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         this.sens = this.f(c.sens, "Sensitivity (higher = the mouth opens on quieter sounds)", 0.2, 5);
         this.hold = this.i(c.hold, "Shortest time of a shape (ticks)", 1, 10);
         this.skip = this.i(c.skip, "Ticks cut from the start (-1 = cut the silence, 0 = none)", -1, 2000);
+        this.emo = new UIButton(IKey.raw(this.emoLabel()), (bt) ->
+        {
+            c.emotion.set((c.emotion.get() + 1) % 5);
+            bt.label = IKey.raw(this.emoLabel());
+            this.regen(false);
+        });
+        this.build = new UIButton(IKey.raw("Build the mouth model with the extra shapes (adds _plus)"), (bt) ->
+            this.getContext().notifyInfo(IKey.raw(ExtraShapes.build(c.modelPath.get()))));
         this.shift = this.i(c.shift, "Timing shift in ticks (negative = mouth earlier, positive = later)", -200, 200);
         this.stretch = this.i(c.stretch, "Timing speed in percent (100 = same as the audio)", 50, 200);
         this.generate = new UIButton(IKey.raw("Generate the lip sync preset from the audio"), (bt) -> this.regen(true));
@@ -132,6 +147,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
 
         this.panels.add(this.section(IKey.raw("Audio file name (wav / ogg inside the BBS audio folder, e.g. voice.wav)"), this.file));
         this.panels.add(this.section(IKey.raw("Mouth model. Names: loud, medium, soft sharp, loud sharp, round, small (the poses / images of your mouth)"), this.mode, this.part, this.idle, this.names, this.modelPath, this.shapes));
+        this.panels.add(this.section(IKey.raw("Emotion (extra shapes: angry, shout, grin, cry...)"), this.build, this.emo));
         this.panels.add(this.section(IKey.raw("Analysis"), this.sens, this.hold, this.skip, this.shift, this.stretch));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }

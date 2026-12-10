@@ -39,6 +39,8 @@ public class LipSyncClip extends CameraClip
     public final ValueInt shift = new ValueInt("shift", 0, -200, 200);
     /** timing scale in percent (100 = same speed as the audio) */
     public final ValueInt stretch = new ValueInt("stretch", 100, 50, 200);
+    /** 0 normal, 1 angry, 2 happy, 3 sad, 4 shout: which extra shapes the loud / medium speech uses (needs the _plus model) */
+    public final ValueInt emotion = new ValueInt("emotion", 0, 0, 4);
     public final ValueInt skip = new ValueInt("skip", -1, -1, 2000);
 
     public LipSyncClip()
@@ -56,6 +58,7 @@ public class LipSyncClip extends CameraClip
         this.add(this.sens);
         this.add(this.hold);
         this.add(this.skip);
+        this.add(this.emotion);
         this.add(this.shift);
         this.add(this.stretch);
 
