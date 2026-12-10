@@ -1,4 +1,4 @@
-package com.alirealms.lipsync;
+package com.alirealms.animctl;
 
 import mchorse.bbs_mod.ui.film.UIClips;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderer;

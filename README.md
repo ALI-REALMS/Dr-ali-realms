@@ -1,14 +1,9 @@
-# BBS Lip Sync (addon for the BBS mod)
+# BBS Animation Control (addon for the BBS mod)
 
-An independent BBS addon (mod id `bbslipsync`, Minecraft 1.21.1, Fabric). It is not related to impactfx.
+An independent BBS addon (mod id `bbsanimctl`, Minecraft 1.21.1, Fabric).
 
 ## Use
-1. Put a wav or ogg file in the BBS audio folder.
-2. Put the `Mouth` or `Mouth RIG` model of [bbs-lip-sync](https://github.com/Wemppy4/bbs-lip-sync) in your BBS models folder and attach it to the `Head` bone of the character.
-3. In a film add the **Lip Sync** clip, write the audio file name, choose texture (Mouth) or pose (Mouth RIG), then press **Generate**.
-4. A keyframe preset is saved. In the `texture` (or `pose`) track put the cursor on the tick where the audio starts, right click, Presets, and pick it.
-
-The mouth is chosen from the loudness and sharpness of the voice, so it works with any language (no speech recognition).
-
-## Credits
-Idea and mouth models: bbs-lip-sync by Wemppy4.
+1. In a film add the **Walk Control** clip.
+2. Write the bone names of your model (left/right leg and arm; the Model editor shows them).
+3. Set the speed and swing of the legs and of the arms. Arms swing 0 = frozen, legs keep walking.
+4. Press **Build the walk preset**. In the replay, right-click the `pose` (or `pose overlay`) track where the walk should start, View presets, and pick it.

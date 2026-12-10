@@ -18,5 +18,5 @@ jobs:
         run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: bbslipsync-mc1.21.1
+          name: bbsanimctl-mc1.21.1
           path: build/libs/*.jar

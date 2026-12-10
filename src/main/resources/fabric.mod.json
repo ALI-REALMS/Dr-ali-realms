@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "bbslipsync",
+  "id": "bbsanimctl",
   "version": "${version}",
-  "name": "BBS Lip Sync (addon)",
-  "description": "Lip Sync clip for BBS: analyses an audio file and saves a keyframe preset that moves a mouth model. Idea of the tool: bbs-lip-sync by Wemppy4.",
+  "name": "BBS Animation Control (addon)",
+  "description": "Walk Control clip for BBS: builds a walk cycle keyframe preset with separate speed and swing for legs and arms (arms can be frozen).",
   "authors": [
     "ALI-REALMS"
   ],
@@ -11,7 +11,7 @@
   "environment": "client",
   "entrypoints": {
     "bbs-addon": [
-      "com.alirealms.lipsync.LipSyncAddon"
+      "com.alirealms.animctl.AnimCtlAddon"
     ]
   },
   "depends": {

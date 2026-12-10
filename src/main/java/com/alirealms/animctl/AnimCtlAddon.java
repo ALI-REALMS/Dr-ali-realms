@@ -1,4 +1,4 @@
-package com.alirealms.lipsync;
+package com.alirealms.animctl;
 
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
@@ -11,28 +11,28 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-/** BBS Lip Sync: an addon with one clip that turns an audio file into mouth keyframes. */
-public class LipSyncAddon implements BBSAddonMod
+/** BBS Animation Control: a clip that builds a walk cycle keyframe preset with separate speed and size for legs and arms. */
+public class AnimCtlAddon implements BBSAddonMod
 {
-    public static final Link ID = new Link("bbslipsync", "lip_sync");
-    public static final String LABEL = "Lip Sync";
+    public static final Link ID = new Link("bbsanimctl", "walk_control");
+    public static final String LABEL = "Walk Control";
 
     @Subscribe
     public void registerClips(RegisterCameraClipsEvent event)
     {
-        event.factory.register(ID, LipSyncClip.class, new ClipFactoryData(Icons.SOUND, 0xFF7043));
+        event.factory.register(ID, AnimCtlClip.class, new ClipFactoryData(Icons.POSE, 0x26A69A));
     }
 
     @Subscribe
     public void registerRenderers(RegisterClipRenderersEvent event)
     {
-        event.register(LipSyncClip.class, new UILabelRenderer<LipSyncClip>(LABEL));
+        event.register(AnimCtlClip.class, new UILabelRenderer<AnimCtlClip>(LABEL));
     }
 
     @Subscribe
     public void registerPanels(RegisterClipPanelsEvent event)
     {
-        event.register(LipSyncClip.class, UILipSyncClip::new);
+        event.register(AnimCtlClip.class, UIAnimCtlClip::new);
     }
 
     @Subscribe

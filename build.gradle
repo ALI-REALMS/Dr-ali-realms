@@ -4,7 +4,7 @@ plugins {
 
 version = project.mod_version
 group = 'com.alirealms'
-base { archivesName = "bbslipsync-mc${project.minecraft_version}" }
+base { archivesName = "bbsanimctl-mc${project.minecraft_version}" }
 
 repositories {
     maven { url = 'https://maven.fabricmc.net/' }
