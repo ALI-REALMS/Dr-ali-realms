@@ -34,6 +34,8 @@ public class LipSyncClip extends CameraClip
     public final ValueFloat sens = new ValueFloat("sens", 1F, 0.2F, 5F);
     /** shortest time a shape stays, in ticks */
     public final ValueInt hold = new ValueInt("hold", 2, 1, 10);
+    /** ticks cut from the start of the audio: -1 = cut the silence before the first sound (BBS shows the waveform from the first sound) */
+    public final ValueInt skip = new ValueInt("skip", -1, -1, 2000);
 
     public LipSyncClip()
     {
@@ -49,6 +51,7 @@ public class LipSyncClip extends CameraClip
         this.add(this.part);
         this.add(this.sens);
         this.add(this.hold);
+        this.add(this.skip);
 
         this.title.set(LipSyncAddon.LABEL);
         this.duration.set(100);

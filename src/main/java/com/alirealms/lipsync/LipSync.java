@@ -123,7 +123,19 @@ public class LipSync
             role[i] = i < nm.length && !nm[i].trim().isEmpty() ? nm[i].trim() : role[i];
         }
 
-        for (int t = 0; t < ticks; t++)
+        int off = c.skip.get();
+
+        if (off < 0)
+        {
+            off = 0;
+
+            while (off < ticks - 1 && rms[off] / peak < thr)
+            {
+                off++;
+            }
+        }
+
+        for (int t = off; t < ticks; t++)
         {
             float l = rms[t] / peak;
             String s;
@@ -162,7 +174,7 @@ public class LipSync
 
             if (!s.equals(cur) && (cur == null || t - lastTick >= hold || s.equals(idle)))
             {
-                tk.add(t);
+                tk.add(t - off);
                 sh.add(s);
                 cur = s;
                 lastTick = t;
@@ -302,7 +314,7 @@ public class LipSync
 
         PresetManager.KEYFRAMES.save(pn, root);
 
-        return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", ticks / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and pick it at the tick where the audio starts.";
+        return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and pick it at the tick where the audio starts.";
     }
 
     /** a tolerant RIFF reader: walks the chunks (LIST, fact, ... are skipped), handles PCM 8/16/24/32 bit, float 32 and extensible; returns the sample rate and a mono signal */
