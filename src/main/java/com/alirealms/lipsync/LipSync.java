@@ -181,6 +181,14 @@ public class LipSync
             }
         }
 
+        /* BBS pastes a preset so its first keyframe lands where you click; a closed-mouth keyframe at tick 0
+         * keeps the timing shift (delay) meaningful */
+        if (!tk.isEmpty() && tk.get(0) > 0)
+        {
+            tk.add(0, 0);
+            sh.add(0, idle);
+        }
+
         boolean pose = c.mode.get() == 1;
         MapType poses = null;
 
@@ -317,7 +325,7 @@ public class LipSync
         /* the clip lasts as long as the speech */
         c.duration.set(Math.max(1, Math.round((ticks - off) * c.stretch.get() / 100F) + Math.max(0, c.shift.get())));
 
-        return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and pick it at the tick where the audio starts.";
+        return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and right-click the track EXACTLY at the start of the waveform (tick 0 of the audio) and pick it: BBS puts the first keyframe where you click.";
     }
 
     /** a tolerant RIFF reader: walks the chunks (LIST, fact, ... are skipped), handles PCM 8/16/24/32 bit, float 32 and extensible; returns the sample rate and a mono signal */
