@@ -279,10 +279,10 @@ public class LipSync
             {
                 /* hold the previous shape until one tick before the change, so even if the pose track blends
                  * the keyframes the shapes do not slide in and out of the head */
-                MapType hold = prev.copy().asMap();
+                MapType keep = prev.copy().asMap();
 
-                hold.putFloat("tick", tk.get(i) - 1);
-                list.add(hold);
+                keep.putFloat("tick", tk.get(i) - 1);
+                list.add(keep);
             }
 
             list.add(k);
