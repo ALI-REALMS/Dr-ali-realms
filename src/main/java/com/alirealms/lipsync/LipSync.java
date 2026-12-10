@@ -220,6 +220,7 @@ public class LipSync
         }
 
         ListType list = new ListType();
+        MapType prev = null;
 
         for (int i = 0; i < tk.size(); i++)
         {
@@ -274,7 +275,18 @@ public class LipSync
                 k.putString("value", c.shapes.get() + sh.get(i));
             }
 
+            if (pose && prev != null && tk.get(i) - tk.get(i - 1) > 1)
+            {
+                /* hold the previous shape until one tick before the change, so even if the pose track blends
+                 * the keyframes the shapes do not slide in and out of the head */
+                MapType hold = prev.copy().asMap();
+
+                hold.putFloat("tick", tk.get(i) - 1);
+                list.add(hold);
+            }
+
             list.add(k);
+            prev = k;
         }
 
         MapType track = new MapType();
