@@ -170,6 +170,45 @@ public class LipSync
         }
 
         boolean pose = c.mode.get() == 1;
+        MapType poses = null;
+
+        if (pose)
+        {
+            File pf = new File(BBSMod.getAssetsFolder(), "models/" + c.modelPath.get().trim() + "/poses.json");
+
+            if (!pf.isFile())
+            {
+                return "poses.json not found: " + pf.getPath() + " (write the mouth model folder inside the BBS models folder, e.g. Mouth/wemppy_mouth)";
+            }
+
+            mchorse.bbs_mod.data.types.BaseType bt = mchorse.bbs_mod.data.DataToString.read(pf);
+
+            if (bt == null || !bt.isMap())
+            {
+                return "poses.json of the mouth model could not be read";
+            }
+
+            poses = bt.asMap();
+
+            for (int q = 0; q < sh.size(); q++)
+            {
+                String r = resolvePose(poses, sh.get(q));
+
+                if (r != null)
+                {
+                    sh.set(q, r);
+                }
+            }
+
+            for (String n : new java.util.LinkedHashSet<>(sh))
+            {
+                if (!poses.has(n))
+                {
+                    return "The pose \"" + n + "\" is not in " + pf.getPath() + ". Poses of this model: " + String.join(", ", poses.keys());
+                }
+            }
+        }
+
         ListType list = new ListType();
 
         for (int i = 0; i < tk.size(); i++)
@@ -182,11 +221,20 @@ public class LipSync
 
             if (pose)
             {
-                MapType v = new MapType();
+                mchorse.bbs_mod.data.types.BaseType pv = poses.get(sh.get(i)).copy();
 
-                v.putBool("static", false);
-                v.putString("pose", sh.get(i));
-                k.put("value", v);
+                if (pv.isMap() && pv.asMap().has("pose"))
+                {
+                    k.put("value", pv);
+                }
+                else
+                {
+                    MapType v = new MapType();
+
+                    v.putBool("static", false);
+                    v.put("pose", pv);
+                    k.put("value", v);
+                }
             }
             else
             {
@@ -307,5 +355,67 @@ public class LipSync
         out[0] = m;
 
         return rate;
+    }
+
+    /** maps a mouth name (A_E, O_U, B_M_P_Close...) to a pose of the model: exact, case-insensitive, then the names of the Wemppy mouth rig */
+    private static String resolvePose(MapType poses, String n)
+    {
+        if (poses.has(n))
+        {
+            return n;
+        }
+
+        for (String k : poses.keys())
+        {
+            if (k.equalsIgnoreCase(n))
+            {
+                return k;
+            }
+        }
+
+        String u = n.toUpperCase().replace(' ', '_');
+        String a = null;
+
+        if (u.startsWith("B_M_P") || u.equals("EMPTY") || u.equals("IDLE") || u.equals("CLOSE"))
+        {
+            a = "idle";
+        }
+        else if (u.startsWith("A_E") || u.equals("A") || u.equals("AI"))
+        {
+            a = "a";
+        }
+        else if (u.startsWith("T_H") || u.equals("D"))
+        {
+            a = "d";
+        }
+        else if (u.startsWith("C_D_G") || u.equals("EE"))
+        {
+            a = "ee";
+        }
+        else if (u.startsWith("O_U") || u.equals("O"))
+        {
+            a = "o";
+        }
+        else if (u.equals("R") || u.equals("U"))
+        {
+            a = "u";
+        }
+        else if (u.equals("F") || u.startsWith("F_V"))
+        {
+            a = "f";
+        }
+
+        if (a != null)
+        {
+            for (String k : poses.keys())
+            {
+                if (k.equalsIgnoreCase(a))
+                {
+                    return k;
+                }
+            }
+        }
+
+        return null;
     }
 }

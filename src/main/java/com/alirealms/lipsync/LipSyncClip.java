@@ -20,6 +20,8 @@ public class LipSyncClip extends CameraClip
     public final ValueString idle = new ValueString("idle", "B_M_P_Close");
     /** names of the six mouth shapes, separated by commas: loud open, medium, soft sharp (s, t), loud sharp (d), round (o), small (u). Default = the poses of the wemppy_mouth rig */
     public final ValueString names = new ValueString("names", "A_E,A_E,T_H,C_D_G_K_N_S_T_X_Y_Z,O_U,R");
+    /** the mouth model folder inside the BBS models folder; its poses.json holds the named poses (pose mode reads the real bone transforms from it) */
+    public final ValueString modelPath = new ValueString("modelPath", "Mouth/wemppy_mouth");
     /** BBS path of the mouth images, used only in texture mode */
     public final ValueString shapes = new ValueString("shapes", "assets:models/Mouth/Pixel shapes/");
     /** preset name */
@@ -40,6 +42,7 @@ public class LipSyncClip extends CameraClip
         this.add(this.file);
         this.add(this.idle);
         this.add(this.names);
+        this.add(this.modelPath);
         this.add(this.shapes);
         this.add(this.preset);
         this.add(this.mode);
