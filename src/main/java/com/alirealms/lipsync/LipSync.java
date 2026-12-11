@@ -572,7 +572,7 @@ public class LipSync
     }
 
     /** the bone map of a pose entry ({static,pose:{bones}} or the bones directly) */
-    private static MapType bonesOf(mchorse.bbs_mod.data.types.BaseType t)
+    static MapType bonesOf(mchorse.bbs_mod.data.types.BaseType t)
     {
         if (t != null && t.isMap())
         {

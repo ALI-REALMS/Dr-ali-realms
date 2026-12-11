@@ -56,6 +56,61 @@ public class FaceGen
         int nextSway = 0;
         int silent = 0;
         ListType list = new ListType();
+        ListType eyes = new ListType();
+        MapType poses = null;
+        String blinkName = null;
+        MapType blinkBones = new MapType();
+        String note = "";
+
+        try
+        {
+            java.io.File pf = new java.io.File(mchorse.bbs_mod.BBSMod.getAssetsFolder(), "models/" + c.eyeModel.get().trim() + "/poses.json");
+            mchorse.bbs_mod.data.types.BaseType pb = pf.isFile() ? mchorse.bbs_mod.data.DataToString.read(pf) : null;
+
+            if (pb != null && pb.isMap())
+            {
+                poses = pb.asMap();
+
+                for (String k : poses.keys())
+                {
+                    if (k.equalsIgnoreCase(c.blinkPose.get().trim()))
+                    {
+                        blinkName = k;
+                    }
+                }
+
+                if (blinkName == null)
+                {
+                    for (String k : poses.keys())
+                    {
+                        String lk = k.toLowerCase();
+
+                        if (lk.contains("blink") || lk.contains("close"))
+                        {
+                            blinkName = k;
+                            break;
+                        }
+                    }
+                }
+
+                if (blinkName != null)
+                {
+                    blinkBones = LipSync.bonesOf(poses.get(blinkName));
+                }
+                else
+                {
+                    note = " (no blink pose in the eyes model; its poses: " + String.join(", ", poses.keys()) + ")";
+                }
+            }
+            else
+            {
+                note = " (poses.json of the eyes model was not found: models/" + c.eyeModel.get().trim() + ")";
+            }
+        }
+        catch (Throwable e)
+        {
+            note = " (could not read the eyes poses)";
+        }
 
         for (int t = 0; t < n; t += 2)
         {
@@ -123,18 +178,40 @@ public class FaceGen
             ex += (tx - ex) * 0.45F;
             ey += (ty - ey) * 0.45F;
 
+            MapType epose = new MapType();
+
             if (c.eyeOn.get() == 1)
             {
-                if (!eyeL.isEmpty())
+                boolean closed = sy < 0.5F;
+
+                for (String bn : blinkBones.keys())
                 {
-                    pose.put(eyeL, bone(0, 0, 0, 1, sy, 1, ex, ey, 0));
+                    epose.put(bn, closed ? blinkBones.get(bn).copy() : bone(0, 0, 0, 1, 1, 1, 0, 0, 0));
                 }
 
-                if (!eyeR.isEmpty())
+                if (!eyeL.isEmpty() && !epose.has(eyeL))
                 {
-                    pose.put(eyeR, bone(0, 0, 0, 1, sy, 1, ex, ey, 0));
+                    epose.put(eyeL, bone(0, 0, 0, 1, 1, 1, ex, ey, 0));
+                }
+
+                if (!eyeR.isEmpty() && !epose.has(eyeR))
+                {
+                    epose.put(eyeR, bone(0, 0, 0, 1, 1, 1, ex, ey, 0));
                 }
             }
+
+            MapType ev = new MapType();
+
+            ev.putBool("static", false);
+            ev.put("pose", epose);
+
+            MapType ek = new MapType();
+
+            ek.putFloat("duration", 0F);
+            ek.putString("interp", "linear");
+            ek.putInt("tick", Math.max(0, Math.round(t * c.stretch.get() / 100F) + c.shift.get()));
+            ek.put("value", ev);
+            eyes.add(ek);
 
             MapType v = new MapType();
 
@@ -151,20 +228,43 @@ public class FaceGen
             list.add(k);
         }
 
-        MapType track = new MapType();
         String tn = c.faceTrack.get() == 1 ? "pose_overlay" : "pose";
+        String msg = "";
 
-        track.put("keyframes", list);
-        track.putString("type", "pose");
+        if (c.headOn.get() == 1)
+        {
+            MapType track = new MapType();
 
-        MapType root = new MapType();
+            track.put("keyframes", list);
+            track.putString("type", "pose");
 
-        root.put(c.facePart.get() < 0 ? tn : c.facePart.get() + "/" + tn, track);
+            MapType root = new MapType();
 
-        String pn = c.facePreset.get().trim().isEmpty() ? "lipsync_face" : c.facePreset.get().trim();
+            root.put(c.facePart.get() < 0 ? tn : c.facePart.get() + "/" + tn, track);
 
-        PresetManager.KEYFRAMES.save(pn, root);
+            String pn = c.facePreset.get().trim().isEmpty() ? "lipsync_head" : c.facePreset.get().trim();
 
-        return " Head and eyes: saved the preset \"" + pn + "\" (" + list.size() + " keyframes) for the " + tn + " track of " + (c.facePart.get() < 0 ? "the character" : "body part " + c.facePart.get()) + "; right-click that track at the same tick as the mouth.";
+            PresetManager.KEYFRAMES.save(pn, root);
+            msg += " Head: preset \"" + pn + "\" for the " + tn + " track of " + (c.facePart.get() < 0 ? "the character" : "body part " + c.facePart.get()) + ".";
+        }
+
+        if (c.eyeOn.get() == 1)
+        {
+            MapType track = new MapType();
+
+            track.put("keyframes", eyes);
+            track.putString("type", "pose");
+
+            MapType root = new MapType();
+
+            root.put(c.eyesPart.get() + "/" + tn, track);
+
+            String pn = c.eyesPreset.get().trim().isEmpty() ? "lipsync_eyes" : c.eyesPreset.get().trim();
+
+            PresetManager.KEYFRAMES.save(pn, root);
+            msg += " Eyes: preset \"" + pn + "\" for the " + tn + " track of body part " + c.eyesPart.get() + (blinkName != null ? " (blink pose \"" + blinkName + "\")" : "") + note + ".";
+        }
+
+        return msg + " Right-click each track at the same tick as the mouth.";
     }
 }

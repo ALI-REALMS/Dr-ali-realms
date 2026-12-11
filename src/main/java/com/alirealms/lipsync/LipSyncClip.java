@@ -45,8 +45,8 @@ public class LipSyncClip extends CameraClip
     public final ValueInt headOn = new ValueInt("headOn", 1, 0, 1);
     public final ValueInt eyeOn = new ValueInt("eyeOn", 1, 0, 1);
     public final ValueString headName = new ValueString("headName", "head");
-    public final ValueString eyeL = new ValueString("eyeL", "left_eye");
-    public final ValueString eyeR = new ValueString("eyeR", "right_eye");
+    public final ValueString eyeL = new ValueString("eyeL", "pupil_l");
+    public final ValueString eyeR = new ValueString("eyeR", "pupil_r");
     /** head movement in percent */
     public final ValueInt headAmp = new ValueInt("headAmp", 100, 0, 300);
     /** eye movement in percent */
@@ -57,7 +57,13 @@ public class LipSyncClip extends CameraClip
     public final ValueInt faceTrack = new ValueInt("faceTrack", 1, 0, 1);
     /** body part of the head / eyes (-1 = the character form itself) */
     public final ValueInt facePart = new ValueInt("facePart", -1, -1, 100);
-    public final ValueString facePreset = new ValueString("facePreset", "lipsync_face");
+    /** the eyes model (its poses.json can hold a blink pose) and the name of the blink pose */
+    public final ValueString eyeModel = new ValueString("eyeModel", "player/eyes_31");
+    public final ValueString blinkPose = new ValueString("blinkPose", "blink");
+    /** body part number of the eyes form (the mouth is usually 0) */
+    public final ValueInt eyesPart = new ValueInt("eyesPart", 1, 0, 100);
+    public final ValueString eyesPreset = new ValueString("eyesPreset", "lipsync_eyes");
+    public final ValueString facePreset = new ValueString("facePreset", "lipsync_head");
     public final ValueInt emotion = new ValueInt("emotion", 0, 0, 4);
     public final ValueInt skip = new ValueInt("skip", -1, -1, 2000);
 
@@ -89,6 +95,10 @@ public class LipSyncClip extends CameraClip
         this.add(this.faceTrack);
         this.add(this.facePart);
         this.add(this.facePreset);
+        this.add(this.eyeModel);
+        this.add(this.blinkPose);
+        this.add(this.eyesPart);
+        this.add(this.eyesPreset);
         this.add(this.shift);
         this.add(this.stretch);
 
