@@ -407,7 +407,9 @@ public class LipSync
         /* the clip lasts as long as the speech */
         c.duration.set(Math.max(1, Math.round((ticks - off) * c.stretch.get() / 100F) + Math.max(0, c.shift.get())));
 
-        return "Saved the preset \"" + pn + "\" (" + (pose ? "model " + mp + ", shapes: " + new java.util.LinkedHashSet<>(sh) + ", " : "") + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and right-click the track EXACTLY at the start of the waveform (tick 0 of the audio) and pick it: BBS puts the first keyframe where you click.";
+        String fm = c.faceOn.get() == 1 ? FaceGen.build(c, lvl, rms, silence, off, ticks) : "";
+
+        return "Saved the preset \"" + pn + "\" (" + (pose ? "model " + mp + ", shapes: " + new java.util.LinkedHashSet<>(sh) + ", " : "") + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and right-click the track EXACTLY at the start of the waveform (tick 0 of the audio) and pick it: BBS puts the first keyframe where you click." + fm;
     }
 
     /** a tolerant RIFF reader: walks the chunks (LIST, fact, ... are skipped), handles PCM 8/16/24/32 bit, float 32 and extensible; returns the sample rate and a mono signal */

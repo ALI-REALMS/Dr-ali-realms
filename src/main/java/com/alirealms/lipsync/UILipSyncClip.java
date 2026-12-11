@@ -12,6 +12,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 public class UILipSyncClip extends UIClip<LipSyncClip>
 {
     public UITextbox file, idle, names, modelPath, shapes, preset;
+    public UITextbox headName, eyeL, eyeR, facePreset;
+    public UIButton faceBtn, headBtn, eyeBtn, trackBtn;
+    public UITrackpad headAmp, look, blink, facePart;
     public UIButton mode, generate, emo, build;
     public UITrackpad part, sens, hold, skip, shift, stretch;
 
@@ -60,6 +63,16 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         }
     }
 
+    private String onLabel(String n, int v)
+    {
+        return n + ": " + (v == 1 ? "ON" : "OFF") + " - click to change";
+    }
+
+    private String trackLabel()
+    {
+        return this.clip.faceTrack.get() == 1 ? "Track: pose overlay (keeps the model's pose) - click to change" : "Track: pose - click to change";
+    }
+
     private String emoLabel()
     {
         String[] n = {"normal", "angry", "happy", "sad", "shout"};
@@ -94,6 +107,34 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         this.sens = this.f(c.sens, "Sensitivity (higher = the mouth opens on quieter sounds)", 0.2, 5);
         this.hold = this.i(c.hold, "Shortest time of a shape (ticks)", 1, 10);
         this.skip = this.i(c.skip, "Ticks cut from the start (-1 = cut the silence, 0 = none)", -1, 2000);
+        this.headName = this.textbox(100, c.headName);
+        this.eyeL = this.textbox(100, c.eyeL);
+        this.eyeR = this.textbox(100, c.eyeR);
+        this.facePreset = this.textbox(100, c.facePreset);
+        this.headAmp = this.i(c.headAmp, "Head movement in percent", 0, 300);
+        this.look = this.i(c.look, "Eye movement in percent", 0, 300);
+        this.blink = this.f(c.blink, "Seconds between two blinks", 0.8, 10);
+        this.facePart = this.i(c.facePart, "Body part of the head and eyes (-1 = the character itself)", -1, 100);
+        this.faceBtn = new UIButton(IKey.raw(this.onLabel("Head and eyes preset", c.faceOn.get())), (bt) ->
+        {
+            c.faceOn.set(1 - c.faceOn.get());
+            bt.label = IKey.raw(this.onLabel("Head and eyes preset", c.faceOn.get()));
+        });
+        this.headBtn = new UIButton(IKey.raw(this.onLabel("Head moves", c.headOn.get())), (bt) ->
+        {
+            c.headOn.set(1 - c.headOn.get());
+            bt.label = IKey.raw(this.onLabel("Head moves", c.headOn.get()));
+        });
+        this.eyeBtn = new UIButton(IKey.raw(this.onLabel("Eyes blink and look", c.eyeOn.get())), (bt) ->
+        {
+            c.eyeOn.set(1 - c.eyeOn.get());
+            bt.label = IKey.raw(this.onLabel("Eyes blink and look", c.eyeOn.get()));
+        });
+        this.trackBtn = new UIButton(IKey.raw(this.trackLabel()), (bt) ->
+        {
+            c.faceTrack.set(1 - c.faceTrack.get());
+            bt.label = IKey.raw(this.trackLabel());
+        });
         this.emo = new UIButton(IKey.raw(this.emoLabel()), (bt) ->
         {
             c.emotion.set((c.emotion.get() + 1) % 5);
@@ -148,6 +189,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         this.panels.add(this.section(IKey.raw("Audio file name (wav / ogg inside the BBS audio folder, e.g. voice.wav)"), this.file));
         this.panels.add(this.section(IKey.raw("Mouth model. Names: loud, medium, soft sharp, loud sharp, round, small (the poses / images of your mouth)"), this.mode, this.part, this.idle, this.names, this.modelPath, this.shapes));
         this.panels.add(this.section(IKey.raw("Emotion (extra shapes: angry, shout, grin, cry...)"), this.build, this.emo));
+        this.panels.add(this.section(IKey.raw("Head and eyes with the speech"), this.faceBtn, this.headBtn, this.eyeBtn, this.headName, this.eyeL, this.eyeR, this.headAmp, this.look, this.blink, this.facePart, this.trackBtn, this.facePreset));
         this.panels.add(this.section(IKey.raw("Analysis"), this.sens, this.hold, this.skip, this.shift, this.stretch));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }

@@ -40,6 +40,24 @@ public class LipSyncClip extends CameraClip
     /** timing scale in percent (100 = same speed as the audio) */
     public final ValueInt stretch = new ValueInt("stretch", 100, 50, 200);
     /** 0 normal, 1 angry, 2 happy, 3 sad, 4 shout: which extra shapes the loud / medium speech uses (needs the _plus model) */
+    /** also save a head / eyes preset (1 = yes) */
+    public final ValueInt faceOn = new ValueInt("faceOn", 1, 0, 1);
+    public final ValueInt headOn = new ValueInt("headOn", 1, 0, 1);
+    public final ValueInt eyeOn = new ValueInt("eyeOn", 1, 0, 1);
+    public final ValueString headName = new ValueString("headName", "head");
+    public final ValueString eyeL = new ValueString("eyeL", "left_eye");
+    public final ValueString eyeR = new ValueString("eyeR", "right_eye");
+    /** head movement in percent */
+    public final ValueInt headAmp = new ValueInt("headAmp", 100, 0, 300);
+    /** eye movement in percent */
+    public final ValueInt look = new ValueInt("look", 100, 0, 300);
+    /** seconds between two blinks */
+    public final ValueFloat blink = new ValueFloat("blink", 3.5F, 0.8F, 10F);
+    /** 0 = pose, 1 = pose overlay (keeps the model's own pose) */
+    public final ValueInt faceTrack = new ValueInt("faceTrack", 1, 0, 1);
+    /** body part of the head / eyes (-1 = the character form itself) */
+    public final ValueInt facePart = new ValueInt("facePart", -1, -1, 100);
+    public final ValueString facePreset = new ValueString("facePreset", "lipsync_face");
     public final ValueInt emotion = new ValueInt("emotion", 0, 0, 4);
     public final ValueInt skip = new ValueInt("skip", -1, -1, 2000);
 
@@ -59,6 +77,18 @@ public class LipSyncClip extends CameraClip
         this.add(this.hold);
         this.add(this.skip);
         this.add(this.emotion);
+        this.add(this.faceOn);
+        this.add(this.headOn);
+        this.add(this.eyeOn);
+        this.add(this.headName);
+        this.add(this.eyeL);
+        this.add(this.eyeR);
+        this.add(this.headAmp);
+        this.add(this.look);
+        this.add(this.blink);
+        this.add(this.faceTrack);
+        this.add(this.facePart);
+        this.add(this.facePreset);
         this.add(this.shift);
         this.add(this.stretch);
 
