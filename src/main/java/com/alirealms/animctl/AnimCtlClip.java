@@ -36,6 +36,23 @@ public class AnimCtlClip extends CameraClip
     /** length of the walk in seconds */
     public final ValueFloat seconds = new ValueFloat("seconds", 4F, 0.5F, 120F);
 
+    /** model folder inside the BBS models folder (its model.bbs.json holds the animations) */
+    public final ValueString animModel = new ValueString("animModel", "Player Actions & Stuff (1.3)/steve");
+    /** animations to change, separated by commas ("*" = all of them) */
+    public final ValueString animNames = new ValueString("animNames", "running,sprinting");
+    /** the bones that count as arms */
+    public final ValueString armBones = new ValueString("armBones", "left_arm,right_arm");
+    /** speed of the legs and the body, percent of the original */
+    public final ValueInt animLegs = new ValueInt("animLegs", 100, 10, 400);
+    /** speed of the arms, percent of the original */
+    public final ValueInt animArms = new ValueInt("animArms", 100, 10, 400);
+    /** 0 = arms as they are, 1 = arms stay still, 2 = arms swing smaller or bigger */
+    public final ValueInt armMode = new ValueInt("armMode", 0, 0, 2);
+    /** angle of the still arms in degrees */
+    public final ValueFloat armAngle = new ValueFloat("armAngle", 0F, -180F, 180F);
+    /** swing of the arms in percent when the arm mode is 2 */
+    public final ValueInt armScale = new ValueInt("armScale", 100, 0, 300);
+
     public AnimCtlClip()
     {
         super();
@@ -53,6 +70,14 @@ public class AnimCtlClip extends CameraClip
         this.add(this.armAmp);
         this.add(this.armBase);
         this.add(this.seconds);
+        this.add(this.animModel);
+        this.add(this.animNames);
+        this.add(this.armBones);
+        this.add(this.animLegs);
+        this.add(this.animArms);
+        this.add(this.armMode);
+        this.add(this.armAngle);
+        this.add(this.armScale);
     }
 
     @Override

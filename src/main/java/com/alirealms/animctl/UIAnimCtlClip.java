@@ -11,9 +11,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 
 public class UIAnimCtlClip extends UIClip<AnimCtlClip>
 {
-    public UITextbox leftLeg, rightLeg, leftArm, rightArm, preset;
-    public UIButton track, generate, freeze, legsOnly;
-    public UITrackpad part, legSpeed, legAmp, armSpeed, armAmp, armBase, seconds;
+    public UITextbox animModel, animNames, armBones, leftLeg, rightLeg, leftArm, rightArm, preset;
+    public UIButton armMode, buildModel, track, generate, freeze, legsOnly;
+    public UITrackpad animLegs, animArms, armAngle, armScale, part, legSpeed, legAmp, armSpeed, armAmp, armBase, seconds;
 
     public UIAnimCtlClip(AnimCtlClip clip, IUIClipsDelegate editor)
     {
@@ -33,6 +33,13 @@ public class UIAnimCtlClip extends UIClip<AnimCtlClip>
     private String trackLabel()
     {
         return this.clip.track.get() == 0 ? "Track: pose - click to change" : "Track: pose overlay (keeps the model's own pose) - click to change";
+    }
+
+    private String armLabel()
+    {
+        String[] n = {"Arms: as the model has them", "Arms: STILL (only the legs move)", "Arms: swing bigger or smaller"};
+
+        return n[this.clip.armMode.get()] + " - click to change";
     }
 
     private void regen()
@@ -86,6 +93,20 @@ public class UIAnimCtlClip extends UIClip<AnimCtlClip>
             this.armSpeed.setValue(c.legSpeed.get());
         });
         this.generate = new UIButton(IKey.raw("Build the walk preset"), (bt) -> this.regen());
+        this.animModel = this.textbox(200, c.animModel);
+        this.animNames = this.textbox(200, c.animNames);
+        this.armBones = this.textbox(200, c.armBones);
+        this.animLegs = this.i(c.animLegs, "Legs and body speed in percent (100 = original)", 10, 400);
+        this.animArms = this.i(c.animArms, "Arms speed in percent (100 = original)", 10, 400);
+        this.armAngle = this.f(c.armAngle, "Still arms: angle in degrees", -180, 180);
+        this.armScale = this.i(c.armScale, "Arms swing size in percent (arm mode 2)", 0, 300);
+        this.armMode = new UIButton(IKey.raw(this.armLabel()), (bt) ->
+        {
+            c.armMode.set((c.armMode.get() + 1) % 3);
+            bt.label = IKey.raw(this.armLabel());
+        });
+        this.buildModel = new UIButton(IKey.raw("Build the model with the changed animation (adds _custom)"), (bt) ->
+            this.getContext().notifyInfo(IKey.raw(AnimEdit.build(c))));
     }
 
     @Override
@@ -93,6 +114,7 @@ public class UIAnimCtlClip extends UIClip<AnimCtlClip>
     {
         super.registerPanels();
 
+        this.panels.add(this.section(IKey.raw("The model's own animations (running, sprinting...)"), this.animModel, this.animNames, this.armBones, this.animLegs, this.animArms, this.armMode, this.armAngle, this.armScale, this.buildModel));
         this.panels.add(this.section(IKey.raw("Bone names of the model (Model editor shows them)"), this.leftLeg, this.rightLeg, this.leftArm, this.rightArm));
         this.panels.add(this.section(IKey.raw("Where"), this.part, this.track));
         this.panels.add(this.section(IKey.raw("Legs"), this.legSpeed, this.legAmp));
