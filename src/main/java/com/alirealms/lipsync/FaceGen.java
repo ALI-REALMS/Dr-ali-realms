@@ -53,6 +53,7 @@ public class FaceGen
         float tYaw = 0, tRoll = 0;
         float ex = 0, ey = 0, tx = 0, ty = 0;
         int nextLook = 10;
+        int nextLookPose = 10;
         int nextSway = 0;
         int silent = 0;
         ListType list = new ListType();
@@ -60,11 +61,14 @@ public class FaceGen
         MapType poses = null;
         String blinkName = null;
         MapType blinkBones = new MapType();
+        java.util.List<String> lookNames = new java.util.ArrayList<>();
+        java.util.Set<String> allBones = new java.util.LinkedHashSet<>();
         String note = "";
 
         try
         {
-            java.io.File pf = new java.io.File(mchorse.bbs_mod.BBSMod.getAssetsFolder(), "models/" + c.eyeModel.get().trim() + "/poses.json");
+            java.io.File dir = new java.io.File(mchorse.bbs_mod.BBSMod.getAssetsFolder(), "models/" + c.eyeModel.get().trim());
+            java.io.File pf = new java.io.File(dir, "poses.json");
             mchorse.bbs_mod.data.types.BaseType pb = pf.isFile() ? mchorse.bbs_mod.data.DataToString.read(pf) : null;
 
             if (pb != null && pb.isMap())
@@ -85,7 +89,7 @@ public class FaceGen
                     {
                         String lk = k.toLowerCase();
 
-                        if (lk.contains("blink") || lk.contains("close"))
+                        if (lk.contains("blink") || lk.contains("close") || lk.contains("shut") || lk.contains("sleep"))
                         {
                             blinkName = k;
                             break;
@@ -93,24 +97,75 @@ public class FaceGen
                     }
                 }
 
+                String wanted = c.lookPoses.get().trim();
+
+                for (String k : poses.keys())
+                {
+                    String lk = k.toLowerCase();
+
+                    if (k.equals(blinkName))
+                    {
+                        continue;
+                    }
+
+                    if (!wanted.isEmpty())
+                    {
+                        for (String w : wanted.split(","))
+                        {
+                            if (w.trim().equalsIgnoreCase(k))
+                            {
+                                lookNames.add(k);
+                            }
+                        }
+                    }
+                    else if (lk.contains("look") || lk.contains("left") || lk.contains("right") || lk.contains("up") || lk.contains("down") || lk.contains("side"))
+                    {
+                        lookNames.add(k);
+                    }
+                }
+
                 if (blinkName != null)
                 {
                     blinkBones = LipSync.bonesOf(poses.get(blinkName));
+                    allBones.addAll(blinkBones.keys());
                 }
-                else
+
+                for (String k : lookNames)
                 {
-                    note = " (no blink pose in the eyes model, so the whole eyes squash shut; its poses: " + String.join(", ", poses.keys()) + ")";
+                    allBones.addAll(LipSync.bonesOf(poses.get(k)).keys());
+                }
+
+                if (blinkName == null)
+                {
+                    note += " No blink pose found (write its name in \"Blink pose\"). Poses of the eyes model: " + String.join(", ", poses.keys()) + ".";
+                }
+
+                if (lookNames.isEmpty())
+                {
+                    note += " No looking poses found, the pupils slide instead (or write them in \"Looking poses\").";
                 }
             }
             else
             {
-                note = " (poses.json of the eyes model was not found: models/" + c.eyeModel.get().trim() + ")";
+                note = " poses.json of the eyes model was not found: " + dir.getPath() + " (write the eyes model folder in \"Eyes model\").";
+            }
+
+            java.io.File mf = new java.io.File(dir, "model.bbs.json");
+            mchorse.bbs_mod.data.types.BaseType mb = mf.isFile() ? mchorse.bbs_mod.data.DataToString.read(mf) : null;
+
+            if (mb != null && mb.isMap() && mb.asMap().has("animations") && !mb.asMap().getMap("animations").keys().isEmpty())
+            {
+                note += " The model also has animations: " + String.join(", ", mb.asMap().getMap("animations").keys()) + ".";
             }
         }
         catch (Throwable e)
         {
-            note = " (could not read the eyes poses)";
+            note = " could not read the eyes poses (" + e + ").";
         }
+
+        boolean lids = c.lidDown.get() != 0F || c.lidUp.get() != 0F;
+        String prevGaze = null, curGaze = null;
+        float mix = 1F;
 
         for (int t = 0; t < n; t += 2)
         {
@@ -183,31 +238,54 @@ public class FaceGen
 
             if (c.eyeOn.get() == 1)
             {
-                /* the lids slide together: the upper ones down, the lower ones up */
-                for (String bn : c.lidTop.get().split(","))
+                if (t >= nextLookPose)
                 {
-                    if (!bn.trim().isEmpty())
+                    prevGaze = curGaze;
+                    curGaze = (lookNames.isEmpty() || rnd.nextInt(100) < 35) ? null : lookNames.get(rnd.nextInt(lookNames.size()));
+                    mix = 0F;
+                    nextLookPose = t + 16 + rnd.nextInt(44);
+                }
+
+                mix = Math.min(1F, mix + 0.5F);
+
+                MapType gz = lerp(prevGaze == null ? null : LipSync.bonesOf(poses.get(prevGaze)), curGaze == null ? null : LipSync.bonesOf(poses.get(curGaze)), mix, allBones);
+                MapType bl = lerp(null, blinkBones, amt, allBones);
+
+                for (String bn : allBones)
+                {
+                    epose.put(bn, blinkBones.has(bn) && amt > 0 ? bl.get(bn) : gz.get(bn));
+                }
+
+                if (lookNames.isEmpty())
+                {
+                    if (!eyeL.isEmpty() && !epose.has(eyeL))
                     {
-                        epose.put(bn.trim(), bone(0, 0, 0, 1, 1, 1, 0, -c.lidDown.get() * amt, 0));
+                        epose.put(eyeL, bone(0, 0, 0, 1, 1, 1, ex, ey, 0));
+                    }
+
+                    if (!eyeR.isEmpty() && !epose.has(eyeR))
+                    {
+                        epose.put(eyeR, bone(0, 0, 0, 1, 1, 1, ex, ey, 0));
                     }
                 }
 
-                for (String bn : c.lidBottom.get().split(","))
+                if (lids && amt > 0)
                 {
-                    if (!bn.trim().isEmpty())
+                    for (String bn : c.lidTop.get().split(","))
                     {
-                        epose.put(bn.trim(), bone(0, 0, 0, 1, 1, 1, 0, c.lidUp.get() * amt, 0));
+                        if (!bn.trim().isEmpty())
+                        {
+                            epose.put(bn.trim(), bone(0, 0, 0, 1, 1, 1, 0, -c.lidDown.get() * amt, 0));
+                        }
                     }
-                }
 
-                if (!eyeL.isEmpty() && !epose.has(eyeL))
-                {
-                    epose.put(eyeL, bone(0, 0, 0, 1, 1, 1, ex, ey, 0));
-                }
-
-                if (!eyeR.isEmpty() && !epose.has(eyeR))
-                {
-                    epose.put(eyeR, bone(0, 0, 0, 1, 1, 1, ex, ey, 0));
+                    for (String bn : c.lidBottom.get().split(","))
+                    {
+                        if (!bn.trim().isEmpty())
+                        {
+                            epose.put(bn.trim(), bone(0, 0, 0, 1, 1, 1, 0, c.lidUp.get() * amt, 0));
+                        }
+                    }
                 }
             }
 
@@ -273,9 +351,53 @@ public class FaceGen
             String pn = c.eyesPreset.get().trim().isEmpty() ? "lipsync_eyes" : c.eyesPreset.get().trim();
 
             PresetManager.KEYFRAMES.save(pn, root);
-            msg += " Eyes: preset \"" + pn + "\" for the pose track of body part " + c.eyesPart.get() + " (lids: " + c.lidTop.get() + " down " + c.lidDown.get() + ", " + c.lidBottom.get() + " up " + c.lidUp.get() + ").";
+            msg += " Eyes: preset \"" + pn + "\" for the pose track of body part " + c.eyesPart.get() + " (blink pose: " + blinkName + ", looking poses: " + lookNames + ")." + note;
         }
 
         return msg + " Right-click each track at the same tick as the mouth.";
+    }
+
+    private static float num(MapType m, String key, int i, float def)
+    {
+        if (m != null && m.has(key) && m.get(key).isList() && m.getList(key).size() > i)
+        {
+            return (float) m.getList(key).getDouble(i);
+        }
+
+        return def;
+    }
+
+    /** blends two sets of bone transforms (a missing bone is the rest pose) */
+    private static MapType lerp(MapType a, MapType b, float m, java.util.Set<String> all)
+    {
+        MapType out = new MapType();
+
+        for (String bn : all)
+        {
+            MapType ba = a != null && a.has(bn) ? a.getMap(bn) : null;
+            MapType bb = b != null && b.has(bn) ? b.getMap(bn) : null;
+            MapType r = new MapType();
+
+            for (String key : new String[] {"r", "r2", "t", "s"})
+            {
+                float def = key.equals("s") ? 1F : 0F;
+                ListType l = new ListType();
+
+                for (int i = 0; i < 3; i++)
+                {
+                    float x = num(ba, key, i, def);
+                    float y = num(bb, key, i, def);
+
+                    l.addFloat(x + (y - x) * m);
+                }
+
+                r.put(key, l);
+            }
+
+            r.putFloat("fix", 0F);
+            out.put(bn, r);
+        }
+
+        return out;
     }
 }

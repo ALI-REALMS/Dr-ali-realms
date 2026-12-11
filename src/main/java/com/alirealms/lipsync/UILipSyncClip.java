@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 public class UILipSyncClip extends UIClip<LipSyncClip>
 {
     public UITextbox file, idle, names, modelPath, shapes, preset;
-    public UITextbox lidTop, lidBottom, eyeModel, blinkPose, eyesPreset, headName, eyeL, eyeR, facePreset;
+    public UITextbox lookPoses, lidTop, lidBottom, eyeModel, blinkPose, eyesPreset, headName, eyeL, eyeR, facePreset;
     public UIButton faceBtn, headBtn, eyeBtn, trackBtn;
     public UITrackpad lidDown, lidUp, eyesPart, headAmp, look, blink, facePart;
     public UIButton mode, generate, emo, build;
@@ -108,6 +108,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         this.hold = this.i(c.hold, "Shortest time of a shape (ticks)", 1, 10);
         this.skip = this.i(c.skip, "Ticks cut from the start (-1 = cut the silence, 0 = none)", -1, 2000);
         this.eyeModel = this.textbox(100, c.eyeModel);
+        this.lookPoses = this.textbox(200, c.lookPoses);
         this.lidTop = this.textbox(100, c.lidTop);
         this.lidBottom = this.textbox(100, c.lidBottom);
         this.lidDown = this.f(c.lidDown, "Upper eyelids slide down by (negative = up)", -20, 20);
@@ -197,7 +198,7 @@ public class UILipSyncClip extends UIClip<LipSyncClip>
         this.panels.add(this.section(IKey.raw("Audio file name (wav / ogg inside the BBS audio folder, e.g. voice.wav)"), this.file));
         this.panels.add(this.section(IKey.raw("Mouth model. Names: loud, medium, soft sharp, loud sharp, round, small (the poses / images of your mouth)"), this.mode, this.part, this.idle, this.names, this.modelPath, this.shapes));
         this.panels.add(this.section(IKey.raw("Emotion (extra shapes: angry, shout, grin, cry...)"), this.build, this.emo));
-        this.panels.add(this.section(IKey.raw("Head and eyes with the speech"), this.faceBtn, this.headBtn, this.eyeBtn, this.headName, this.facePart, this.headAmp, this.facePreset, this.eyeModel, this.lidTop, this.lidBottom, this.lidDown, this.lidUp, this.eyeL, this.eyeR, this.eyesPart, this.look, this.blink, this.eyesPreset, this.trackBtn));
+        this.panels.add(this.section(IKey.raw("Head and eyes with the speech"), this.faceBtn, this.headBtn, this.eyeBtn, this.headName, this.facePart, this.headAmp, this.facePreset, this.eyeModel, this.blinkPose, this.lookPoses, this.lidTop, this.lidBottom, this.lidDown, this.lidUp, this.eyeL, this.eyeR, this.eyesPart, this.look, this.blink, this.eyesPreset, this.trackBtn));
         this.panels.add(this.section(IKey.raw("Analysis"), this.sens, this.hold, this.skip, this.shift, this.stretch));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }

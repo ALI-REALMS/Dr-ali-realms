@@ -61,8 +61,9 @@ public class LipSyncClip extends CameraClip
     /** the upper and the lower eyelid bones, and how far they slide when the eyes close (model units, negative = the other way) */
     public final ValueString lidTop = new ValueString("lidTop", "eyelid_lt,eyelid_rt");
     public final ValueString lidBottom = new ValueString("lidBottom", "eyelid_lb,eyelid_rb");
-    public final ValueFloat lidDown = new ValueFloat("lidDown", 5F, -20F, 20F);
-    public final ValueFloat lidUp = new ValueFloat("lidUp", 3F, -20F, 20F);
+    public final ValueFloat lidDown = new ValueFloat("lidDown", 0F, -20F, 20F);
+    public final ValueFloat lidUp = new ValueFloat("lidUp", 0F, -20F, 20F);
+    public final ValueString lookPoses = new ValueString("lookPoses", "");
     public final ValueString eyeModel = new ValueString("eyeModel", "player/eyes_31");
     public final ValueString blinkPose = new ValueString("blinkPose", "blink");
     /** body part number of the eyes form (the mouth is usually 0) */
@@ -101,6 +102,7 @@ public class LipSyncClip extends CameraClip
         this.add(this.facePart);
         this.add(this.facePreset);
         this.add(this.eyeModel);
+        this.add(this.lookPoses);
         this.add(this.lidTop);
         this.add(this.lidBottom);
         this.add(this.lidDown);
