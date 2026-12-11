@@ -42,6 +42,8 @@ public class AnimCtlClip extends CameraClip
     public final ValueString animNames = new ValueString("animNames", "idle,running,sprinting");
     /** the bones that count as arms */
     public final ValueString armBones = new ValueString("armBones", "left_arm,right_arm");
+    /** 0 = write a copy of the model (_custom), 1 = change the model itself (the original is saved as a backup) */
+    public final ValueInt inPlace = new ValueInt("inPlace", 1, 0, 1);
     /** the bones that count as legs (their swing size can be changed) */
     public final ValueString legBones = new ValueString("legBones", "left_leg,right_leg");
     /** swing of the legs in percent */
@@ -84,6 +86,7 @@ public class AnimCtlClip extends CameraClip
         this.add(this.armScale);
         this.add(this.legBones);
         this.add(this.legScale);
+        this.add(this.inPlace);
     }
 
     @Override

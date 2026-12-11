@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 public class UIAnimCtlClip extends UIClip<AnimCtlClip>
 {
     public UITextbox animModel, animNames, armBones, legBones, leftLeg, rightLeg, leftArm, rightArm, preset;
-    public UIButton armMode, buildModel, track, generate, freeze, legsOnly;
+    public UIButton inPlaceBtn, restoreBtn, armMode, buildModel, track, generate, freeze, legsOnly;
     public UITrackpad animLegs, animArms, legScale, armAngle, armScale, part, legSpeed, legAmp, armSpeed, armAmp, armBase, seconds;
 
     public UIAnimCtlClip(AnimCtlClip clip, IUIClipsDelegate editor)
@@ -33,6 +33,11 @@ public class UIAnimCtlClip extends UIClip<AnimCtlClip>
     private String trackLabel()
     {
         return this.clip.track.get() == 0 ? "Track: pose - click to change" : "Track: pose overlay (keeps the model's own pose) - click to change";
+    }
+
+    private String placeLabel()
+    {
+        return this.clip.inPlace.get() == 1 ? "Apply to: the model itself (backup kept, the form keeps all its settings) - click to change" : "Apply to: a copy named _custom (you must pick it in the form) - click to change";
     }
 
     private String armLabel()
@@ -107,7 +112,14 @@ public class UIAnimCtlClip extends UIClip<AnimCtlClip>
             c.armMode.set((c.armMode.get() + 1) % 3);
             bt.label = IKey.raw(this.armLabel());
         });
-        this.buildModel = new UIButton(IKey.raw("Build the model with the changed animation (adds _custom)"), (bt) ->
+        this.inPlaceBtn = new UIButton(IKey.raw(this.placeLabel()), (bt) ->
+        {
+            c.inPlace.set(c.inPlace.get() == 1 ? 0 : 1);
+            bt.label = IKey.raw(this.placeLabel());
+        });
+        this.restoreBtn = new UIButton(IKey.raw("Put the original animations back"), (bt) ->
+            this.getContext().notifyInfo(IKey.raw(AnimEdit.restore(c))));
+        this.buildModel = new UIButton(IKey.raw("Apply the changed animation to the model"), (bt) ->
             this.getContext().notifyInfo(IKey.raw(AnimEdit.build(c))));
     }
 
@@ -116,7 +128,7 @@ public class UIAnimCtlClip extends UIClip<AnimCtlClip>
     {
         super.registerPanels();
 
-        this.panels.add(this.section(IKey.raw("The model's own animations (running, sprinting...)"), this.animModel, this.animNames, this.armBones, this.legBones, this.animLegs, this.legScale, this.animArms, this.armMode, this.armAngle, this.armScale, this.buildModel));
+        this.panels.add(this.section(IKey.raw("The model's own animations (running, sprinting...)"), this.animModel, this.animNames, this.armBones, this.legBones, this.animLegs, this.legScale, this.animArms, this.armMode, this.armAngle, this.armScale, this.inPlaceBtn, this.buildModel, this.restoreBtn));
         this.panels.add(this.section(IKey.raw("Bone names of the model (Model editor shows them)"), this.leftLeg, this.rightLeg, this.leftArm, this.rightArm));
         this.panels.add(this.section(IKey.raw("Where"), this.part, this.track));
         this.panels.add(this.section(IKey.raw("Legs"), this.legSpeed, this.legAmp));
