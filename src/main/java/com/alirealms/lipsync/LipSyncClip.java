@@ -54,7 +54,7 @@ public class LipSyncClip extends CameraClip
     /** seconds between two blinks */
     public final ValueFloat blink = new ValueFloat("blink", 3.5F, 0.8F, 10F);
     /** 0 = pose, 1 = pose overlay (keeps the model's own pose) */
-    public final ValueInt faceTrack = new ValueInt("faceTrack", 1, 0, 1);
+    public final ValueInt faceTrack = new ValueInt("faceTrackHead", 0, 0, 1);
     /** body part of the head / eyes (-1 = the character form itself) */
     public final ValueInt facePart = new ValueInt("facePart", -1, -1, 100);
     /** the eyes model (its poses.json can hold a blink pose) and the name of the blink pose */

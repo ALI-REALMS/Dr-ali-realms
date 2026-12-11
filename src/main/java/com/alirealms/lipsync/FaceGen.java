@@ -99,7 +99,7 @@ public class FaceGen
                 }
                 else
                 {
-                    note = " (no blink pose in the eyes model; its poses: " + String.join(", ", poses.keys()) + ")";
+                    note = " (no blink pose in the eyes model, so the whole eyes squash shut; its poses: " + String.join(", ", poses.keys()) + ")";
                 }
             }
             else
@@ -110,6 +110,12 @@ public class FaceGen
         catch (Throwable e)
         {
             note = " (could not read the eyes poses)";
+        }
+
+        if (blinkName == null)
+        {
+            /* no blink pose: the whole eyes squash shut with the root bone */
+            blinkBones.put("anchor", bone(0, 0, 0, 1, 0.08F, 1, 0, 0, 0));
         }
 
         for (int t = 0; t < n; t += 2)
@@ -257,12 +263,12 @@ public class FaceGen
 
             MapType root = new MapType();
 
-            root.put(c.eyesPart.get() + "/" + tn, track);
+            root.put(c.eyesPart.get() + "/pose", track);
 
             String pn = c.eyesPreset.get().trim().isEmpty() ? "lipsync_eyes" : c.eyesPreset.get().trim();
 
             PresetManager.KEYFRAMES.save(pn, root);
-            msg += " Eyes: preset \"" + pn + "\" for the " + tn + " track of body part " + c.eyesPart.get() + (blinkName != null ? " (blink pose \"" + blinkName + "\")" : "") + note + ".";
+            msg += " Eyes: preset \"" + pn + "\" for the pose track of body part " + c.eyesPart.get() + (blinkName != null ? " (blink pose \"" + blinkName + "\")" : "") + note + ".";
         }
 
         return msg + " Right-click each track at the same tick as the mouth.";
