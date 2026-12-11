@@ -112,12 +112,6 @@ public class FaceGen
             note = " (could not read the eyes poses)";
         }
 
-        if (blinkName == null)
-        {
-            /* no blink pose: the whole eyes squash shut with the root bone */
-            blinkBones.put("anchor", bone(0, 0, 0, 1, 0.08F, 1, 0, 0, 0));
-        }
-
         for (int t = 0; t < n; t += 2)
         {
             int src = Math.min(ticks - 1, t + off);
@@ -154,17 +148,18 @@ public class FaceGen
             }
 
             /* blinks */
-            float sy = 1F;
+            float amt = 0F;
+            float[] curve = {0.65F, 1F, 1F, 0.55F, 0.12F};
 
             if (blinkLeft > 0)
             {
-                blinkLeft -= 2;
-                sy = 0.08F;
+                amt = curve[curve.length - blinkLeft];
+                blinkLeft--;
             }
             else if (t >= nextBlink)
             {
-                blinkLeft = 4;
-                sy = 0.08F;
+                blinkLeft = curve.length - 1;
+                amt = curve[0];
                 nextBlink = t + (int) (20 * blinkEvery * (0.6F + rnd.nextFloat() * 0.8F));
 
                 if (rnd.nextInt(5) == 0)
@@ -188,11 +183,21 @@ public class FaceGen
 
             if (c.eyeOn.get() == 1)
             {
-                boolean closed = sy < 0.5F;
-
-                for (String bn : blinkBones.keys())
+                /* the lids slide together: the upper ones down, the lower ones up */
+                for (String bn : c.lidTop.get().split(","))
                 {
-                    epose.put(bn, closed ? blinkBones.get(bn).copy() : bone(0, 0, 0, 1, 1, 1, 0, 0, 0));
+                    if (!bn.trim().isEmpty())
+                    {
+                        epose.put(bn.trim(), bone(0, 0, 0, 1, 1, 1, 0, -c.lidDown.get() * amt, 0));
+                    }
+                }
+
+                for (String bn : c.lidBottom.get().split(","))
+                {
+                    if (!bn.trim().isEmpty())
+                    {
+                        epose.put(bn.trim(), bone(0, 0, 0, 1, 1, 1, 0, c.lidUp.get() * amt, 0));
+                    }
                 }
 
                 if (!eyeL.isEmpty() && !epose.has(eyeL))
@@ -268,7 +273,7 @@ public class FaceGen
             String pn = c.eyesPreset.get().trim().isEmpty() ? "lipsync_eyes" : c.eyesPreset.get().trim();
 
             PresetManager.KEYFRAMES.save(pn, root);
-            msg += " Eyes: preset \"" + pn + "\" for the pose track of body part " + c.eyesPart.get() + (blinkName != null ? " (blink pose \"" + blinkName + "\")" : "") + note + ".";
+            msg += " Eyes: preset \"" + pn + "\" for the pose track of body part " + c.eyesPart.get() + " (lids: " + c.lidTop.get() + " down " + c.lidDown.get() + ", " + c.lidBottom.get() + " up " + c.lidUp.get() + ").";
         }
 
         return msg + " Right-click each track at the same tick as the mouth.";
