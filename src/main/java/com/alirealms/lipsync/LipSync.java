@@ -17,8 +17,33 @@ import java.util.List;
 public class LipSync
 {
     /** loudness and sharpness of the voice decide the shape; works for every language */
+    /** with an emotion the extra shapes are needed: use (or build) the _plus copy of the mouth model */
+    private static String effectiveModel(LipSyncClip c)
+    {
+        String p = c.modelPath.get().trim();
+
+        if (c.mode.get() == 1 && c.emotion.get() != 0 && !p.endsWith("_plus"))
+        {
+            File pp = new File(BBSMod.getAssetsFolder(), "models/" + p + "_plus/poses.json");
+
+            if (!pp.isFile())
+            {
+                ExtraShapes.build(p);
+            }
+
+            if (pp.isFile())
+            {
+                return p + "_plus";
+            }
+        }
+
+        return p;
+    }
+
     public static String generate(LipSyncClip c) throws Exception
     {
+        String mp = effectiveModel(c);
+
         String name = c.file.get().trim();
 
         if (name.isEmpty())
@@ -128,7 +153,7 @@ public class LipSync
         {
             try
             {
-                File ef = new File(BBSMod.getAssetsFolder(), "models/" + c.modelPath.get().trim() + "/poses.json");
+                File ef = new File(BBSMod.getAssetsFolder(), "models/" + mp + "/poses.json");
                 mchorse.bbs_mod.data.types.BaseType eb = ef.isFile() ? mchorse.bbs_mod.data.DataToString.read(ef) : null;
 
                 if (eb != null && eb.isMap())
@@ -251,7 +276,7 @@ public class LipSync
 
         if (pose)
         {
-            File pf = new File(BBSMod.getAssetsFolder(), "models/" + c.modelPath.get().trim() + "/poses.json");
+            File pf = new File(BBSMod.getAssetsFolder(), "models/" + mp + "/poses.json");
 
             if (!pf.isFile())
             {
@@ -382,7 +407,7 @@ public class LipSync
         /* the clip lasts as long as the speech */
         c.duration.set(Math.max(1, Math.round((ticks - off) * c.stretch.get() / 100F) + Math.max(0, c.shift.get())));
 
-        return "Saved the preset \"" + pn + "\" (" + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and right-click the track EXACTLY at the start of the waveform (tick 0 of the audio) and pick it: BBS puts the first keyframe where you click.";
+        return "Saved the preset \"" + pn + "\" (" + (pose ? "model " + mp + ", shapes: " + new java.util.LinkedHashSet<>(sh) + ", " : "") + tk.size() + " mouth keyframes, " + String.format("%.1f", (ticks - off) / 20F) + " s). Open the keyframe presets of the " + (pose ? "pose" : "texture") + " track and right-click the track EXACTLY at the start of the waveform (tick 0 of the audio) and pick it: BBS puts the first keyframe where you click.";
     }
 
     /** a tolerant RIFF reader: walks the chunks (LIST, fact, ... are skipped), handles PCM 8/16/24/32 bit, float 32 and extensible; returns the sample rate and a mono signal */
