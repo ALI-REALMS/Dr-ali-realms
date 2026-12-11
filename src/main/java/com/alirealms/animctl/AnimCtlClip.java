@@ -39,9 +39,13 @@ public class AnimCtlClip extends CameraClip
     /** model folder inside the BBS models folder (its model.bbs.json holds the animations) */
     public final ValueString animModel = new ValueString("animModel", "Player Actions & Stuff (1.3)/steve");
     /** animations to change, separated by commas ("*" = all of them) */
-    public final ValueString animNames = new ValueString("animNames", "running,sprinting");
+    public final ValueString animNames = new ValueString("animNames", "idle,running,sprinting");
     /** the bones that count as arms */
     public final ValueString armBones = new ValueString("armBones", "left_arm,right_arm");
+    /** the bones that count as legs (their swing size can be changed) */
+    public final ValueString legBones = new ValueString("legBones", "left_leg,right_leg");
+    /** swing of the legs in percent */
+    public final ValueInt legScale = new ValueInt("legScale", 100, 0, 400);
     /** speed of the legs and the body, percent of the original */
     public final ValueInt animLegs = new ValueInt("animLegs", 100, 10, 400);
     /** speed of the arms, percent of the original */
@@ -78,6 +82,8 @@ public class AnimCtlClip extends CameraClip
         this.add(this.armMode);
         this.add(this.armAngle);
         this.add(this.armScale);
+        this.add(this.legBones);
+        this.add(this.legScale);
     }
 
     @Override

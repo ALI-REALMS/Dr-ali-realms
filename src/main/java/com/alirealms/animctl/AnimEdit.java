@@ -70,6 +70,13 @@ public class AnimEdit
                 arms.add(n.trim());
             }
 
+            Set<String> legBones = new HashSet<>();
+
+            for (String n : c.legBones.get().split(","))
+            {
+                legBones.add(n.trim());
+            }
+
             double legs = Math.max(0.05, c.animLegs.get() / 100.0);
             double armSpeed = Math.max(0.05, c.animArms.get() / 100.0);
             int done = 0;
@@ -97,7 +104,7 @@ public class AnimEdit
                     continue;
                 }
 
-                edit(a, legs, armSpeed, arms, c.armMode.get(), c.armAngle.get(), c.armScale.get() / 100.0);
+                edit(a, legs, armSpeed, arms, legBones, c.armMode.get(), c.armAngle.get(), c.armScale.get() / 100.0, c.legScale.get() / 100.0);
                 done++;
             }
 
@@ -144,7 +151,7 @@ public class AnimEdit
         }
     }
 
-    private static void edit(MapType anim, double legs, double armSpeed, Set<String> arms, int mode, float angle, double scale)
+    private static void edit(MapType anim, double legs, double armSpeed, Set<String> arms, Set<String> legBones, int mode, float angle, double scale, double legScale)
     {
         double dur = anim.getDouble("duration", 1);
         MapType groups = anim.getMap("groups");
@@ -208,7 +215,9 @@ public class AnimEdit
                     {
                         BaseType v = kf.get(i);
                         boolean rotate = ch.equals("rotate");
-                        boolean shrink = arm && mode == 2 && rotate;
+                        boolean leg = legBones.contains(bone);
+                        boolean shrink = rotate && ((arm && mode == 2) || (leg && legScale != 1));
+                        double sc = arm ? scale : legScale;
 
                         if (v instanceof StringType)
                         {
@@ -221,14 +230,14 @@ public class AnimEdit
 
                             if (shrink)
                             {
-                                s = "(" + s + ")*" + num(scale);
+                                s = "(" + s + ")*" + num(sc);
                             }
 
                             kf.elements.set(i, new StringType(s));
                         }
                         else if (shrink && BaseType.isNumeric(v))
                         {
-                            kf.elements.set(i, new DoubleType(((mchorse.bbs_mod.data.types.NumericType) v).doubleValue() * scale));
+                            kf.elements.set(i, new DoubleType(((mchorse.bbs_mod.data.types.NumericType) v).doubleValue() * sc));
                         }
                     }
                 }
