@@ -86,7 +86,8 @@ float maskBody(vec2 u) {
 // silhouette of THIS actor only
 float maskA(vec2 u) {
     if (useDepth > 1.5) return maskScene(u);
-    return useDepth > 0.5 ? maskDepth(u) : maskBody(u);
+    // depth silhouette + the final-depth body column: body parts drawn outside the before/after window (layered models) still count
+    return useDepth > 0.5 ? max(maskDepth(u), maskScene(u)) : maskBody(u);
 }
 
 // distance from p to segment a-b
