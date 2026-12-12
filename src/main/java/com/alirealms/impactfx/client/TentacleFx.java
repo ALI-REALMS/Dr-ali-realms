@@ -1,0 +1,195 @@
+package com.alirealms.impactfx.client;
+
+/**
+ * Shadow aura: dark curling tentacles and thorns that grow out of the character, with a red haze behind.
+ * Procedural geometry (normal blending for the dark parts), idea taken from a reference video.
+ */
+final class TentacleFx
+{
+    private static final float TAU = (float) (Math.PI * 2.0);
+    private static final int SEGS = 20;
+
+    private TentacleFx() {}
+
+    private static float h(float x)
+    {
+        return PowerRenderer.hash(x);
+    }
+
+    private static float clamp01(float v)
+    {
+        return Math.max(0F, Math.min(1F, v));
+    }
+
+    private static float ease(float v)
+    {
+        v = clamp01(v);
+
+        return v * v * (3F - 2F * v);
+    }
+
+    /**
+     * @param ox,oy,oz  feet of the character (camera relative)
+     * @param time      seconds * speed
+     * @param height    character height
+     * @param scale     size multiplier of the tentacles
+     * @param count     number of tentacles
+     * @param bodyW     half width of the body
+     * @param gain      brightness * envelope
+     */
+    static void run(float ox, float oy, float oz, float time, float height, float scale, int count, int seed, float bodyW, float gain)
+    {
+        float H = Math.max(0.3F, height);
+        int n = Math.max(1, Math.min(60, count));
+        float[] dark = {PowerRenderer.cr, PowerRenderer.cg, PowerRenderer.cb};
+        float alpha = Math.min(1F, 0.97F * gain);
+
+        /* ---- red haze behind the character (additive) ---- */
+        Gfx.depth(false);
+        Gfx.blendAdd();
+        Gfx.begin();
+        PowerRenderer.glow(ox, oy + H * 0.55F, oz, H * 1.5F * scale, 1F, 0.30F + 0.05F * (float) Math.sin(time * 5F));
+        PowerRenderer.glow(ox, oy + H * 0.5F, oz, H * 0.8F * scale, 1F, 0.22F);
+        Gfx.end();
+
+        /* ---- dark tentacles and thorns (normal blending, depth test so the body hides what is behind it) ---- */
+        Gfx.depth(true);
+        Gfx.blendNormal();
+        Gfx.begin();
+
+        for (int i = 0; i < n; i++)
+        {
+            tentacle(i, ox, oy, oz, time, H, scale, seed, bodyW, dark, alpha);
+        }
+
+        int thorns = n * 4;
+
+        for (int i = 0; i < thorns; i++)
+        {
+            thorn(i, ox, oy, oz, time, H, scale, seed, bodyW, dark, alpha);
+        }
+
+        Gfx.end();
+        Gfx.blendAdd();
+    }
+
+    private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
+    {
+        float ang = h(i * 2.1F + seed) * TAU;
+        float rootH = H * (0.2F + 0.7F * h(i * 3.7F + seed));
+        float rootR = bodyW * 0.55F;
+        float px = ox + (float) Math.cos(ang) * rootR;
+        float py = oy + rootH;
+        float pz = oz + (float) Math.sin(ang) * rootR;
+
+        float el = (h(i * 5.3F + seed) - 0.35F) * 1.3F;
+        float dx = (float) (Math.cos(el) * Math.cos(ang));
+        float dy = (float) Math.sin(el);
+        float dz = (float) (Math.cos(el) * Math.sin(ang));
+
+        /* bend axis: perpendicular to the direction, random */
+        float rx = h(i * 7.9F + seed) - 0.5F, ry = h(i * 8.3F + seed) - 0.5F, rz = h(i * 9.7F + seed) - 0.5F;
+        float ax = dy * rz - dz * ry, ay = dz * rx - dx * rz, az = dx * ry - dy * rx;
+        float al = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+
+        if (al < 1e-4F)
+        {
+            return;
+        }
+
+        ax /= al; ay /= al; az /= al;
+
+        float grow = ease(time * 1.5F - h(i * 1.9F + seed) * 0.6F);
+
+        if (grow <= 0.01F)
+        {
+            return;
+        }
+
+        float L = H * (0.55F + 0.9F * h(i * 4.1F + seed)) * scale * grow;
+        float w0 = 0.028F * H * scale * (0.7F + 0.6F * h(i * 6.1F + seed));
+        float total = (1.2F + 3.2F * h(i * 11.3F + seed)) * (h(i * 12.7F + seed) < 0.5F ? -1F : 1F);
+        float ds = L / SEGS;
+        float x = px, y = py, z = pz;
+        float[] prev = null;
+
+        for (int s = 0; s <= SEGS; s++)
+        {
+            float u = (float) s / SEGS;
+            float w = w0 * (1F - u) * (1F - u * 0.35F) + 0.004F * H * (1F - u);
+            float vx = -x, vy = -y, vz = -z;
+            float sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx;
+            float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+
+            if (sl < 1e-5F)
+            {
+                break;
+            }
+
+            sx = sx / sl * w; sy = sy / sl * w; sz = sz / sl * w;
+
+            float[] cur = {x - sx, y - sy, z - sz, x + sx, y + sy, z + sz};
+
+            if (prev != null)
+            {
+                float a0 = alpha * (1F - Math.max(0F, u - 0.9F) * 4F);
+
+                Gfx.v(PowerRenderer.m, prev[0], prev[1], prev[2], c[0], c[1], c[2], alpha);
+                Gfx.v(PowerRenderer.m, prev[3], prev[4], prev[5], c[0], c[1], c[2], alpha);
+                Gfx.v(PowerRenderer.m, cur[3], cur[4], cur[5], c[0], c[1], c[2], a0);
+                Gfx.v(PowerRenderer.m, cur[0], cur[1], cur[2], c[0], c[1], c[2], a0);
+            }
+
+            prev = cur;
+
+            /* curl more and more towards the tip, plus a slow writhing */
+            float turn = total / SEGS * (0.25F + 1.75F * u * u) + 0.09F * (float) Math.sin(time * 2.4F + i * 1.7F + u * 6F);
+
+            /* rotate (dx,dy,dz) around the axis (Rodrigues) */
+            float cs = (float) Math.cos(turn), sn = (float) Math.sin(turn);
+            float dot = ax * dx + ay * dy + az * dz;
+            float cx = ay * dz - az * dy, cy = az * dx - ax * dz, cz = ax * dy - ay * dx;
+            float nx = dx * cs + cx * sn + ax * dot * (1F - cs);
+            float ny = dy * cs + cy * sn + ay * dot * (1F - cs);
+            float nz = dz * cs + cz * sn + az * dot * (1F - cs);
+
+            dx = nx; dy = ny; dz = nz;
+            x += dx * ds; y += dy * ds; z += dz * ds;
+        }
+    }
+
+    /** short sharp thorn around the body outline */
+    private static void thorn(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
+    {
+        float ang = h(i * 2.9F + seed + 50F) * TAU;
+        float py = oy + H * (0.05F + 1.0F * h(i * 3.1F + seed + 50F));
+        float r = bodyW * (0.8F + 0.5F * h(i * 4.7F + seed));
+        float px = ox + (float) Math.cos(ang) * r;
+        float pz = oz + (float) Math.sin(ang) * r;
+        float flick = 0.75F + 0.25F * (float) Math.sin(time * 9F + i * 2.3F);
+        float len = H * 0.22F * scale * (0.4F + h(i * 6.7F + seed)) * flick * ease(time * 2F);
+        float up = 0.3F + 0.7F * h(i * 8.1F + seed);
+        float dx = (float) Math.cos(ang) * 0.8F, dy = up, dz = (float) Math.sin(ang) * 0.8F;
+        float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        dx /= dl; dy /= dl; dz /= dl;
+
+        float vx = -px, vy = -py, vz = -pz;
+        float sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx;
+        float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+
+        if (sl < 1e-5F)
+        {
+            return;
+        }
+
+        float w = 0.012F * H * scale / sl;
+
+        sx *= w; sy *= w; sz *= w;
+
+        Gfx.v(PowerRenderer.m, px - sx, py - sy, pz - sz, c[0], c[1], c[2], alpha);
+        Gfx.v(PowerRenderer.m, px + sx, py + sy, pz + sz, c[0], c[1], c[2], alpha);
+        Gfx.v(PowerRenderer.m, px + dx * len, py + dy * len, pz + dz * len, c[0], c[1], c[2], 0F);
+        Gfx.v(PowerRenderer.m, px + dx * len, py + dy * len, pz + dz * len, c[0], c[1], c[2], 0F);
+    }
+}

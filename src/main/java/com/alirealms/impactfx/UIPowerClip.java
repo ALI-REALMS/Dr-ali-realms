@@ -59,7 +59,7 @@ public class UIPowerClip extends UIClip<PowerClip>
             }));
         }
 
-        this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball|6 Body aura|7 Matrix void", 0, 7);
+        this.type = this.i(c.type, "Type 0 Aura|1 Pillar|2 Rings|3 Charge|4 Burst|5 Ball|6 Body aura|7 Matrix void|8-10 not used here|11 Shadow tentacles", 0, 11);
         this.free = this.i(c.free, "0 Attached to character | 1 Free in world (no character)", 0, 1);
         this.source = ReplayPicker.create(this, this.editor, c.actor, c.free, 0, 1);
         this.actor = this.i(c.actor, "Replay number (follows it)", 1, 64);

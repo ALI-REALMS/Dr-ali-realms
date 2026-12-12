@@ -174,6 +174,21 @@ public final class PowerRenderer
                 continue;
             }
 
+            if (clip.type.get() == 11)
+            {
+                /* shadow tentacles: its own batches (dark normal-blend parts + red haze) */
+                TentacleFx.run(ox, oy, oz, time, clip.height.get(), clip.scale.get(), clip.count.get(), clip.seed.get(), clip.bodyW.get(), gain);
+
+                continue;
+            }
+
+            if (clip.type.get() >= 8 && clip.type.get() <= 10)
+            {
+                /* the character dissolve of this version is in Effect FX */
+
+                continue;
+            }
+
             Gfx.begin();
 
             switch (clip.type.get())
