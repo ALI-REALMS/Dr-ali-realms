@@ -16,23 +16,28 @@ public class AnimCtlAddon implements BBSAddonMod
 {
     public static final Link ID = new Link("bbsanimctl", "walk_control");
     public static final String LABEL = "Walk Control";
+    public static final Link WEAPON_ID = new Link("bbsanimctl", "weapon");
+    public static final String WEAPON_LABEL = "Weapons";
 
     @Subscribe
     public void registerClips(RegisterCameraClipsEvent event)
     {
         event.factory.register(ID, AnimCtlClip.class, new ClipFactoryData(Icons.POSE, 0x26A69A));
+        event.factory.register(WEAPON_ID, WeaponClip.class, new ClipFactoryData(Icons.BULLET, 0xE57373));
     }
 
     @Subscribe
     public void registerRenderers(RegisterClipRenderersEvent event)
     {
         event.register(AnimCtlClip.class, new UILabelRenderer<AnimCtlClip>(LABEL));
+        event.register(WeaponClip.class, new UILabelRenderer<WeaponClip>(WEAPON_LABEL));
     }
 
     @Subscribe
     public void registerPanels(RegisterClipPanelsEvent event)
     {
         event.register(AnimCtlClip.class, UIAnimCtlClip::new);
+        event.register(WeaponClip.class, UIWeaponClip::new);
     }
 
     @Subscribe
@@ -43,6 +48,10 @@ public class AnimCtlAddon implements BBSAddonMod
 
         event.l10n.getKey(key);
         map.putString(key, LABEL);
+        String wk = "bbs.ui.camera.clips." + WEAPON_ID;
+
+        event.l10n.getKey(wk);
+        map.putString(wk, WEAPON_LABEL);
         event.l10n.overwrite(map);
     }
 }

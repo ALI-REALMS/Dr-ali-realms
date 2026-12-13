@@ -3,13 +3,16 @@
   "id": "bbsanimctl",
   "version": "${version}",
   "name": "BBS Animation Control (addon)",
-  "description": "Walk Control clip for BBS: builds a walk cycle keyframe preset with separate speed and swing for legs and arms (arms can be frozen).",
+  "description": "Walk Control and Weapons clips for BBS: Walk Control builds a walk cycle keyframe preset with separate speed and swing for legs and arms (arms can be frozen).",
   "authors": [
     "ALI-REALMS"
   ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
+    "client": [
+      "com.alirealms.animctl.AnimCtlClient"
+    ],
     "bbs-addon": [
       "com.alirealms.animctl.AnimCtlAddon"
     ]
