@@ -20,8 +20,8 @@ public class WeaponClip extends CameraClip
     /** body part of the character form that is the weapon (0 = first body part, -1 = the character form itself) */
     public final ValueInt part = new ValueInt("part", 0, -1, 100);
     public final ValueInt shots = new ValueInt("shots", 5, 0, 200);
-    /** ticks between two shots */
-    public final ValueInt rate = new ValueInt("rate", 3, 1, 40);
+    /** ticks between two shots (0 = the real speed of the chosen weapon) */
+    public final ValueInt rate = new ValueInt("rate", 0, 0, 80);
     /** ticks from the clip start to the first shot */
     public final ValueInt delay = new ValueInt("delay", 10, 0, 400);
     public final ValueFloat recoil = new ValueFloat("recoil", 1F, 0F, 4F);
@@ -32,10 +32,10 @@ public class WeaponClip extends CameraClip
     /** size of the light (night glow, beam and the lit ground) */
     public final ValueFloat light = new ValueFloat("light", 1F, 0F, 8F);
     public final ValueInt casings = new ValueInt("casings", 1, 0, 1);
-    public final ValueFloat casingSize = new ValueFloat("casingSize", 1.5F, 0.2F, 8F);
+    public final ValueFloat casingSize = new ValueFloat("casingSize", 1F, 0.2F, 8F);
     public final ValueInt color = new ValueInt("color", 0xFFB347);
     /** 0 = point of the bone, 1 = point of the model (use the other one if the flash is not on the muzzle) */
-    public final ValueInt source = new ValueInt("source", 0, 0, 1);
+    public final ValueInt source = new ValueInt("source", 1, 0, 1);
     /** 1 = turn the weapon direction around (flash goes backwards) */
     public final ValueInt flip = new ValueInt("flip", 0, 0, 1);
     public final ValueInt debug = new ValueInt("debug", 0, 0, 1);
@@ -46,7 +46,7 @@ public class WeaponClip extends CameraClip
     public final ValueString rightElbow = new ValueString("rightElbow", "right_elbow");
     public final ValueString leftElbow = new ValueString("leftElbow", "left_elbow");
     /** 1 or -1: which way the shoulders lift the arms forward */
-    public final ValueInt raiseSign = new ValueInt("raiseSign", -1, -1, 1);
+    public final ValueInt raiseSign = new ValueInt("raiseSign", 1, -1, 1);
     /** 1 or -1: which way the arms turn towards the weapon */
     public final ValueInt inSign = new ValueInt("inSign", 1, -1, 1);
     public final ValueInt arms = new ValueInt("arms", 1, 0, 1);

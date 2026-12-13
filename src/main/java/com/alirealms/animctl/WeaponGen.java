@@ -86,25 +86,28 @@ final class WeaponGen
     {
         WeaponDefs.Def d = WeaponDefs.get(c.weapon.get());
         int shots = c.shots.get();
-        int rate = c.rate.get();
-        int delay = c.delay.get();
+        float iv = WeaponDefs.interval(c, d);
         int reload = c.reloadAt.get();
         int rlen = c.reloadLen.get();
-        int last = delay + Math.max(0, shots - 1) * rate + 10;
-        int total = Math.max(last, reload >= 0 ? reload + rlen + 6 : 0) + 4;
-        float rec = c.recoil.get();
+        float lastShot = shots > 0 ? WeaponDefs.shotTick(c, d, shots - 1) : c.delay.get();
+        float cycle = d.action == WeaponDefs.PUMP || d.action == WeaponDefs.BOLT ? iv : 6F;
+        int total = (int) Math.ceil(Math.max(lastShot + cycle + 4F, reload >= 0 ? reload + rlen + 6 : 0));
+        float rec = c.recoil.get() * d.recoil;
         float rs = sg(c.raiseSign.get());
         float is = sg(c.inSign.get());
 
-        /* stance of the arms in degrees: right shoulder, right elbow, left shoulder, left elbow, turn inwards */
+        /*
+         * stance of the arms in degrees: right shoulder, right elbow, left shoulder, left elbow, turn inwards.
+         * Shoulder + elbow is about 90 so the forearm is level: the hand (and the weapon on it) points forward, not up.
+         */
         float[] st;
 
         switch (d.kind)
         {
-            case WeaponDefs.PISTOL: st = new float[] {88, 10, 90, 10, 6}; break;
-            case WeaponDefs.HEAVY: st = new float[] {55, 85, 78, 38, 14}; break;
-            case WeaponDefs.SHOTGUN: st = new float[] {62, 82, 82, 30, 12}; break;
-            default: st = new float[] {62, 80, 85, 25, 12}; break;
+            case WeaponDefs.PISTOL: st = new float[] {84, 6, 86, 8, 7}; break;
+            case WeaponDefs.HEAVY: st = new float[] {40, 52, 70, 22, 10}; break;
+            case WeaponDefs.SHOTGUN: st = new float[] {38, 54, 72, 20, 9}; break;
+            default: st = new float[] {36, 56, 74, 16, 9}; break;
         }
 
         float rad = (float) Math.PI / 180F;
@@ -114,22 +117,27 @@ final class WeaponGen
 
         for (int t = 0; t <= total; t++)
         {
-            float pk = 0F, pump = 0F, bolt = 0F;
+            float pk = 0F, move = 0F;
 
             for (int i = 0; i < shots; i++)
             {
-                float age = t - (delay + i * rate);
+                float age = t - WeaponDefs.shotTick(c, d, i);
 
                 pk = Math.max(pk, pulse(age));
 
-                if (d.cycles && d.kind != WeaponDefs.SHOTGUN)
+                switch (d.action)
                 {
-                    bolt = Math.max(bolt, bump(age, 0.5F, Math.max(3.5F, rate * 0.9F)));
-                }
-
-                if (d.kind == WeaponDefs.SHOTGUN)
-                {
-                    pump = Math.max(pump, bump(age, 4F, 11F));
+                    case WeaponDefs.AUTO:
+                        move = Math.max(move, bump(age, 0.4F, Math.max(2.2F, Math.min(4F, iv * 0.9F))));
+                        break;
+                    case WeaponDefs.BOLT:
+                        move = Math.max(move, bump(age, iv * 0.28F, iv * 0.85F));
+                        break;
+                    case WeaponDefs.PUMP:
+                        move = Math.max(move, bump(age, iv * 0.3F, iv * 0.8F));
+                        break;
+                    default:
+                        break;
                 }
             }
 
@@ -149,14 +157,15 @@ final class WeaponGen
 
             if (d.bolt != null)
             {
-                float travel = d.kind == WeaponDefs.SHOTGUN ? 7F * pump : 3F * bolt;
+                float travel = d.action == WeaponDefs.PUMP ? 7F * move : d.action == WeaponDefs.BOLT ? 5F * move : 3F * move;
+                float lift = d.action == WeaponDefs.BOLT ? -0.9F * Math.min(1F, move * 3F) * (move > 0.02F ? 1F : 0F) : 0F;
 
                 if (reload >= 0 && u > 0.85F && u < 1F)
                 {
                     travel = Math.max(travel, 3.5F * bump(u, 0.85F, 1F));
                 }
 
-                gun.put(d.bolt, bone(0, 0, 0, 0, 0, travel));
+                gun.put(d.bolt, bone(0, 0, lift, 0, 0, travel));
             }
 
             /* arms */
@@ -166,11 +175,13 @@ final class WeaponGen
             {
                 float kick = 0.05F * rec * pk;
                 float lowL = 0.45F * mo;   /* the left arm goes down to the magazine and back */
+                /* the left hand works the pump / bolt: it slides back and forth with it */
+                float work = d.action == WeaponDefs.PUMP ? 0.1F * move : 0F;
 
                 put(body, c.rightArm.get(), bone(rs * (st[0] * rad) - rs * kick, -is * st[4] * rad, 0, 0, 0, 0));
                 put(body, c.rightElbow.get(), bone(rs * (st[1] * rad), 0, 0, 0, 0, 0));
-                put(body, c.leftArm.get(), bone(rs * (st[2] * rad) * (1F - lowL) - rs * kick, is * st[4] * rad * (1F + 0.6F * mo), 0, 0, 0, 0));
-                put(body, c.leftElbow.get(), bone(rs * (st[3] * rad) * (1F + 1.4F * mo), 0, 0, 0, 0, 0));
+                put(body, c.leftArm.get(), bone(rs * (st[2] * rad) * (1F - lowL) - rs * kick - rs * work, is * st[4] * rad * (1F + 0.6F * mo), 0, 0, 0, 0));
+                put(body, c.leftElbow.get(), bone(rs * (st[3] * rad) * (1F + 1.4F * mo) + rs * work * 2F, 0, 0, 0, 0, 0));
             }
 
             if (merged)
@@ -206,7 +217,7 @@ final class WeaponGen
         PresetManager.KEYFRAMES.save(pn, root);
         c.duration.set(total + 30);
 
-        return "Saved the preset \"" + pn + "\" for " + d.label + " (" + total + " ticks). Right-click the pose track where this clip starts, View presets and pick it.";
+        return "Saved the preset \"" + pn + "\" for " + d.label + ": " + shots + " shots, " + String.format("%.1f", iv) + " ticks apart (" + total + " ticks). Right-click the pose track where this clip starts, View presets and pick it.";
     }
 
     private static Map<String, MapType> bones(MapType m)

@@ -1,0 +1,11 @@
+Model Information:
+* title:	animation of fire shoot (flame VFX)
+* source:	https://sketchfab.com/3d-models/animation-of-fire-shoot-flame-vfx-40af8e4b4f9f477da34ebe3cf1885039
+* author:	space88engineer (https://sketchfab.com/space88engineer)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "animation of fire shoot (flame VFX)" (https://sketchfab.com/3d-models/animation-of-fire-shoot-flame-vfx-40af8e4b4f9f477da34ebe3cf1885039) by space88engineer (https://sketchfab.com/space88engineer) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

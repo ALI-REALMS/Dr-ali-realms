@@ -62,7 +62,7 @@ public class UIWeaponClip extends UIClip<WeaponClip>
         this.actor = this.i(c.actor, "Replay number (the character that holds it)", 1, 64);
         this.part = this.i(c.part, "Body part number of the weapon (0 = first, -1 = the form itself)", -1, 100);
         this.shots = this.i(c.shots, "Number of shots", 0, 200);
-        this.rate = this.i(c.rate, "Ticks between shots", 1, 40);
+        this.rate = this.i(c.rate, "Ticks between shots (0 = the real speed of this weapon)", 0, 80);
         this.delay = this.i(c.delay, "Ticks before the first shot", 0, 400);
         this.recoil = this.f(c.recoil, "Recoil (0 = none)", 0, 4);
         this.reloadAt = this.i(c.reloadAt, "Reload starts at tick (-1 = no reload)", -1, 2000);
@@ -71,7 +71,7 @@ public class UIWeaponClip extends UIClip<WeaponClip>
         this.light = this.f(c.light, "Night light size (glow, beam, lit ground; 0 = none)", 0, 8);
         this.casingSize = this.f(c.casingSize, "Shell casing size", 0.2, 8);
         this.casingBtn = new UIButton(IKey.raw(c.casings.get() == 1 ? "Shell casings: ON" : "Shell casings: off"), (bt) -> this.toggle(bt, c.casings, "Shell casings: ON", "Shell casings: off"));
-        this.sourceBtn = new UIButton(IKey.raw(c.source.get() == 1 ? "Flash point: model point" : "Flash point: bone point"), (bt) -> this.toggle(bt, c.source, "Flash point: model point", "Flash point: bone point"));
+        this.sourceBtn = new UIButton(IKey.raw(c.source.get() == 1 ? "Flash point: pivot of the bone" : "Flash point: model point"), (bt) -> this.toggle(bt, c.source, "Flash point: pivot of the bone", "Flash point: model point"));
         this.flipBtn = new UIButton(IKey.raw(c.flip.get() == 1 ? "Direction: turned around" : "Direction: normal"), (bt) -> this.toggle(bt, c.flip, "Direction: turned around", "Direction: normal"));
         this.debugBtn = new UIButton(IKey.raw(c.debug.get() == 1 ? "Test marker: ON (red point = muzzle)" : "Test marker: off"), (bt) -> this.toggle(bt, c.debug, "Test marker: ON (red point = muzzle)", "Test marker: off"));
         this.armsBtn = new UIButton(IKey.raw(c.arms.get() == 1 ? "Arms hold the weapon: ON" : "Arms hold the weapon: off"), (bt) -> this.toggle(bt, c.arms, "Arms hold the weapon: ON", "Arms hold the weapon: off"));
@@ -106,7 +106,7 @@ public class UIWeaponClip extends UIClip<WeaponClip>
 
         this.panels.add(this.section(IKey.raw("Weapon"), this.prev, this.next, this.actor, this.part));
         this.panels.add(this.section(IKey.raw("Shots and reload"), this.shots, this.rate, this.delay, this.recoil, this.reloadAt, this.reloadLen));
-        this.panels.add(this.section(IKey.raw("Flash, light and casings (drawn while the clip plays)"), this.flash, this.light, this.casingBtn, this.casingSize, this.debugBtn, this.sourceBtn, this.flipBtn));
+        this.panels.add(this.section(IKey.raw("Flash, light and casings (drawn while the clip plays; flame textures: space88engineer, CC-BY 4.0)"), this.flash, this.light, this.casingBtn, this.casingSize, this.debugBtn, this.sourceBtn, this.flipBtn));
         this.panels.add(this.section(IKey.raw("Arms (bone names of the character model)"), this.armsBtn, this.raiseBtn, this.inBtn, this.rightArm, this.rightElbow, this.leftArm, this.leftElbow));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }

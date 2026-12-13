@@ -3,7 +3,7 @@
   "id": "bbsanimctl",
   "version": "${version}",
   "name": "BBS Animation Control (addon)",
-  "description": "Walk Control and Weapons clips for BBS: Walk Control builds a walk cycle keyframe preset with separate speed and swing for legs and arms (arms can be frozen).",
+  "description": "Flame textures of the Weapons clip: \"animation of fire shoot (flame VFX)\" by space88engineer, CC-BY-4.0. Walk Control and Weapons clips for BBS: Walk Control builds a walk cycle keyframe preset with separate speed and swing for legs and arms (arms can be frozen).",
   "authors": [
     "ALI-REALMS"
   ],

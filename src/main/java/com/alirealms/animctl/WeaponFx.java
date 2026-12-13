@@ -20,6 +20,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -238,6 +239,52 @@ final class WeaponFx
         return partId == null ? hit : null;
     }
 
+    private static final Identifier TEX_PUFF = Identifier.of("bbsanimctl", "textures/fx/flame_puff.png");
+    private static final Identifier TEX_BIG = Identifier.of("bbsanimctl", "textures/fx/flame_big.png");
+    private static final Identifier TEX_V = Identifier.of("bbsanimctl", "textures/fx/flame_v.png");
+    private static final Identifier TEX_SPARK = Identifier.of("bbsanimctl", "textures/fx/flame_spark.png");
+    private static final Identifier TEX_BEAM = Identifier.of("bbsanimctl", "textures/fx/flame_beam.png");
+
+    private static void beginTex(Identifier tex)
+    {
+        RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+        RenderSystem.setShaderTexture(0, tex);
+        RenderSystem.enableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableDepthTest();
+        RenderSystem.blendFunc(770, 1);
+        buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        count = 0;
+    }
+
+    /**
+     * One flame sheet: starts at (bx,by,bz), grows along (fx,fy,fz) for len blocks, width w, turned to face the camera around its axis.
+     * The flame textures have their narrow end at the bottom.
+     */
+    private static void flame(float bx, float by, float bz, float fx, float fy, float fz, float len, float w, float r, float g, float b, float a, boolean mirror)
+    {
+        float mx = -(bx + fx * len * 0.5F), my = -(by + fy * len * 0.5F), mz = -(bz + fz * len * 0.5F);
+        float sx = fy * mz - fz * my, sy = fz * mx - fx * mz, sz = fx * my - fy * mx;
+        float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+
+        if (sl < 1e-6F)
+        {
+            return;
+        }
+
+        sx = sx / sl * w; sy = sy / sl * w; sz = sz / sl * w;
+
+        float tx = bx + fx * len, ty = by + fy * len, tz = bz + fz * len;
+        float u0 = mirror ? 1F : 0F, u1 = mirror ? 0F : 1F;
+
+        buffer.vertex(view, bx - sx, by - sy, bz - sz).texture(u0, 1F).color(cl(r), cl(g), cl(b), cl(a));
+        buffer.vertex(view, bx + sx, by + sy, bz + sz).texture(u1, 1F).color(cl(r), cl(g), cl(b), cl(a));
+        buffer.vertex(view, tx + sx, ty + sy, tz + sz).texture(u1, 0F).color(cl(r), cl(g), cl(b), cl(a));
+        buffer.vertex(view, tx - sx, ty - sy, tz - sz).texture(u0, 0F).color(cl(r), cl(g), cl(b), cl(a));
+        count += 4;
+    }
+
     private static void render(BaseFilmController controller, WorldRenderContext context)
     {
         if (controller == null || controller.film == null || controller.film.camera == null || context.matrixStack() == null)
@@ -260,8 +307,6 @@ final class WeaponFx
         context.camera().getRotation().transform(1F, 0F, 0F, camRight);
         context.camera().getRotation().transform(0F, 1F, 0F, camUp);
         view = context.matrixStack().peek().getPositionMatrix();
-
-        boolean began = false;
 
         for (WeaponClip clip : clips)
         {
@@ -333,77 +378,77 @@ final class WeaponFx
             }
 
             Matrix4f ent = FilmMatrices.getMatrixForRenderWithRotation(entity, cam.x, cam.y, cam.z, partial);
-            float flip = clip.flip.get() == 1 ? -1F : 1F;
-            Matrix4f wm = new Matrix4f(ent).mul(clip.source.get() == 1 ? mz.origin() : mz.matrix());
+            boolean pivot = clip.source.get() == 1;
+            Matrix4f wm = new Matrix4f(ent).mul(pivot ? mz.origin() : mz.matrix());
+            Matrix4f wo = new Matrix4f(ent).mul(pivot ? mz.matrix() : mz.origin());
             Vector3f mp = wm.transformPosition(new Vector3f());
-            Vector3f fw = wm.transformDirection(new Vector3f(0, 0, -flip)).normalize();
+            Vector3f mo = wo.transformPosition(new Vector3f());
+            Vector3f fw = wm.transformDirection(new Vector3f(0, 0, -1)).normalize();
             Vector3f up = wm.transformDirection(new Vector3f(0, 1, 0)).normalize();
             Vector3f rt = wm.transformDirection(new Vector3f(1, 0, 0)).normalize();
 
-            float scale = unit(wm);
-            float ground = (float) (entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial - cam.y);
+            /* the weapon points from its grip to the muzzle: use that to know which way "forward" is */
+            Vector3f ray = new Vector3f(mp).sub(mo);
 
-            if (!began)
+            if (ray.lengthSquared() > 1e-8F && fw.dot(ray) < 0F)
             {
-                began = true;
+                fw.negate();
+                rt.negate();
             }
 
-            /* ---- flash + light of the shots that just fired */
+            if (clip.flip.get() == 1)
+            {
+                fw.negate();
+            }
+
+            /* blocks per model unit, measured on this weapon: the muzzle really is |muzzle| units away from the model origin */
+            float mu = (float) Math.sqrt(d.muzzle[0] * d.muzzle[0] + d.muzzle[1] * d.muzzle[1] + d.muzzle[2] * d.muzzle[2]);
+            float bpu = ray.length() > 1e-5F && mu > 1F ? ray.length() / mu : unit(wm) < 0.5F ? unit(wm) : unit(wm) / 16F;
+
+            bpu = Math.max(bpu, 0.002F);
+
+            float ground = (float) (entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial - cam.y);
             float cr = ((clip.color.get() >> 16) & 255) / 255F, cg = ((clip.color.get() >> 8) & 255) / 255F, cb = (clip.color.get() & 255) / 255F;
             float flashAge = 99F;
+            int flashShot = 0;
 
             for (int i = 0; i < clip.shots.get(); i++)
             {
-                float age = rel - (clip.delay.get() + i * clip.rate.get());
+                float age = rel - WeaponDefs.shotTick(clip, d, i);
 
                 if (age >= 0F && age < flashAge)
                 {
                     flashAge = age;
+                    flashShot = i;
                 }
             }
 
+            /* ---- light of the shot: glow, beam and the lit ground (additive, no texture) */
             begin(true);
 
             if (flashAge < 4F)
             {
                 float k = Math.max(0F, 1F - flashAge / 4F);
-                float fs = clip.flash.get();
-                float L = 0.55F * fs;
+                float ls = clip.light.get();
 
-                if (fs > 0F && flashAge < 2.5F)
+                if (clip.flash.get() > 0F && flashAge < 2.5F)
                 {
                     float kk = 1F - flashAge / 2.5F;
 
-                    glow(mp.x, mp.y, mp.z, 0.2F * fs, 1F, 0.95F, 0.7F, 0.95F * kk);
-                    ribbon(mp.x, mp.y, mp.z, mp.x + fw.x * L * 1.6F, mp.y + fw.y * L * 1.6F, mp.z + fw.z * L * 1.6F, 0.07F * fs, 0.005F, 1F, 0.85F, 0.45F, 0.95F * kk, 0F);
-
-                    for (int s = 0; s < 6; s++)
-                    {
-                        float a = s * TAU / 6F + rnd(s, (int) (rel * 3F)) * 0.6F;
-                        float len = L * (0.5F + 0.5F * rnd(s, 7));
-                        float dx = fw.x * 0.6F + (up.x * (float) Math.cos(a) + rt.x * (float) Math.sin(a)) * 0.8F;
-                        float dy = fw.y * 0.6F + (up.y * (float) Math.cos(a) + rt.y * (float) Math.sin(a)) * 0.8F;
-                        float dz = fw.z * 0.6F + (up.z * (float) Math.cos(a) + rt.z * (float) Math.sin(a)) * 0.8F;
-
-                        ribbon(mp.x, mp.y, mp.z, mp.x + dx * len, mp.y + dy * len, mp.z + dz * len, 0.035F * fs, 0.003F, cr, cg, cb, 0.9F * kk, 0F);
-                    }
+                    glow(mp.x, mp.y, mp.z, d.flashLen * bpu * 0.35F * clip.flash.get(), 1F, 0.9F, 0.6F, 0.8F * kk);
                 }
-
-                float ls = clip.light.get();
 
                 if (ls > 0F)
                 {
                     float kl = k * k;
+                    float gl = Math.max(0.6F, d.flashLen * bpu * 4F);
 
-                    glow(mp.x + fw.x * 0.2F, mp.y + fw.y * 0.2F, mp.z + fw.z * 0.2F, 1.3F * ls, cr, cg * 0.9F, cb * 0.7F, 0.45F * kl);
+                    glow(mp.x + fw.x * 0.1F, mp.y + fw.y * 0.1F, mp.z + fw.z * 0.1F, gl * ls, cr, cg * 0.9F, cb * 0.7F, 0.4F * kl);
 
-                    /* light beam in front of the weapon (shows in the dark and in fog) */
                     float bl = 4F * ls;
-                    float bx = mp.x + fw.x * bl, by = mp.y + fw.y * bl, bz = mp.z + fw.z * bl;
 
-                    ribbon(mp.x, mp.y, mp.z, bx, by, bz, 0.15F * ls, 0.9F * ls, cr, cg, cb * 0.7F, 0.22F * kl, 0F);
+                    ribbon(mp.x, mp.y, mp.z, mp.x + fw.x * bl, mp.y + fw.y * bl, mp.z + fw.z * bl, 0.12F * ls, 0.8F * ls, cr, cg, cb * 0.7F, 0.2F * kl, 0F);
 
-                    /* lit ground in front */
                     float gx = mp.x + fw.x * 2.2F * ls, gz = mp.z + fw.z * 2.2F * ls, gr = 2.8F * ls;
                     int n = 20;
 
@@ -412,8 +457,8 @@ final class WeaponFx
                         float a0 = s * TAU / n, a1 = (s + 1) * TAU / n;
                         float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
 
-                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.7F, 0.32F * kl);
-                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.7F, 0.32F * kl);
+                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.7F, 0.3F * kl);
+                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.7F, 0.3F * kl);
                         v(gx + c1 * gr, ground + 0.02F, gz + s1 * gr, cr, cg, cb * 0.7F, 0F);
                         v(gx + c0 * gr, ground + 0.02F, gz + s0 * gr, cr, cg, cb * 0.7F, 0F);
                     }
@@ -422,23 +467,59 @@ final class WeaponFx
 
             if (clip.debug.get() == 1)
             {
-                glow(mp.x, mp.y, mp.z, 0.06F, 1F, 0F, 0F, 1F);
-                ribbon(mp.x, mp.y, mp.z, mp.x + fw.x * 0.5F, mp.y + fw.y * 0.5F, mp.z + fw.z * 0.5F, 0.01F, 0.01F, 0F, 0.4F, 1F, 1F, 1F);
+                glow(mp.x, mp.y, mp.z, 0.03F, 1F, 0F, 0F, 1F);
+                glow(mo.x, mo.y, mo.z, 0.03F, 0F, 1F, 0F, 1F);
+                ribbon(mp.x, mp.y, mp.z, mp.x + fw.x * 0.4F, mp.y + fw.y * 0.4F, mp.z + fw.z * 0.4F, 0.005F, 0.005F, 0F, 0.4F, 1F, 1F, 1F);
             }
 
             end();
 
-            /* ---- shell casings */
-            if (clip.casings.get() == 1)
+            /* ---- the flame of the shot (flame VFX textures by space88engineer, CC-BY 4.0) */
+            if (flashAge < 3.2F && clip.flash.get() > 0F)
             {
-                Vector3f sp = shellPoint(cache, partId, d, ent, clip, mp);
+                float L = d.flashLen * bpu * clip.flash.get();
+                float grow = Math.min(1F, 0.35F + flashAge * 0.9F);
+                float fade = Math.max(0F, 1F - flashAge / 3.2F);
+                boolean mir = rnd(flashShot, 11) > 0.5F;
+                float jit = 0.85F + 0.3F * rnd(flashShot, 12);
+                float len = L * grow * jit;
+                float bx = mp.x + fw.x * L * 0.05F, by = mp.y + fw.y * L * 0.05F, bz = mp.z + fw.z * L * 0.05F;
+
+                beginTex(TEX_V);
+                flame(bx, by, bz, fw.x, fw.y, fw.z, len * 0.9F, len * 0.30F, 1F, 0.75F, 0.5F, 0.9F * fade, mir);
+                end();
+                beginTex(TEX_BIG);
+                flame(bx, by, bz, fw.x, fw.y, fw.z, len * 1.0F, len * 0.26F, 1F, 0.95F, 0.85F, 0.95F * fade, !mir);
+                end();
+                beginTex(TEX_PUFF);
+                flame(bx, by, bz, fw.x, fw.y, fw.z, len * 0.7F, len * 0.25F, 1F, 1F, 0.95F, fade, mir);
+                end();
+                beginTex(TEX_BEAM);
+                flame(bx, by, bz, fw.x, fw.y, fw.z, len * 1.7F, len * 0.09F, 1F, 0.9F, 0.7F, 0.9F * fade, mir);
+                end();
+
+                if (flashAge < 2.4F)
+                {
+                    beginTex(TEX_SPARK);
+                    flame(bx, by, bz, fw.x, fw.y, fw.z, len * 1.5F, len * 0.5F, 1F, 0.9F, 0.7F, 0.9F * fade, mir);
+                    end();
+                }
+            }
+
+            cleanup();
+
+            /* ---- shell casings */
+            if (clip.casings.get() == 1 && d.eject >= 0F)
+            {
+                Vector3f sp = shellPoint(cache, partId, d, ent, clip, mp, mo, up, bpu);
                 Map<Integer, double[]> mine = thrown.computeIfAbsent(clip, (k) -> new HashMap<>());
+                float speed = Math.max(0.3F, Math.min(2.5F, bpu * 16F));
 
                 begin(false);
 
                 for (int i = 0; i < clip.shots.get(); i++)
                 {
-                    float eject = clip.delay.get() + i * clip.rate.get() + 1F;
+                    float eject = WeaponDefs.shotTick(clip, d, i) + d.eject;
 
                     if (rel < eject)
                     {
@@ -453,22 +534,18 @@ final class WeaponFx
                     {
                         float side = d.shell != null && d.shell[0] < 0F ? -1F : 1F;
                         float r1 = rnd(i, 1), r2 = rnd(i, 2), r3 = rnd(i, 3);
-                        float vx = rt.x * side * (1.6F + r1) + up.x * (1.4F + r2) - fw.x * (0.3F + r3 * 0.5F);
-                        float vy = rt.y * side * (1.6F + r1) + up.y * (1.4F + r2) - fw.y * (0.3F + r3 * 0.5F);
-                        float vz = rt.z * side * (1.6F + r1) + up.z * (1.4F + r2) - fw.z * (0.3F + r3 * 0.5F);
+                        float vx = (rt.x * side * (1.6F + r1) + up.x * (1.4F + r2) - fw.x * (0.3F + r3 * 0.5F)) * speed;
+                        float vy = (rt.y * side * (1.6F + r1) + up.y * (1.4F + r2) - fw.y * (0.3F + r3 * 0.5F)) * speed;
+                        float vz = (rt.z * side * (1.6F + r1) + up.z * (1.4F + r2) - fw.z * (0.3F + r3 * 0.5F)) * speed;
 
                         st = new double[] {sp.x + cam.x, sp.y + cam.y, sp.z + cam.z, vx, vy, vz, rel};
                         mine.put(i, st);
                     }
 
-                    drawCasing(st, i, rel, ground + (float) cam.y, cam, clip.casingSize.get() * 0.5F * Math.max(scale * 16F, 0.5F));
+                    drawCasing(st, i, rel, ground + (float) cam.y, cam, bpu * clip.casingSize.get() * (d.kind == WeaponDefs.SHOTGUN ? 1.8F : 1F));
                 }
 
                 end();
-            }
-
-            if (began)
-            {
                 cleanup();
             }
         }
@@ -505,7 +582,7 @@ final class WeaponFx
         return new Vector3f(m.m00(), m.m01(), m.m02()).length();
     }
 
-    private static Vector3f shellPoint(MatrixCache cache, String partId, WeaponDefs.Def d, Matrix4f ent, WeaponClip clip, Vector3f muzzle)
+    private static Vector3f shellPoint(MatrixCache cache, String partId, WeaponDefs.Def d, Matrix4f ent, WeaponClip clip, Vector3f muzzle, Vector3f origin, Vector3f up, float bpu)
     {
         MatrixCacheEntry e = find(cache, partId, "shell");
 
@@ -516,7 +593,8 @@ final class WeaponFx
 
         if (e == null)
         {
-            return new Vector3f(muzzle);
+            /* no door on this model: the casing leaves near the middle of the weapon, a little above the grip */
+            return new Vector3f(origin).fma(8F * bpu, up);
         }
 
         Matrix4f w = new Matrix4f(ent).mul(clip.source.get() == 1 ? e.origin() : e.matrix());
@@ -527,6 +605,7 @@ final class WeaponFx
     /** one casing: thrown out, falls with gravity, bounces once and lies on the ground */
     private static void drawCasing(double[] st, int idx, float rel, float groundY, Vec3d cam, float size)
     {
+        size = Math.max(size, 0.004F);
         float t = Math.max(0F, (rel - (float) st[6]) / 20F);
         double px = st[0], py = st[1], pz = st[2];
         double vx = st[3], vy = st[4], vz = st[5];
@@ -574,7 +653,7 @@ final class WeaponFx
 
         float[] ez = cross(ax, ay);
 
-        box((float) (px - cam.x), (float) (py - cam.y), (float) (pz - cam.z), ax, ay, ez, 0.045F * size, 0.012F * size, 0.012F * size, 0.88F, 0.66F, 0.22F);
+        box((float) (px - cam.x), (float) (py - cam.y), (float) (pz - cam.z), ax, ay, ez, 1.1F * size, 0.3F * size, 0.3F * size, 0.88F, 0.66F, 0.22F);
     }
 
     private static void normalize(float[] a)
