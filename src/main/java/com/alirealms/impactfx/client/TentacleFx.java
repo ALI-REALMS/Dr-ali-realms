@@ -174,11 +174,55 @@ final class TentacleFx
         return inside((q[0] + q[3]) * 0.5F, (q[1] + q[4]) * 0.5F, (q[2] + q[5]) * 0.5F, ox, oy, oz, H, bodyW);
     }
 
+    /** camera relative point to normalized screen coordinates (false when it is behind the camera) */
+    private static boolean ndc(float x, float y, float z, float[] out)
+    {
+        org.joml.Vector4f v = new org.joml.Vector4f(x, y, z, 1F);
+
+        PowerRenderer.m.transform(v);
+        com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix().transform(v);
+
+        if (v.w <= 1e-4F)
+        {
+            return false;
+        }
+
+        out[0] = v.x / v.w;
+        out[1] = v.y / v.w;
+
+        return true;
+    }
+
+    /** is this point inside the body's rectangle on the screen (perspective correct, so it also works with the camera close) */
     private static boolean inside(float x, float y, float z, float ox, float oy, float oz, float H, float bodyW)
     {
-        float lat = (x - ox) * PowerRenderer.camRight.x + (y - oy) * PowerRenderer.camRight.y + (z - oz) * PowerRenderer.camRight.z;
+        float[] p = new float[2], f = new float[2], t = new float[2], s = new float[2];
 
-        return Math.abs(lat) < bodyW * 0.9F && y > oy - 0.05F && y < oy + H * 1.03F;
+        if (!ndc(x, y, z, p))
+        {
+            return false;
+        }
+
+        float rxw = PowerRenderer.camRight.x * bodyW * 0.95F, rzw = PowerRenderer.camRight.z * bodyW * 0.95F;
+        float mid = oy + H * 0.5F;
+
+        if (!ndc(ox, oy - 0.05F, oz, f) || !ndc(ox, oy + H * 1.04F, oz, t) || !ndc(ox + rxw, mid, oz + rzw, s))
+        {
+            return false;
+        }
+
+        float cx = (f[0] + t[0]) * 0.5F;
+        float hw = Math.abs(s[0] - (ndcX(ox, mid, oz)));
+        float y0 = Math.min(f[1], t[1]), y1 = Math.max(f[1], t[1]);
+
+        return Math.abs(p[0] - cx) < hw && p[1] > y0 && p[1] < y1;
+    }
+
+    private static float ndcX(float x, float y, float z)
+    {
+        float[] o = new float[2];
+
+        return ndc(x, y, z, o) ? o[0] : 0F;
     }
 
     /** short sharp thorn around the body outline */
