@@ -27,10 +27,10 @@ final class WeaponDefs
         final float eject;
         final float recoil;
         /** rounds in the magazine, ticks the reload takes, and how it is done (R_*) */
-        final int mag, reloadTicks, style;
+        final int rounds, reloadTicks, style;
 
         Def(String id, String label, int kind, int action, float[] muzzle, float[] shell, String mag, String bolt,
-            float interval, float flashLen, float eject, float recoil, int mag, int reloadTicks, int style)
+            float interval, float flashLen, float eject, float recoil, int rounds, int reloadTicks, int style)
         {
             this.id = id;
             this.label = label;
@@ -38,13 +38,13 @@ final class WeaponDefs
             this.action = action;
             this.muzzle = muzzle;
             this.shell = shell;
-            this.mag = mag;
+            this.rounds = rounds;
             this.bolt = bolt;
             this.interval = interval;
             this.flashLen = flashLen;
             this.eject = eject;
             this.recoil = recoil;
-            this.mag = mag;
+            this.rounds = rounds;
             this.reloadTicks = reloadTicks;
             this.style = style;
         }
@@ -85,7 +85,7 @@ final class WeaponDefs
 
     static int magSize(WeaponClip c, Def d)
     {
-        return c.mag.get() > 0 ? c.mag.get() : d.mag;
+        return c.mag.get() > 0 ? c.mag.get() : d.rounds;
     }
 
     static float reloadLength(WeaponClip c, Def d)
