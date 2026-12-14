@@ -82,7 +82,7 @@ final class TentacleFx
         boolean back = i % 3 == 0;
         float ang = back ? backAng + (h(i * 2.1F + seed) - 0.5F) * 2.4F : h(i * 2.1F + seed) * TAU;
         float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
-        float rootR = bodyW * 0.1F;   // they start INSIDE the body and come out of its silhouette
+        float rootR = bodyW * 0.9F;
         float px = ox + (float) Math.cos(ang) * rootR;
         float py = oy + rootH;
         float pz = oz + (float) Math.sin(ang) * rootR;
@@ -111,7 +111,7 @@ final class TentacleFx
             return;
         }
 
-        float L = (H * (0.4F + 0.6F * h(i * 4.1F + seed)) * scale * (back ? 1.3F : 1F) + bodyW * 1.2F) * grow;
+        float L = H * (0.4F + 0.6F * h(i * 4.1F + seed)) * scale * (back ? 1.3F : 1F) * grow;
         float w0 = 0.042F * H * scale * (0.7F + 0.5F * h(i * 6.1F + seed));
         float total = (0.8F + 1.9F * h(i * 11.3F + seed)) * (h(i * 12.7F + seed) < 0.5F ? -1F : 1F);
         float ds = L / SEGS;
@@ -228,7 +228,7 @@ final class TentacleFx
     {
         float ang = h(i * 2.9F + seed + 50F) * TAU;
         float py = oy + H * (0.05F + 1.0F * h(i * 3.1F + seed + 50F));
-        float r = bodyW * (1.0F + 0.3F * h(i * 4.7F + seed));
+        float r = bodyW * (0.95F + 0.5F * h(i * 4.7F + seed));
         float px = ox + (float) Math.cos(ang) * r;
         float pz = oz + (float) Math.sin(ang) * r;
         float flick = 0.75F + 0.25F * (float) Math.sin(time * 9F + i * 2.3F);
@@ -239,7 +239,7 @@ final class TentacleFx
 
         dx /= dl; dy /= dl; dz /= dl;
 
-        if (inside(px + dx * len, py + dy * len, pz + dz * len, ox, oy, oz, H, bodyW))
+        if (inside(px, py, pz, ox, oy, oz, H, bodyW) || inside(px + dx * len, py + dy * len, pz + dz * len, ox, oy, oz, H, bodyW))
         {
             return;
         }
