@@ -41,20 +41,23 @@ final class TentacleFx
     {
         float H = Math.max(0.3F, height);
         int n = Math.max(1, Math.min(60, count));
-        float[] dark = {PowerRenderer.cr, PowerRenderer.cg, PowerRenderer.cb};
+        /* everything is black: the aura colours of the clip are ignored on purpose */
+        float[] dark = {0.012F, 0F, 0F};
         float alpha = Math.min(1F, 0.97F * gain);
+        float scr = PowerRenderer.cr, scg = PowerRenderer.cg, scb = PowerRenderer.cb, ser = PowerRenderer.er, seg = PowerRenderer.eg, seb = PowerRenderer.eb;
 
-        /* ---- red haze behind the character (additive) ---- */
-        Gfx.depth(false);
-        Gfx.blendAdd();
-        Gfx.begin();
-        PowerRenderer.glow(ox, oy + H * 0.55F, oz, H * 1.5F * scale, 1F, 0.30F + 0.05F * (float) Math.sin(time * 5F));
-        PowerRenderer.glow(ox, oy + H * 0.5F, oz, H * 0.8F * scale, 1F, 0.22F);
-        Gfx.end();
+        PowerRenderer.cr = 0.02F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
+        PowerRenderer.er = 0F; PowerRenderer.eg = 0F; PowerRenderer.eb = 0F;
 
-        /* ---- dark tentacles and thorns (normal blending, depth test so the body hides what is behind it) ---- */
+        /* ---- black smoke halo (normal blending, depth tested so it stays behind / around the body) ---- */
         Gfx.depth(true);
         Gfx.blendNormal();
+        Gfx.begin();
+        PowerRenderer.glow(ox, oy + H * 0.55F, oz, H * 1.0F * scale, 1F, 0.55F + 0.06F * (float) Math.sin(time * 5F));
+        PowerRenderer.glow(ox, oy + H * 0.5F, oz, H * 0.6F * scale, 1F, 0.45F);
+        Gfx.end();
+
+        /* ---- dark tentacles rooted on the body surface ---- */
         Gfx.begin();
 
         for (int i = 0; i < n; i++)
@@ -71,18 +74,21 @@ final class TentacleFx
 
         Gfx.end();
         Gfx.blendAdd();
+
+        PowerRenderer.cr = scr; PowerRenderer.cg = scg; PowerRenderer.cb = scb;
+        PowerRenderer.er = ser; PowerRenderer.eg = seg; PowerRenderer.eb = seb;
     }
 
     private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
     {
         float ang = h(i * 2.1F + seed) * TAU;
-        float rootH = H * (0.2F + 0.7F * h(i * 3.7F + seed));
-        float rootR = bodyW * 0.55F;
+        float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
+        float rootR = bodyW * 0.7F;
         float px = ox + (float) Math.cos(ang) * rootR;
         float py = oy + rootH;
         float pz = oz + (float) Math.sin(ang) * rootR;
 
-        float el = (h(i * 5.3F + seed) - 0.35F) * 1.3F;
+        float el = (h(i * 5.3F + seed) - 0.5F) * 1.5F;
         float dx = (float) (Math.cos(el) * Math.cos(ang));
         float dy = (float) Math.sin(el);
         float dz = (float) (Math.cos(el) * Math.sin(ang));
@@ -106,9 +112,9 @@ final class TentacleFx
             return;
         }
 
-        float L = H * (0.55F + 0.9F * h(i * 4.1F + seed)) * scale * grow;
-        float w0 = 0.028F * H * scale * (0.7F + 0.6F * h(i * 6.1F + seed));
-        float total = (1.2F + 3.2F * h(i * 11.3F + seed)) * (h(i * 12.7F + seed) < 0.5F ? -1F : 1F);
+        float L = H * (0.4F + 0.6F * h(i * 4.1F + seed)) * scale * grow;
+        float w0 = 0.042F * H * scale * (0.7F + 0.5F * h(i * 6.1F + seed));
+        float total = (0.8F + 1.9F * h(i * 11.3F + seed)) * (h(i * 12.7F + seed) < 0.5F ? -1F : 1F);
         float ds = L / SEGS;
         float x = px, y = py, z = pz;
         float[] prev = null;
