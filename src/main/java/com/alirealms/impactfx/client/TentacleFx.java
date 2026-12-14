@@ -81,29 +81,29 @@ final class TentacleFx
 
     private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
     {
-        float ang = h(i * 2.1F + seed) * TAU;
+        /* the tentacles grow from the OUTLINE of the body as the camera sees it (left / right), curling in the screen plane,
+           so they never cross the front of the character and read as part of it from every angle */
+        float rl = (float) Math.sqrt(PowerRenderer.camRight.x * PowerRenderer.camRight.x + PowerRenderer.camRight.z * PowerRenderer.camRight.z);
+        float rx0 = rl > 1e-3F ? PowerRenderer.camRight.x / rl : 1F, rz0 = rl > 1e-3F ? PowerRenderer.camRight.z / rl : 0F;
+        float fx0 = -rz0, fz0 = rx0;
+        float side = (i % 2 == 0) ? 1F : -1F;
         float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
-        float rootR = bodyW * 0.7F;
-        float px = ox + (float) Math.cos(ang) * rootR;
+        float depth = (h(i * 2.1F + seed) - 0.5F) * bodyW * 0.5F;
+        float px = ox + rx0 * side * bodyW * 0.9F + fx0 * depth;
         float py = oy + rootH;
-        float pz = oz + (float) Math.sin(ang) * rootR;
+        float pz = oz + rz0 * side * bodyW * 0.9F + fz0 * depth;
 
-        float el = (h(i * 5.3F + seed) - 0.5F) * 1.5F;
-        float dx = (float) (Math.cos(el) * Math.cos(ang));
+        float el = (h(i * 5.3F + seed) - 0.45F) * 1.7F;
+        float fo = (h(i * 7.9F + seed) - 0.5F) * 0.3F;
+        float dx = rx0 * side * (float) Math.cos(el) + fx0 * fo;
         float dy = (float) Math.sin(el);
-        float dz = (float) (Math.cos(el) * Math.sin(ang));
+        float dz = rz0 * side * (float) Math.cos(el) + fz0 * fo;
+        float dn = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-        /* bend axis: perpendicular to the direction, random */
-        float rx = h(i * 7.9F + seed) - 0.5F, ry = h(i * 8.3F + seed) - 0.5F, rz = h(i * 9.7F + seed) - 0.5F;
-        float ax = dy * rz - dz * ry, ay = dz * rx - dx * rz, az = dx * ry - dy * rx;
-        float al = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+        dx /= dn; dy /= dn; dz /= dn;
 
-        if (al < 1e-4F)
-        {
-            return;
-        }
-
-        ax /= al; ay /= al; az /= al;
+        /* bend axis: along the view, so the curl stays in the screen plane */
+        float ax = fx0, ay = 0F, az = fz0;
 
         float grow = ease(time * 1.5F - h(i * 1.9F + seed) * 0.6F);
 
@@ -167,15 +167,17 @@ final class TentacleFx
     /** short sharp thorn around the body outline */
     private static void thorn(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
     {
-        float ang = h(i * 2.9F + seed + 50F) * TAU;
+        float rl = (float) Math.sqrt(PowerRenderer.camRight.x * PowerRenderer.camRight.x + PowerRenderer.camRight.z * PowerRenderer.camRight.z);
+        float rx0 = rl > 1e-3F ? PowerRenderer.camRight.x / rl : 1F, rz0 = rl > 1e-3F ? PowerRenderer.camRight.z / rl : 0F;
+        float sd = h(i * 2.9F + seed + 50F) < 0.5F ? 1F : -1F;
         float py = oy + H * (0.05F + 1.0F * h(i * 3.1F + seed + 50F));
-        float r = bodyW * (0.8F + 0.5F * h(i * 4.7F + seed));
-        float px = ox + (float) Math.cos(ang) * r;
-        float pz = oz + (float) Math.sin(ang) * r;
+        float r = bodyW * (0.95F + 0.5F * h(i * 4.7F + seed));
+        float px = ox + rx0 * sd * r;
+        float pz = oz + rz0 * sd * r;
         float flick = 0.75F + 0.25F * (float) Math.sin(time * 9F + i * 2.3F);
         float len = H * 0.22F * scale * (0.4F + h(i * 6.7F + seed)) * flick * ease(time * 2F);
         float up = 0.3F + 0.7F * h(i * 8.1F + seed);
-        float dx = (float) Math.cos(ang) * 0.8F, dy = up, dz = (float) Math.sin(ang) * 0.8F;
+        float dx = rx0 * sd * 0.8F, dy = up, dz = rz0 * sd * 0.8F;
         float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 
         dx /= dl; dy /= dl; dz /= dl;
