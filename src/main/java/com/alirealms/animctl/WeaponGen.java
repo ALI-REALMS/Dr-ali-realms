@@ -338,8 +338,18 @@ final class WeaponGen
 
             if (c.shake.get() > 0F && c.bodyBone.get() != null)
             {
-                put(body, c.bodyBone.get(), bone(rs * (0.08F * amp * pk + rl[6]), 0.04F * amp * pk * n1 * 2F, 0.05F * amp * pk * n2 * 2F, 0, 0, 0));
-                put(body, c.headBone.get(), bone(-rs * (0.06F * amp * pk + rl[6] * 0.5F) + 0.03F * amp * pk * n3 * 2F, 0.04F * amp * pk * n1 * 2F, 0.03F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(body, c.bodyBone.get(), bone(rs * (0.06F * amp * pk + rl[6]), 0.02F * amp * pk * n1 * 2F, 0.025F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(body, c.headBone.get(), bone(-rs * (0.03F * amp * pk + rl[6] * 0.5F), 0, 0, 0, 0, 0));
+            }
+
+            /* the weapon is attached to this bone of the character: shaking it shakes the weapon, whatever pose the arms are in */
+            if (c.shake.get() > 0F)
+            {
+                put(body, c.gunBone.get(), bone(
+                    -0.2F * rec * pk + 0.1F * amp * pk * n1 * 2F + 0.015F * amp * trem * tr1,
+                    0.12F * amp * pk * n2 * 2F + 0.012F * amp * trem * tr2,
+                    0.14F * amp * pk * n3 * 2F,
+                    0.5F * amp * pk * n1 * 2F, 0.4F * amp * pk * n2 * 2F, 3.5F * rec * pk));
             }
 
             if (c.arms.get() == 1)

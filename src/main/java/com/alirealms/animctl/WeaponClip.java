@@ -37,6 +37,8 @@ public class WeaponClip extends CameraClip
     public final ValueFloat shake = new ValueFloat("shake", 1F, 0F, 4F);
     public final ValueString bodyBone = new ValueString("bodyBone", "torso");
     public final ValueString headBone = new ValueString("headBone", "head");
+    /** the bone of the character the weapon is attached to: it shakes, and the weapon with it (empty = off) */
+    public final ValueString gunBone = new ValueString("gunBone", "right_arm_item");
     public final ValueFloat flash = new ValueFloat("flash", 1F, 0F, 6F);
     /** size of the light (night glow, beam and the lit ground) */
     public final ValueFloat light = new ValueFloat("light", 1F, 0F, 8F);
@@ -79,6 +81,7 @@ public class WeaponClip extends CameraClip
         this.add(this.shake);
         this.add(this.bodyBone);
         this.add(this.headBone);
+        this.add(this.gunBone);
         this.add(this.flash);
         this.add(this.light);
         this.add(this.casings);

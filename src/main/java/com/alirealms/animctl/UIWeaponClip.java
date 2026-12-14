@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 public class UIWeaponClip extends UIClip<WeaponClip>
 {
     public UIButton prev, next, generate, reloadBtn, armsBtn, raiseBtn, inBtn, casingBtn, sourceBtn, flipBtn, debugBtn;
-    public UITextbox rightArm, leftArm, rightElbow, leftElbow, preset, bodyBone, headBone;
+    public UITextbox rightArm, leftArm, rightElbow, leftElbow, preset, bodyBone, headBone, gunBone;
     public UITrackpad actor, part, shots, rate, delay, recoil, mag, reloadLen, shake, flash, light, casingSize;
 
     public UIWeaponClip(WeaponClip clip, IUIClipsDelegate editor)
@@ -78,6 +78,7 @@ public class UIWeaponClip extends UIClip<WeaponClip>
         this.reloadBtn = new UIButton(IKey.raw(c.reload.get() == 1 ? "Reload when the magazine is empty: ON" : "Reload when the magazine is empty: off"), (bt) -> this.toggle(bt, c.reload, "Reload when the magazine is empty: ON", "Reload when the magazine is empty: off"));
         this.bodyBone = this.textbox(100, c.bodyBone);
         this.headBone = this.textbox(100, c.headBone);
+        this.gunBone = this.textbox(100, c.gunBone);
         this.flash = this.f(c.flash, "Muzzle flash size (0 = none)", 0, 6);
         this.light = this.f(c.light, "Night light size (glow, beam, lit ground; 0 = none)", 0, 8);
         this.casingSize = this.f(c.casingSize, "Shell casing size", 0.2, 8);
@@ -122,7 +123,7 @@ public class UIWeaponClip extends UIClip<WeaponClip>
         this.panels.add(this.section(IKey.raw("Weapon"), this.prev, this.next, this.actor, this.part));
         this.panels.add(this.section(IKey.raw("Shots and reload"), this.shots, this.rate, this.delay, this.recoil, this.reloadBtn, this.mag, this.reloadLen, this.shake));
         this.panels.add(this.section(IKey.raw("Flash, light and casings (drawn while the clip plays; flame textures: space88engineer, CC-BY 4.0)"), this.flash, this.light, this.casingBtn, this.casingSize, this.debugBtn, this.sourceBtn, this.flipBtn));
-        this.panels.add(this.section(IKey.raw("Arms (bone names of the character model)"), this.armsBtn, this.raiseBtn, this.inBtn, this.rightArm, this.rightElbow, this.leftArm, this.leftElbow, this.bodyBone, this.headBone));
+        this.panels.add(this.section(IKey.raw("Arms (bone names of the character model)"), this.armsBtn, this.raiseBtn, this.inBtn, this.rightArm, this.rightElbow, this.leftArm, this.leftElbow, this.bodyBone, this.headBone, this.gunBone));
         this.panels.add(this.section(IKey.raw("Preset name (saved to the BBS keyframe presets)"), this.preset, this.generate));
     }
 }
