@@ -79,10 +79,14 @@ final class TentacleFx
     private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha, float backAng)
     {
         /* fixed in the world around the body (they do not follow the camera); every third one grows out of the back, spreading to both sides and up */
-        boolean back = i % 3 == 0;
-        float ang = back ? backAng + (h(i * 2.1F + seed) - 0.5F) * 2.4F : h(i * 2.1F + seed) * TAU;
+        /* slots around the character (relative to where it faces, so they stay on the same part of the body whatever the camera does):
+           back, left, right, and every fourth one anywhere. The sides are the ones that stay visible next to the body from the front. */
+        int slot = i % 4;
+        boolean back = slot == 1;
+        float jit = (h(i * 2.1F + seed) - 0.5F) * 0.9F;
+        float ang = slot == 0 ? h(i * 2.1F + seed) * TAU : backAng + (slot == 1 ? 0F : slot == 2 ? 1.5708F : -1.5708F) + jit;
         float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
-        float rootR = bodyW * 0.9F;
+        float rootR = bodyW * 0.7F;
         float px = ox + (float) Math.cos(ang) * rootR;
         float py = oy + rootH;
         float pz = oz + (float) Math.sin(ang) * rootR;
