@@ -338,8 +338,8 @@ final class WeaponGen
 
             if (c.shake.get() > 0F && c.bodyBone.get() != null)
             {
-                put(body, c.bodyBone.get(), bone(rs * (0.08F * amp * pk - 0.05F * aim + rl[6]), -is * 0.14F * aim + 0.04F * amp * pk * n1 * 2F, 0.05F * amp * pk * n2 * 2F, 0, 0, 0));
-                put(body, c.headBone.get(), bone(-rs * (0.06F * amp * pk - 0.05F * aim + rl[6] * 0.5F) + 0.03F * amp * pk * n3 * 2F, is * 0.14F * aim + 0.04F * amp * pk * n1 * 2F, 0.03F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(body, c.bodyBone.get(), bone(rs * (0.08F * amp * pk + rl[6]), 0.04F * amp * pk * n1 * 2F, 0.05F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(body, c.headBone.get(), bone(-rs * (0.06F * amp * pk + rl[6] * 0.5F) + 0.03F * amp * pk * n3 * 2F, 0.04F * amp * pk * n1 * 2F, 0.03F * amp * pk * n2 * 2F, 0, 0, 0));
             }
 
             if (c.arms.get() == 1)

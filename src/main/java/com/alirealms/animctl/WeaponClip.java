@@ -58,7 +58,7 @@ public class WeaponClip extends CameraClip
     public final ValueInt raiseSign = new ValueInt("raiseSign", 1, -1, 1);
     /** 1 or -1: which way the arms turn towards the weapon */
     public final ValueInt inSign = new ValueInt("inSign", 1, -1, 1);
-    public final ValueInt arms = new ValueInt("arms", 1, 0, 1);
+    public final ValueInt arms = new ValueInt("arms", 0, 0, 1);
     public final ValueString preset = new ValueString("preset", "weapon");
 
     public WeaponClip()
