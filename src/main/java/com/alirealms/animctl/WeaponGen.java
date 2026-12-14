@@ -212,7 +212,7 @@ final class WeaponGen
         total = Math.max(10, Math.min(3000, total));
 
         float rec = c.recoil.get() * d.recoil;
-        float amp = c.shake.get() * Math.min(2.5F, rec);
+        float amp = c.shake.get() * c.recoil.get() * (0.7F + 0.5F * d.recoil);
         float rs = sg(c.raiseSign.get());
         float is = sg(c.inSign.get());
         int mag = WeaponDefs.magSize(c, d);
@@ -280,6 +280,18 @@ final class WeaponGen
                 }
             }
 
+            /* aiming: the body settles into the stance before the first shot and relaxes after the last one; sustained fire shakes the weapon */
+            float dist = 999F;
+
+            for (int i = 0; i < nShots; i++)
+            {
+                dist = Math.min(dist, Math.abs(t - plan.shots.get(i)));
+            }
+
+            float aim = Math.max(0F, Math.min(1F, 1F - (dist - 14F) / 10F));
+            float trem = Math.max(0F, Math.min(1F, 1F - (dist - 3F) / 6F));
+            float tr1 = (float) Math.sin(t * 2.7F), tr2 = (float) Math.sin(t * 3.9F + 1.3F);
+
             float[] rl = new float[8];
             float rlen = 1F;
 
@@ -303,10 +315,10 @@ final class WeaponGen
             MapType gun = new MapType();
 
             gun.put("root", bone(
-                -0.09F * rec * pk + rl[1] + 0.05F * amp * pk * n1 * 2F,
-                0.07F * amp * pk * n2 * 2F,
-                rl[2] + 0.08F * amp * pk * n3 * 2F,
-                0.45F * amp * pk * n1 * 2F, 0.1F * rec * pk - rl[3], 1.8F * rec * pk));
+                -0.17F * rec * pk + rl[1] + 0.12F * amp * pk * n1 * 2F + 0.012F * amp * trem * tr1,
+                0.14F * amp * pk * n2 * 2F + 0.01F * amp * trem * tr2,
+                rl[2] + 0.16F * amp * pk * n3 * 2F,
+                0.8F * amp * pk * n1 * 2F, 0.25F * rec * pk - rl[3], 3.6F * rec * pk));
 
             if (d.mag != null)
             {
@@ -326,17 +338,17 @@ final class WeaponGen
 
             if (c.shake.get() > 0F && c.bodyBone.get() != null)
             {
-                put(body, c.bodyBone.get(), bone(rs * (0.03F * amp * pk + rl[6]), 0.012F * amp * pk * n1 * 2F, 0.015F * amp * pk * n2 * 2F, 0, 0, 0));
-                put(body, c.headBone.get(), bone(-rs * (0.02F * amp * pk + rl[6] * 0.5F) + 0.01F * amp * pk * n3 * 2F, 0.015F * amp * pk * n1 * 2F, 0.01F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(body, c.bodyBone.get(), bone(rs * (0.08F * amp * pk - 0.05F * aim + rl[6]), -is * 0.14F * aim + 0.04F * amp * pk * n1 * 2F, 0.05F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(body, c.headBone.get(), bone(-rs * (0.06F * amp * pk - 0.05F * aim + rl[6] * 0.5F) + 0.03F * amp * pk * n3 * 2F, is * 0.14F * aim + 0.04F * amp * pk * n1 * 2F, 0.03F * amp * pk * n2 * 2F, 0, 0, 0));
             }
 
             if (c.arms.get() == 1)
             {
-                float kick = 0.05F * rec * pk;
+                float kick = 0.11F * rec * pk;
                 float low = rl[4];
                 /* the left hand works the pump: it slides back and forth with it */
                 float work = d.action == WeaponDefs.PUMP ? 0.1F * move : 0F;
-                float shk = 0.03F * amp * pk;
+                float shk = 0.07F * amp * pk + 0.01F * amp * trem * tr1;
 
                 put(body, c.rightArm.get(), bone(rs * (st[0] * rad) - rs * kick - rs * 0.12F * rl[7], -is * st[4] * rad + shk * n1 * 2F, shk * n2 * 2F, 0, 0, 0));
                 put(body, c.rightElbow.get(), bone(rs * (st[1] * rad) + rs * 0.2F * rl[7], 0, shk * n3, 0, 0, 0));
