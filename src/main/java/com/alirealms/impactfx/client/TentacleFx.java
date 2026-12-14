@@ -49,13 +49,8 @@ final class TentacleFx
         PowerRenderer.cr = 0.02F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
         PowerRenderer.er = 0F; PowerRenderer.eg = 0F; PowerRenderer.eb = 0F;
 
-        /* ---- black smoke halo (normal blending, depth tested so it stays behind / around the body) ---- */
         Gfx.depth(true);
         Gfx.blendNormal();
-        Gfx.begin();
-        PowerRenderer.glow(ox, oy + H * 0.55F, oz, H * 1.0F * scale, 1F, 0.55F + 0.06F * (float) Math.sin(time * 5F));
-        PowerRenderer.glow(ox, oy + H * 0.5F, oz, H * 0.6F * scale, 1F, 0.45F);
-        Gfx.end();
 
         /* ---- dark tentacles rooted on the body surface ---- */
         Gfx.begin();
@@ -203,7 +198,7 @@ final class TentacleFx
             return false;
         }
 
-        float rxw = PowerRenderer.camRight.x * bodyW * 0.95F, rzw = PowerRenderer.camRight.z * bodyW * 0.95F;
+        float rxw = PowerRenderer.camRight.x * bodyW * 1.4F, rzw = PowerRenderer.camRight.z * bodyW * 1.4F;
         float mid = oy + H * 0.5F;
 
         if (!ndc(ox, oy - 0.05F, oz, f) || !ndc(ox, oy + H * 1.04F, oz, t) || !ndc(ox + rxw, mid, oz + rzw, s))
