@@ -245,7 +245,7 @@ void main() {
 
     vec3 core = AP2.rgb;
     vec3 edge = AP3.rgb;
-    vec3 hot = mix(core, vec3(1.0), 0.5);
+    vec3 hot = mix(core, vec3(1.0), 0.5 * (1.0 - darkK));   // dark auras stay dark (no pale outline)
     vec3 col = vec3(0.0);
     col += mix(edge, core, smoothstep(0.6, 1.0, heat) * 0.8) * tongues * 1.35;
     col += edge * pow(glow, 1.3) * 1.6 + core * pow(glow, 3.5) * 0.7;
