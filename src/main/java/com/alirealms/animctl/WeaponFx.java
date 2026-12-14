@@ -387,23 +387,32 @@ final class WeaponFx
             Vector3f up = wm.transformDirection(new Vector3f(0, 1, 0)).normalize();
             Vector3f rt = wm.transformDirection(new Vector3f(1, 0, 0)).normalize();
 
-            /* the weapon points from its grip to the muzzle: use that to know which way "forward" is */
-            Vector3f ray = new Vector3f(mp).sub(mo);
+            /* which way the barrel points: the model axis, turned so it points AWAY from the holder's chest */
+            Vector3f feet = ent.transformPosition(new Vector3f());
+            Vector3f chest = new Vector3f(feet.x, feet.y + 1.1F, feet.z);
+            Vector3f ray = new Vector3f(mp).sub(chest);
+            int mode = clip.flip.get();
 
-            if (ray.lengthSquared() > 1e-8F && fw.dot(ray) < 0F)
+            if (mode == 0)
             {
-                fw.negate();
-                rt.negate();
+                if (ray.lengthSquared() > 1e-8F && fw.dot(ray) < 0F)
+                {
+                    fw.negate();
+                    rt.negate();
+                }
             }
-
-            if (clip.flip.get() == 1)
+            else
             {
-                fw.negate();
+                float[][] axes = {{0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
+                float[] ax = axes[Math.min(6, mode) - 1];
+
+                wm.transformDirection(new Vector3f(ax[0], ax[1], ax[2]), fw).normalize();
             }
 
             /* blocks per model unit, measured on this weapon: the muzzle really is |muzzle| units away from the model origin */
             float mu = (float) Math.sqrt(d.muzzle[0] * d.muzzle[0] + d.muzzle[1] * d.muzzle[1] + d.muzzle[2] * d.muzzle[2]);
-            float bpu = ray.length() > 1e-5F && mu > 1F ? ray.length() / mu : unit(wm) < 0.5F ? unit(wm) : unit(wm) / 16F;
+            Vector3f along = new Vector3f(mp).sub(mo);
+            float bpu = along.length() > 1e-5F && mu > 1F ? along.length() / mu : unit(wm) < 0.5F ? unit(wm) : unit(wm) / 16F;
 
             bpu = Math.max(bpu, 0.002F);
 
@@ -411,10 +420,21 @@ final class WeaponFx
             float cr = ((clip.color.get() >> 16) & 255) / 255F, cg = ((clip.color.get() >> 8) & 255) / 255F, cb = (clip.color.get() & 255) / 255F;
             float flashAge = 99F;
             int flashShot = 0;
+            float begin = clip.begin.get();
+            float T = rel + begin;
+            WeaponDefs.Plan plan = WeaponDefs.plan(clip, d, begin + clip.duration.get() + 1F);
 
-            for (int i = 0; i < clip.shots.get(); i++)
+            /* only the shots that belong to THIS part of the clip: a split clip continues the same sequence and stops where it ends */
+            for (int i = 0; i < plan.shots.size(); i++)
             {
-                float age = rel - WeaponDefs.shotTick(clip, d, i);
+                float st = plan.shots.get(i);
+
+                if (st < begin - 0.001F || st >= begin + clip.duration.get())
+                {
+                    continue;
+                }
+
+                float age = T - st;
 
                 if (age >= 0F && age < flashAge)
                 {
@@ -426,41 +446,38 @@ final class WeaponFx
             /* ---- light of the shot: glow, beam and the lit ground (additive, no texture) */
             begin(true);
 
-            if (flashAge < 4F)
+            if (flashAge < 3F)
             {
-                float k = Math.max(0F, 1F - flashAge / 4F);
+                float k = Math.max(0F, 1F - flashAge / 3F);
                 float ls = clip.light.get();
 
-                if (clip.flash.get() > 0F && flashAge < 2.5F)
+                if (clip.flash.get() > 0F && flashAge < 2F)
                 {
-                    float kk = 1F - flashAge / 2.5F;
+                    float kk = 1F - flashAge / 2F;
 
-                    glow(mp.x, mp.y, mp.z, d.flashLen * bpu * 0.35F * clip.flash.get(), 1F, 0.9F, 0.6F, 0.8F * kk);
+                    glow(mp.x, mp.y, mp.z, d.flashLen * bpu * 0.22F * clip.flash.get(), 1F, 0.85F, 0.55F, 0.55F * kk);
                 }
 
                 if (ls > 0F)
                 {
+                    /* a soft warm glow around the muzzle and a faint pool of light on the floor in front of it */
                     float kl = k * k;
-                    float gl = Math.max(0.6F, d.flashLen * bpu * 4F);
+                    float gl = Math.max(0.35F, d.flashLen * bpu * 1.6F);
 
-                    glow(mp.x + fw.x * 0.1F, mp.y + fw.y * 0.1F, mp.z + fw.z * 0.1F, gl * ls, cr, cg * 0.9F, cb * 0.7F, 0.4F * kl);
+                    glow(mp.x + fw.x * 0.1F, mp.y + fw.y * 0.1F, mp.z + fw.z * 0.1F, gl * ls, cr, cg * 0.85F, cb * 0.6F, 0.16F * kl);
 
-                    float bl = 4F * ls;
-
-                    ribbon(mp.x, mp.y, mp.z, mp.x + fw.x * bl, mp.y + fw.y * bl, mp.z + fw.z * bl, 0.12F * ls, 0.8F * ls, cr, cg, cb * 0.7F, 0.2F * kl, 0F);
-
-                    float gx = mp.x + fw.x * 2.2F * ls, gz = mp.z + fw.z * 2.2F * ls, gr = 2.8F * ls;
+                    float gx = mp.x + fw.x * 0.9F * ls, gz = mp.z + fw.z * 0.9F * ls, gr = 1.5F * ls;
                     int n = 20;
 
-                    for (int s = 0; s < n; s++)
+                    for (int s2 = 0; s2 < n; s2++)
                     {
-                        float a0 = s * TAU / n, a1 = (s + 1) * TAU / n;
+                        float a0 = s2 * TAU / n, a1 = (s2 + 1) * TAU / n;
                         float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
 
-                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.7F, 0.3F * kl);
-                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.7F, 0.3F * kl);
-                        v(gx + c1 * gr, ground + 0.02F, gz + s1 * gr, cr, cg, cb * 0.7F, 0F);
-                        v(gx + c0 * gr, ground + 0.02F, gz + s0 * gr, cr, cg, cb * 0.7F, 0F);
+                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.6F, 0.12F * kl);
+                        v(gx, ground + 0.02F, gz, cr, cg, cb * 0.6F, 0.12F * kl);
+                        v(gx + c1 * gr, ground + 0.02F, gz + s1 * gr, cr, cg, cb * 0.6F, 0F);
+                        v(gx + c0 * gr, ground + 0.02F, gz + s0 * gr, cr, cg, cb * 0.6F, 0F);
                     }
                 }
             }
@@ -477,7 +494,7 @@ final class WeaponFx
             /* ---- the flame of the shot (flame VFX textures by space88engineer, CC-BY 4.0) */
             if (flashAge < 3.2F && clip.flash.get() > 0F)
             {
-                float L = d.flashLen * bpu * clip.flash.get();
+                float L = d.flashLen * bpu * 0.8F * clip.flash.get();
                 float grow = Math.min(1F, 0.35F + flashAge * 0.9F);
                 float fade = Math.max(0F, 1F - flashAge / 3.2F);
                 boolean mir = rnd(flashShot, 11) > 0.5F;
@@ -517,11 +534,18 @@ final class WeaponFx
 
                 begin(false);
 
-                for (int i = 0; i < clip.shots.get(); i++)
+                for (int i = 0; i < plan.shots.size(); i++)
                 {
-                    float eject = WeaponDefs.shotTick(clip, d, i) + d.eject;
+                    float st0 = plan.shots.get(i);
 
-                    if (rel < eject)
+                    if (st0 < begin - 0.001F || st0 >= begin + clip.duration.get())
+                    {
+                        continue;
+                    }
+
+                    float eject = st0 + d.eject;
+
+                    if (T < eject)
                     {
                         mine.remove(i);
 

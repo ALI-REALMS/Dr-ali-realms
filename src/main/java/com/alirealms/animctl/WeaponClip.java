@@ -19,15 +19,24 @@ public class WeaponClip extends CameraClip
     public final ValueInt actor = new ValueInt("actor", 1, 1, 64);
     /** body part of the character form that is the weapon (0 = first body part, -1 = the character form itself) */
     public final ValueInt part = new ValueInt("part", 0, -1, 100);
-    public final ValueInt shots = new ValueInt("shots", 5, 0, 200);
+    public final ValueInt shots = new ValueInt("shots", 0, 0, 2000);
     /** ticks between two shots (0 = the real speed of the chosen weapon) */
     public final ValueInt rate = new ValueInt("rate", 0, 0, 80);
     /** ticks from the clip start to the first shot */
     public final ValueInt delay = new ValueInt("delay", 10, 0, 400);
     public final ValueFloat recoil = new ValueFloat("recoil", 1F, 0F, 4F);
-    /** tick (from the clip start) where the reload begins, -1 = no reload */
-    public final ValueInt reloadAt = new ValueInt("reloadAt", -1, -1, 2000);
-    public final ValueInt reloadLen = new ValueInt("reloadLen", 50, 10, 400);
+    /** 1 = reload by itself when the magazine runs out */
+    public final ValueInt reload = new ValueInt("reload", 1, 0, 1);
+    /** rounds in the magazine (0 = the real size of the chosen weapon) */
+    public final ValueInt mag = new ValueInt("mag", 0, 0, 500);
+    /** ticks the reload takes (0 = the real time of the chosen weapon) */
+    public final ValueInt reloadLen = new ValueInt("reloadLen", 0, 0, 400);
+    /** how many ticks of the whole (unsplit) clip came before this part: a split keeps one continuous sequence */
+    public final ValueInt begin = new ValueInt("begin", 0, 0, 100000);
+    /** strength of the shake of the body, head, arms and weapon at every shot (0 = none) */
+    public final ValueFloat shake = new ValueFloat("shake", 1F, 0F, 4F);
+    public final ValueString bodyBone = new ValueString("bodyBone", "torso");
+    public final ValueString headBone = new ValueString("headBone", "head");
     public final ValueFloat flash = new ValueFloat("flash", 1F, 0F, 6F);
     /** size of the light (night glow, beam and the lit ground) */
     public final ValueFloat light = new ValueFloat("light", 1F, 0F, 8F);
@@ -36,8 +45,8 @@ public class WeaponClip extends CameraClip
     public final ValueInt color = new ValueInt("color", 0xFFB347);
     /** 0 = point of the bone, 1 = point of the model (use the other one if the flash is not on the muzzle) */
     public final ValueInt source = new ValueInt("source", 1, 0, 1);
-    /** 1 = turn the weapon direction around (flash goes backwards) */
-    public final ValueInt flip = new ValueInt("flip", 0, 0, 1);
+    /** direction of the flame: 0 = automatic (away from the holder), 1..6 = fixed model axis (-Z, +Z, -X, +X, +Y, -Y) */
+    public final ValueInt flip = new ValueInt("flip", 0, 0, 6);
     public final ValueInt debug = new ValueInt("debug", 0, 0, 1);
 
     /* the arms that hold the weapon (degrees) */
@@ -63,8 +72,13 @@ public class WeaponClip extends CameraClip
         this.add(this.rate);
         this.add(this.delay);
         this.add(this.recoil);
-        this.add(this.reloadAt);
+        this.add(this.reload);
+        this.add(this.mag);
         this.add(this.reloadLen);
+        this.add(this.begin);
+        this.add(this.shake);
+        this.add(this.bodyBone);
+        this.add(this.headBone);
         this.add(this.flash);
         this.add(this.light);
         this.add(this.casings);
@@ -88,6 +102,17 @@ public class WeaponClip extends CameraClip
     @Override
     public void applyClip(ClipContext context, Position position)
     {}
+
+    @Override
+    protected void breakDownClip(Clip original, int offset)
+    {
+        super.breakDownClip(original, offset);
+
+        if (original instanceof WeaponClip)
+        {
+            this.begin.set(((WeaponClip) original).begin.get() + offset);
+        }
+    }
 
     @Override
     protected Clip create()
