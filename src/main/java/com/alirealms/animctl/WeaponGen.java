@@ -234,6 +234,7 @@ final class WeaponGen
         float rad = (float) Math.PI / 180F;
         ListType chars = new ListType();
         ListType guns = new ListType();
+        ListType overs = new ListType();
         boolean merged = c.part.get() < 0;
         float travelUnit = d.action == WeaponDefs.PUMP ? 7F : d.action == WeaponDefs.BOLT ? 5F : 3F;
 
@@ -333,19 +334,23 @@ final class WeaponGen
                 gun.put(d.bolt, bone(0, 0, lift, 0, 0, travel));
             }
 
-            /* body, head and arms */
+            /* the shake goes on the pose_overlay track: it is ADDED to the pose you made, it never replaces it */
+            MapType over = new MapType();
             MapType body = new MapType();
 
-            if (c.shake.get() > 0F && c.bodyBone.get() != null)
-            {
-                put(body, c.bodyBone.get(), bone(rs * (0.06F * amp * pk + rl[6]), 0.02F * amp * pk * n1 * 2F, 0.025F * amp * pk * n2 * 2F, 0, 0, 0));
-                put(body, c.headBone.get(), bone(-rs * (0.03F * amp * pk + rl[6] * 0.5F), 0, 0, 0, 0, 0));
-            }
-
-            /* the weapon is attached to this bone of the character: shaking it shakes the weapon, whatever pose the arms are in */
             if (c.shake.get() > 0F)
             {
-                put(body, c.gunBone.get(), bone(
+                put(over, c.bodyBone.get(), bone(rs * (0.06F * amp * pk + rl[6]), 0.02F * amp * pk * n1 * 2F, 0.025F * amp * pk * n2 * 2F, 0, 0, 0));
+                put(over, c.headBone.get(), bone(-rs * (0.03F * amp * pk + rl[6] * 0.5F), 0, 0, 0, 0, 0));
+
+                /* hands: both shoulders kick, so the weapon in the hand shakes whatever bone it is attached to */
+                float hk = 0.09F * amp * pk;
+                float ht = 0.012F * amp * trem * tr1;
+
+                put(over, c.rightArm.get(), bone(-rs * hk + 0.05F * amp * pk * n1 * 2F + ht, 0.05F * amp * pk * n2 * 2F, 0.05F * amp * pk * n3 * 2F, 0, 0, 0));
+                put(over, c.leftArm.get(), bone(-rs * hk * 0.8F + 0.04F * amp * pk * n3 * 2F + ht, 0.04F * amp * pk * n1 * 2F, 0.04F * amp * pk * n2 * 2F, 0, 0, 0));
+
+                put(over, c.gunBone.get(), bone(
                     -0.2F * rec * pk + 0.1F * amp * pk * n1 * 2F + 0.015F * amp * trem * tr1,
                     0.12F * amp * pk * n2 * 2F + 0.012F * amp * trem * tr2,
                     0.14F * amp * pk * n3 * 2F,
@@ -358,7 +363,7 @@ final class WeaponGen
                 float low = rl[4];
                 /* the left hand works the pump: it slides back and forth with it */
                 float work = d.action == WeaponDefs.PUMP ? 0.1F * move : 0F;
-                float shk = 0.07F * amp * pk + 0.01F * amp * trem * tr1;
+                float shk = 0F;
 
                 put(body, c.rightArm.get(), bone(rs * (st[0] * rad) - rs * kick - rs * 0.12F * rl[7], -is * st[4] * rad + shk * n1 * 2F, shk * n2 * 2F, 0, 0, 0));
                 put(body, c.rightElbow.get(), bone(rs * (st[1] * rad) + rs * 0.2F * rl[7], 0, shk * n3, 0, 0, 0));
@@ -375,6 +380,7 @@ final class WeaponGen
             }
 
             chars.add(key(t, body));
+            overs.add(key(t, over));
 
             if (!merged)
             {
@@ -384,7 +390,12 @@ final class WeaponGen
 
         MapType root = new MapType();
 
-        root.put("pose", track(chars));
+        if (c.arms.get() == 1 || merged)
+        {
+            root.put("pose", track(chars));
+        }
+
+        root.put("pose_overlay", track(overs));
 
         if (!merged)
         {
@@ -400,7 +411,7 @@ final class WeaponGen
             c.duration.set(total + 30);
         }
 
-        return "Saved the preset \"" + pn + "\" for " + d.label + ": " + nShots + " shots, " + String.format("%.1f", iv) + " ticks apart, " + plan.reloads.size() + " reloads, " + total + " ticks. Right-click the pose track where the WHOLE clip starts, View presets and pick it.";
+        return "Saved the preset \"" + pn + "\" for " + d.label + ": " + nShots + " shots, " + String.format("%.1f", iv) + " ticks apart, " + plan.reloads.size() + " reloads, " + total + " ticks. Right-click the pose_overlay track (and the weapon part pose track if it is listed) where the WHOLE clip starts, View presets and pick it.";
     }
 
     private static Map<String, MapType> bones(MapType m)
