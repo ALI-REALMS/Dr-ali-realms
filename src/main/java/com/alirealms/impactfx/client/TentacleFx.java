@@ -8,6 +8,7 @@ final class TentacleFx
 {
     private static final float TAU = (float) (Math.PI * 2.0);
     private static final int SEGS = 20;
+    private static boolean hideBody = true;
     private static final float[] RIM = {0.32F, 0.012F, 0.008F};
 
     private TentacleFx() {}
@@ -38,11 +39,12 @@ final class TentacleFx
      * @param bodyW     half width of the body
      * @param gain      brightness * envelope
      */
-    static void run(float ox, float oy, float oz, float time, float height, float scale, int count, int seed, float bodyW, float gain, float yaw)
+    static void run(float ox, float oy, float oz, float time, float height, float scale, int count, int seed, float bodyW, float gain, float yaw, boolean hide)
     {
         float H = Math.max(0.3F, height);
         int n = Math.max(1, Math.min(60, count));
         /* everything is black: the aura colours of the clip are ignored on purpose */
+        hideBody = hide;
         float[] dark = {0.012F, 0F, 0F};
         float alpha = Math.min(1F, 0.97F * gain);
         /* direction of the character's back (a third of the tentacles grow out of it) */
@@ -215,6 +217,11 @@ final class TentacleFx
     /** is this point inside the body's outline on the screen (perspective correct, follows legs / torso / head) */
     private static boolean inside(float x, float y, float z, float ox, float oy, float oz, float H, float bodyW)
     {
+        if (!hideBody)
+        {
+            return false;
+        }
+
         float[] p = new float[2], f = new float[2], t = new float[2], s = new float[2], c = new float[2];
 
         if (!ndc(x, y, z, p))

@@ -20,7 +20,7 @@ public class UIPowerClip extends UIClip<PowerClip>
     private List<UIElement> presetButtons;
 
     public mchorse.bbs_mod.ui.framework.elements.buttons.UIButton source;
-    public UITrackpad type, free, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, bodyW;
+    public UITrackpad type, free, actor, offX, offY, offZ, radius, height, scale, count, speed, intensity, seed, bodyW, tentHide;
     public UIPropTransform xform;
     public UIColor core, edge;
 
@@ -73,6 +73,7 @@ public class UIPowerClip extends UIClip<PowerClip>
         this.speed = this.f(c.speed, "Speed (dissolve: how fast it finishes, 2 = done at half the clip)", 0, 10);
         this.intensity = this.f(c.intensity, "Brightness", 0, 3);
         this.seed = this.i(c.seed, "Seed", 0, 9999);
+        this.tentHide = this.i(c.tentHide, "Shadow tentacles: 1 hide what is over the body | 0 depth only (try this if they look cut)", 0, 1);
         this.bodyW = this.f(c.bodyW, "Body half width (body aura: keeps neighbours out)", 0.1, 5);
         this.xform = this.transform(c.xform);
         this.core = this.color(c.core);
@@ -89,6 +90,6 @@ public class UIPowerClip extends UIClip<PowerClip>
         this.panels.add(this.section(IKey.raw("Transform: move / rotate / scale (like a character)"), this.xform));
         this.panels.add(this.section(IKey.raw("Core color"), this.core));
         this.panels.add(this.section(IKey.raw("Edge color"), this.edge));
-        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.count, this.speed, this.intensity, this.seed, this.bodyW));
+        this.panels.add(this.section(IKey.raw("Shape"), this.radius, this.height, this.scale, this.count, this.speed, this.intensity, this.seed, this.bodyW, this.tentHide));
     }
 }

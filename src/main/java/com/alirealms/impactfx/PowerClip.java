@@ -29,6 +29,8 @@ public class PowerClip extends CameraClip
     public final ValueFloat speed = new ValueFloat("speed", 1F, 0F, 10F);
     public final ValueFloat intensity = new ValueFloat("intensity", 1F, 0F, 3F);
     /** body aura: half width (metres) of the column around the actor; keeps neighbours' silhouettes out of this aura */
+    /** shadow tentacles: 1 = do not draw what is over the body on screen, 0 = only the depth test decides (parts inside the body are hidden by the body itself) */
+    public final ValueInt tentHide = new ValueInt("tentHide", 1, 0, 1);
     public final ValueFloat bodyW = new ValueFloat("bodyW", 0.5F, 0.1F, 5F);
     public final ValueInt seed = new ValueInt("seed", 3, 0, 9999);
     /** position / rotation / size of the effect, edited like a character's transform */
@@ -54,6 +56,7 @@ public class PowerClip extends CameraClip
         this.add(this.intensity);
         this.add(this.seed);
         this.add(this.bodyW);
+        this.add(this.tentHide);
         this.add(this.xform);
         this.add(this.core);
         this.add(this.edge);
