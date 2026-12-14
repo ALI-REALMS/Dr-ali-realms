@@ -86,7 +86,7 @@ final class TentacleFx
         float jit = (h(i * 2.1F + seed) - 0.5F) * 0.9F;
         float ang = slot == 0 ? h(i * 2.1F + seed) * TAU : backAng + (slot == 1 ? 0F : slot == 2 ? 1.5708F : -1.5708F) + jit;
         float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
-        float rootR = bodyW * 0.7F;
+        float rootR = halfW(rootH / H, H) * 0.6F;
         float px = ox + (float) Math.cos(ang) * rootR;
         float py = oy + rootH;
         float pz = oz + (float) Math.sin(ang) * rootR;
@@ -195,29 +195,34 @@ final class TentacleFx
         return true;
     }
 
-    /** is this point inside the body's rectangle on the screen (perspective correct, so it also works with the camera close) */
+    /** half width of the body at a height (u = 0 at the feet, 1 at the head top): legs, torso with the arms, head */
+    private static float halfW(float u, float H)
+    {
+        return H * (u < 0.37F ? 0.15F : u < 0.83F ? 0.29F : 0.15F);
+    }
+
+    /** is this point inside the body's outline on the screen (perspective correct, follows legs / torso / head) */
     private static boolean inside(float x, float y, float z, float ox, float oy, float oz, float H, float bodyW)
     {
-        float[] p = new float[2], f = new float[2], t = new float[2], s = new float[2];
+        float[] p = new float[2], f = new float[2], t = new float[2], s = new float[2], c = new float[2];
 
         if (!ndc(x, y, z, p))
         {
             return false;
         }
 
-        float rxw = PowerRenderer.camRight.x * bodyW * 1.0F, rzw = PowerRenderer.camRight.z * bodyW * 1.0F;
-        float mid = oy + H * 0.5F;
+        float u = (y - oy) / H;
+        float hw = halfW(u, H) * 1.03F;
 
-        if (!ndc(ox, oy - 0.05F, oz, f) || !ndc(ox, oy + H * 1.04F, oz, t) || !ndc(ox + rxw, mid, oz + rzw, s))
+        if (!ndc(ox, oy - 0.03F, oz, f) || !ndc(ox, oy + H * 1.03F, oz, t) || !ndc(ox, y, oz, c) || !ndc(ox + PowerRenderer.camRight.x * hw, y, oz + PowerRenderer.camRight.z * hw, s))
         {
             return false;
         }
 
-        float cx = (f[0] + t[0]) * 0.5F;
-        float hw = Math.abs(s[0] - (ndcX(ox, mid, oz)));
+        float hwN = Math.abs(s[0] - c[0]);
         float y0 = Math.min(f[1], t[1]), y1 = Math.max(f[1], t[1]);
 
-        return Math.abs(p[0] - cx) < hw && p[1] > y0 && p[1] < y1;
+        return Math.abs(p[0] - c[0]) < hwN && p[1] > y0 && p[1] < y1;
     }
 
     private static float ndcX(float x, float y, float z)
@@ -232,7 +237,7 @@ final class TentacleFx
     {
         float ang = h(i * 2.9F + seed + 50F) * TAU;
         float py = oy + H * (0.05F + 1.0F * h(i * 3.1F + seed + 50F));
-        float r = bodyW * (0.95F + 0.5F * h(i * 4.7F + seed));
+        float r = halfW((py - oy) / H, H) * (0.9F + 0.4F * h(i * 4.7F + seed));
         float px = ox + (float) Math.cos(ang) * r;
         float pz = oz + (float) Math.sin(ang) * r;
         float flick = 0.75F + 0.25F * (float) Math.sin(time * 9F + i * 2.3F);
