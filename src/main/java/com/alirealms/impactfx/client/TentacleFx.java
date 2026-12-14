@@ -8,6 +8,7 @@ final class TentacleFx
 {
     private static final float TAU = (float) (Math.PI * 2.0);
     private static final int SEGS = 20;
+    private static final float[] RIM = {0.32F, 0.012F, 0.008F};
 
     private TentacleFx() {}
 
@@ -119,8 +120,17 @@ final class TentacleFx
         float w0 = 0.042F * H * scale * (0.7F + 0.5F * h(i * 6.1F + seed));
         float total = (0.8F + 1.9F * h(i * 11.3F + seed)) * (h(i * 12.7F + seed) < 0.5F ? -1F : 1F);
         float ds = L / SEGS;
+        float dx0 = dx, dy0 = dy, dz0 = dz;
+
+        /* pass 0: a dark red rim so the black tentacles can be read against a black sky; pass 1: the black body */
+        for (int pass = 0; pass < 2; pass++)
+        {
+        dx = dx0; dy = dy0; dz = dz0;
         float x = px, y = py, z = pz;
         float[] prev = null;
+        float[] col = pass == 0 ? RIM : c;
+        float wm = pass == 0 ? 2.2F : 1F;
+        float am = pass == 0 ? 0.55F : 1F;
 
         for (int s = 0; s <= SEGS; s++)
         {
@@ -135,18 +145,18 @@ final class TentacleFx
                 break;
             }
 
-            sx = sx / sl * w; sy = sy / sl * w; sz = sz / sl * w;
+            sx = sx / sl * w * wm; sy = sy / sl * w * wm; sz = sz / sl * w * wm;
 
             float[] cur = {x - sx, y - sy, z - sz, x + sx, y + sy, z + sz};
 
             if (prev != null && !hidden(cur, ox, oy, oz, H, bodyW) && !hidden(prev, ox, oy, oz, H, bodyW))
             {
-                float a0 = alpha * (1F - Math.max(0F, u - 0.9F) * 4F);
+                float a0 = alpha * am * (1F - Math.max(0F, u - 0.9F) * 4F);
 
-                Gfx.v(PowerRenderer.m, prev[0], prev[1], prev[2], c[0], c[1], c[2], alpha);
-                Gfx.v(PowerRenderer.m, prev[3], prev[4], prev[5], c[0], c[1], c[2], alpha);
-                Gfx.v(PowerRenderer.m, cur[3], cur[4], cur[5], c[0], c[1], c[2], a0);
-                Gfx.v(PowerRenderer.m, cur[0], cur[1], cur[2], c[0], c[1], c[2], a0);
+                Gfx.v(PowerRenderer.m, prev[0], prev[1], prev[2], col[0], col[1], col[2], alpha * am);
+                Gfx.v(PowerRenderer.m, prev[3], prev[4], prev[5], col[0], col[1], col[2], alpha * am);
+                Gfx.v(PowerRenderer.m, cur[3], cur[4], cur[5], col[0], col[1], col[2], a0);
+                Gfx.v(PowerRenderer.m, cur[0], cur[1], cur[2], col[0], col[1], col[2], a0);
             }
 
             prev = cur;
@@ -164,6 +174,7 @@ final class TentacleFx
 
             dx = nx; dy = ny; dz = nz;
             x += dx * ds; y += dy * ds; z += dz * ds;
+        }
         }
     }
 
