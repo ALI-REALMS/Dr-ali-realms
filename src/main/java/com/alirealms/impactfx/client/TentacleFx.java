@@ -81,29 +81,30 @@ final class TentacleFx
 
     private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
     {
-        /* the tentacles grow from the OUTLINE of the body as the camera sees it (left / right), curling in the screen plane,
-           so they never cross the front of the character and read as part of it from every angle */
-        float rl = (float) Math.sqrt(PowerRenderer.camRight.x * PowerRenderer.camRight.x + PowerRenderer.camRight.z * PowerRenderer.camRight.z);
-        float rx0 = rl > 1e-3F ? PowerRenderer.camRight.x / rl : 1F, rz0 = rl > 1e-3F ? PowerRenderer.camRight.z / rl : 0F;
-        float fx0 = -rz0, fz0 = rx0;
-        float side = (i % 2 == 0) ? 1F : -1F;
+        /* fixed in the world around the body (they do not follow the camera) */
+        float ang = h(i * 2.1F + seed) * TAU;
         float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
-        float depth = (h(i * 2.1F + seed) - 0.5F) * bodyW * 0.5F;
-        float px = ox + rx0 * side * bodyW * 0.9F + fx0 * depth;
+        float rootR = bodyW * 0.9F;
+        float px = ox + (float) Math.cos(ang) * rootR;
         float py = oy + rootH;
-        float pz = oz + rz0 * side * bodyW * 0.9F + fz0 * depth;
+        float pz = oz + (float) Math.sin(ang) * rootR;
 
         float el = (h(i * 5.3F + seed) - 0.45F) * 1.7F;
-        float fo = (h(i * 7.9F + seed) - 0.5F) * 0.3F;
-        float dx = rx0 * side * (float) Math.cos(el) + fx0 * fo;
+        float dx = (float) (Math.cos(el) * Math.cos(ang));
         float dy = (float) Math.sin(el);
-        float dz = rz0 * side * (float) Math.cos(el) + fz0 * fo;
-        float dn = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float dz = (float) (Math.cos(el) * Math.sin(ang));
 
-        dx /= dn; dy /= dn; dz /= dn;
+        /* bend axis: perpendicular to the direction, random */
+        float rx = h(i * 7.9F + seed) - 0.5F, ry = h(i * 8.3F + seed) - 0.5F, rz = h(i * 9.7F + seed) - 0.5F;
+        float ax = dy * rz - dz * ry, ay = dz * rx - dx * rz, az = dx * ry - dy * rx;
+        float al = (float) Math.sqrt(ax * ax + ay * ay + az * az);
 
-        /* bend axis: along the view, so the curl stays in the screen plane */
-        float ax = fx0, ay = 0F, az = fz0;
+        if (al < 1e-4F)
+        {
+            return;
+        }
+
+        ax /= al; ay /= al; az /= al;
 
         float grow = ease(time * 1.5F - h(i * 1.9F + seed) * 0.6F);
 
@@ -136,7 +137,7 @@ final class TentacleFx
 
             float[] cur = {x - sx, y - sy, z - sz, x + sx, y + sy, z + sz};
 
-            if (prev != null)
+            if (prev != null && !hidden(cur, ox, oy, oz, H, bodyW) && !hidden(prev, ox, oy, oz, H, bodyW))
             {
                 float a0 = alpha * (1F - Math.max(0F, u - 0.9F) * 4F);
 
@@ -164,23 +165,42 @@ final class TentacleFx
         }
     }
 
+    /**
+     * The character does not write depth for this pass (shader packs), so anything that is over the body on screen would look like it
+     * goes through it. Segments that fall inside the body's screen rectangle are simply not drawn.
+     */
+    private static boolean hidden(float[] q, float ox, float oy, float oz, float H, float bodyW)
+    {
+        return inside((q[0] + q[3]) * 0.5F, (q[1] + q[4]) * 0.5F, (q[2] + q[5]) * 0.5F, ox, oy, oz, H, bodyW);
+    }
+
+    private static boolean inside(float x, float y, float z, float ox, float oy, float oz, float H, float bodyW)
+    {
+        float lat = (x - ox) * PowerRenderer.camRight.x + (y - oy) * PowerRenderer.camRight.y + (z - oz) * PowerRenderer.camRight.z;
+
+        return Math.abs(lat) < bodyW * 0.9F && y > oy - 0.05F && y < oy + H * 1.03F;
+    }
+
     /** short sharp thorn around the body outline */
     private static void thorn(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
     {
-        float rl = (float) Math.sqrt(PowerRenderer.camRight.x * PowerRenderer.camRight.x + PowerRenderer.camRight.z * PowerRenderer.camRight.z);
-        float rx0 = rl > 1e-3F ? PowerRenderer.camRight.x / rl : 1F, rz0 = rl > 1e-3F ? PowerRenderer.camRight.z / rl : 0F;
-        float sd = h(i * 2.9F + seed + 50F) < 0.5F ? 1F : -1F;
+        float ang = h(i * 2.9F + seed + 50F) * TAU;
         float py = oy + H * (0.05F + 1.0F * h(i * 3.1F + seed + 50F));
         float r = bodyW * (0.95F + 0.5F * h(i * 4.7F + seed));
-        float px = ox + rx0 * sd * r;
-        float pz = oz + rz0 * sd * r;
+        float px = ox + (float) Math.cos(ang) * r;
+        float pz = oz + (float) Math.sin(ang) * r;
         float flick = 0.75F + 0.25F * (float) Math.sin(time * 9F + i * 2.3F);
         float len = H * 0.22F * scale * (0.4F + h(i * 6.7F + seed)) * flick * ease(time * 2F);
         float up = 0.3F + 0.7F * h(i * 8.1F + seed);
-        float dx = rx0 * sd * 0.8F, dy = up, dz = rz0 * sd * 0.8F;
+        float dx = (float) Math.cos(ang) * 0.8F, dy = up, dz = (float) Math.sin(ang) * 0.8F;
         float dl = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 
         dx /= dl; dy /= dl; dz /= dl;
+
+        if (inside(px, py, pz, ox, oy, oz, H, bodyW) || inside(px + dx * len, py + dy * len, pz + dz * len, ox, oy, oz, H, bodyW))
+        {
+            return;
+        }
 
         float vx = -px, vy = -py, vz = -pz;
         float sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx;
