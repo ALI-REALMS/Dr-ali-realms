@@ -38,7 +38,7 @@ final class WeaponDefs
             this.action = action;
             this.muzzle = muzzle;
             this.shell = shell;
-            this.rounds = rounds;
+            this.mag = mag;
             this.bolt = bolt;
             this.interval = interval;
             this.flashLen = flashLen;
