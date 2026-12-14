@@ -105,6 +105,7 @@ public final class PowerRenderer
 
             boolean free = clip.free.get() == 1;
             double x = 0, y = 0, z = 0;
+            float yaw = 0F;
 
             if (!free)
             {
@@ -122,6 +123,7 @@ public final class PowerRenderer
                     continue;
                 }
 
+                yaw = entity.getPrevBodyYaw() + (entity.getBodyYaw() - entity.getPrevBodyYaw()) * partial;
                 x = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
                 y = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
                 z = entity.getPrevZ() + (entity.getZ() - entity.getPrevZ()) * partial;
@@ -181,7 +183,7 @@ public final class PowerRenderer
                     0x050000, 0x1E0000, gain, time, clip.scale.get() * 1.7F, 0F, clip.radius.get() * 2.2F, clip.seed.get(), clip.bodyW.get());
 
                 /* shadow tentacles: its own batches (dark normal-blend parts + red haze) */
-                TentacleFx.run(ox, oy, oz, time, clip.height.get(), clip.scale.get(), clip.count.get(), clip.seed.get(), clip.bodyW.get(), gain);
+                TentacleFx.run(ox, oy, oz, time, clip.height.get(), clip.scale.get(), clip.count.get(), clip.seed.get(), clip.bodyW.get(), gain, yaw);
 
                 continue;
             }

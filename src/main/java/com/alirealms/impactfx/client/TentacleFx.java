@@ -37,13 +37,15 @@ final class TentacleFx
      * @param bodyW     half width of the body
      * @param gain      brightness * envelope
      */
-    static void run(float ox, float oy, float oz, float time, float height, float scale, int count, int seed, float bodyW, float gain)
+    static void run(float ox, float oy, float oz, float time, float height, float scale, int count, int seed, float bodyW, float gain, float yaw)
     {
         float H = Math.max(0.3F, height);
         int n = Math.max(1, Math.min(60, count));
         /* everything is black: the aura colours of the clip are ignored on purpose */
         float[] dark = {0.012F, 0F, 0F};
         float alpha = Math.min(1F, 0.97F * gain);
+        /* direction of the character's back (a third of the tentacles grow out of it) */
+        float backAng = (float) Math.atan2(-Math.cos(Math.toRadians(yaw)), Math.sin(Math.toRadians(yaw)));
         float scr = PowerRenderer.cr, scg = PowerRenderer.cg, scb = PowerRenderer.cb, ser = PowerRenderer.er, seg = PowerRenderer.eg, seb = PowerRenderer.eb;
 
         PowerRenderer.cr = 0.02F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
@@ -57,7 +59,7 @@ final class TentacleFx
 
         for (int i = 0; i < n; i++)
         {
-            tentacle(i, ox, oy, oz, time, H, scale, seed, bodyW, dark, alpha);
+            tentacle(i, ox, oy, oz, time, H, scale, seed, bodyW, dark, alpha, backAng);
         }
 
         int thorns = n * 4;
@@ -74,17 +76,18 @@ final class TentacleFx
         PowerRenderer.er = ser; PowerRenderer.eg = seg; PowerRenderer.eb = seb;
     }
 
-    private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha)
+    private static void tentacle(int i, float ox, float oy, float oz, float time, float H, float scale, int seed, float bodyW, float[] c, float alpha, float backAng)
     {
-        /* fixed in the world around the body (they do not follow the camera) */
-        float ang = h(i * 2.1F + seed) * TAU;
+        /* fixed in the world around the body (they do not follow the camera); every third one grows out of the back, spreading to both sides and up */
+        boolean back = i % 3 == 0;
+        float ang = back ? backAng + (h(i * 2.1F + seed) - 0.5F) * 2.4F : h(i * 2.1F + seed) * TAU;
         float rootH = H * (0.12F + 0.78F * h(i * 3.7F + seed));
         float rootR = bodyW * 0.1F;   // they start INSIDE the body and come out of its silhouette
         float px = ox + (float) Math.cos(ang) * rootR;
         float py = oy + rootH;
         float pz = oz + (float) Math.sin(ang) * rootR;
 
-        float el = (h(i * 5.3F + seed) - 0.45F) * 1.7F;
+        float el = (h(i * 5.3F + seed) - (back ? 0.3F : 0.45F)) * 1.7F;
         float dx = (float) (Math.cos(el) * Math.cos(ang));
         float dy = (float) Math.sin(el);
         float dz = (float) (Math.cos(el) * Math.sin(ang));
@@ -108,7 +111,7 @@ final class TentacleFx
             return;
         }
 
-        float L = (H * (0.4F + 0.6F * h(i * 4.1F + seed)) * scale + bodyW * 1.2F) * grow;
+        float L = (H * (0.4F + 0.6F * h(i * 4.1F + seed)) * scale * (back ? 1.3F : 1F) + bodyW * 1.2F) * grow;
         float w0 = 0.042F * H * scale * (0.7F + 0.5F * h(i * 6.1F + seed));
         float total = (0.8F + 1.9F * h(i * 11.3F + seed)) * (h(i * 12.7F + seed) < 0.5F ? -1F : 1F);
         float ds = L / SEGS;
