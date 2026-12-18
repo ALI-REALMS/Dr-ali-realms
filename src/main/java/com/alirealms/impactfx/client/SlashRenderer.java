@@ -229,6 +229,9 @@ public final class SlashRenderer
                     arc(cx, cy, cz, fx, fz, rx, rz, clip.tilt.get(), R, 360F, clip.thickness.get(), clip.tail.get(), p, 1F, false);
                     arc(cx, cy, cz, fx, fz, rx, rz, clip.tilt.get(), R * 0.8F, 360F, clip.thickness.get() * 0.7F, clip.tail.get(), clamp01((p - 0.1F) / 0.9F), 0.7F, true);
                     break;
+                case 7:
+                    windSlash(cx, cy, cz, fx, fz, rx, rz, R, clip.thickness.get(), clip.tail.get(), clip.count.get(), clip.seed.get(), p);
+                    break;
                 default:
                     int n = clip.count.get();
                     int seed = clip.seed.get();
@@ -510,6 +513,155 @@ public final class SlashRenderer
             float[] h = pt(cx, cy, cz, fx, fz, ax, ay, az, R * (1F - thick * 0.5F * (float) Math.sin(PI * hu)), arcRad, flip ? 1F - hu : hu);
 
             PowerRenderer.glow(h[0], h[1], h[2], R * 0.12F * width, 0.5F, 0.9F * fade);
+        }
+    }
+
+    /**
+     * Wind slash: a bright bubble at the start, white arch-shaped rings that open and drift forward (each ring tilted a little
+     * differently so they overlap like in the reference), thin horizontal speed lines, sparks and a low dust cloud on the ground.
+     * Everything is generated procedurally (additive, so it also goes through the shader-pack safe path).
+     */
+    private static void windSlash(float cx, float cy, float cz, float fx, float fz, float rx, float rz,
+                                  float R, float thick, float tail, int n, int seed, float p)
+    {
+        float fade = 1F - clamp01((p - 0.72F) / 0.28F);
+        float D = R * 3.2F;
+        float upx = PowerRenderer.camUp.x, upy = PowerRenderer.camUp.y, upz = PowerRenderer.camUp.z;
+
+        /* 1) the bubble with a bright core at the start */
+        if (p < 0.38F)
+        {
+            float b = ease(clamp01(p / 0.3F));
+            float a = 1F - clamp01((p - 0.14F) / 0.24F);
+            float s = R * 0.5F * (0.55F + 0.45F * b);
+            float by = cy + R * 0.22F;
+
+            PowerRenderer.glow(cx, by, cz, s * 1.5F, 0.3F, 0.55F * a);
+
+            for (int i = 0; i < 28; i++)
+            {
+                float a0 = i * 2F * PI / 28F, a1 = (i + 1) * 2F * PI / 28F;
+                float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                float ro = s, ri = s * 0.9F;
+
+                PowerRenderer.vert(cx + (PowerRenderer.camRight.x * c0 + upx * s0) * ri, by + (PowerRenderer.camRight.y * c0 + upy * s0) * ri, cz + (PowerRenderer.camRight.z * c0 + upz * s0) * ri, 0F, 0F);
+                PowerRenderer.vert(cx + (PowerRenderer.camRight.x * c0 + upx * s0) * ro, by + (PowerRenderer.camRight.y * c0 + upy * s0) * ro, cz + (PowerRenderer.camRight.z * c0 + upz * s0) * ro, 1F, 0.5F * a);
+                PowerRenderer.vert(cx + (PowerRenderer.camRight.x * c1 + upx * s1) * ro, by + (PowerRenderer.camRight.y * c1 + upy * s1) * ro, cz + (PowerRenderer.camRight.z * c1 + upz * s1) * ro, 1F, 0.5F * a);
+                PowerRenderer.vert(cx + (PowerRenderer.camRight.x * c1 + upx * s1) * ri, by + (PowerRenderer.camRight.y * c1 + upy * s1) * ri, cz + (PowerRenderer.camRight.z * c1 + upz * s1) * ri, 0F, 0F);
+            }
+
+            PowerRenderer.glow(cx, by, cz, s * 0.5F, 0F, 0.9F * a);
+        }
+
+        /* 2) horizontal speed lines */
+        for (int k = 0; k < 16; k++)
+        {
+            float h1 = PowerRenderer.hash(k * 3.7F + seed), h2 = PowerRenderer.hash(k * 6.1F + seed), h3 = PowerRenderer.hash(k * 8.3F + seed);
+            float pk = clamp01((p - h3 * 0.12F) / 0.55F);
+
+            if (pk <= 0F || pk >= 1F)
+            {
+                continue;
+            }
+
+            float front = D * (0.2F + 0.8F * h1) * ease(pk);
+            float back = Math.max(0F, front - D * (0.25F + 0.55F * h2));
+            float ro = (h2 - 0.5F) * R * 1.2F, yo = h3 * R * 0.7F, w = R * 0.007F;
+            float a = 0.8F * fade * (1F - pk * pk);
+
+            PowerRenderer.vert(cx + fx * back + rx * ro - upx * w, cy + yo - upy * w, cz + fz * back + rz * ro - upz * w, 0F, 0F);
+            PowerRenderer.vert(cx + fx * back + rx * ro + upx * w, cy + yo + upy * w, cz + fz * back + rz * ro + upz * w, 0F, 0F);
+            PowerRenderer.vert(cx + fx * front + rx * ro + upx * w, cy + yo + upy * w, cz + fz * front + rz * ro + upz * w, 0F, a);
+            PowerRenderer.vert(cx + fx * front + rx * ro - upx * w, cy + yo - upy * w, cz + fz * front + rz * ro - upz * w, 0F, a);
+        }
+
+        /* 3) the arch rings */
+        int rings = Math.max(1, n);
+
+        for (int k = 0; k < rings; k++)
+        {
+            float birth = 0.03F + 0.08F * k;
+            float pk = clamp01((p - birth) / 0.55F);
+
+            if (pk <= 0F)
+            {
+                continue;
+            }
+
+            float hk = PowerRenderer.hash(k * 5.1F + seed);
+            float rad = R * (0.5F + 0.7F * hk) * (0.55F + 0.45F * ease(pk));
+            float dist = D * (0.1F + 0.85F * k / rings) * (0.35F + 0.65F * ease(pk));
+            float yj = (PowerRenderer.hash(k * 9.3F + seed) - 0.5F) * 0.9F;
+            float ca = (float) Math.cos(yj), sa = (float) Math.sin(yj);
+            float ax = rx * ca + rz * sa, az = -rx * sa + rz * ca;
+            float ccx = cx + fx * dist, ccy = cy + rad * 0.05F, ccz = cz + fz * dist;
+            float head = ease(pk) * (1F + tail);
+            float fk = fade * (1F - clamp01((pk - 0.55F) / 0.45F));
+            float th0 = -0.12F * PI, th1 = 1.12F * PI;
+            int segs = 30;
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float tk = (pass == 0 ? thick : thick * 0.3F) * 0.45F;
+                float a0 = pass == 0 ? 0.5F : 1F;
+                float et = pass == 0 ? 1F : 0.2F;
+
+                for (int i = 0; i < segs; i++)
+                {
+                    float u0 = (float) i / segs, u1 = (float) (i + 1) / segs;
+                    float v0 = vis(u0, head, tail) * fk * a0, v1 = vis(u1, head, tail) * fk * a0;
+
+                    if (v0 <= 0.001F && v1 <= 0.001F)
+                    {
+                        continue;
+                    }
+
+                    float t0 = th0 + (th1 - th0) * u0, t1 = th0 + (th1 - th0) * u1;
+                    float r0 = rad * (1F - tk * (float) Math.sin(PI * u0)), r1 = rad * (1F - tk * (float) Math.sin(PI * u1));
+                    float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
+
+                    PowerRenderer.vert(ccx + ax * c0 * r0, ccy + s0 * r0, ccz + az * c0 * r0, 0F, v0);
+                    PowerRenderer.vert(ccx + ax * c1 * r1, ccy + s1 * r1, ccz + az * c1 * r1, 0F, v1);
+                    PowerRenderer.vert(ccx + ax * c1 * rad, ccy + s1 * rad, ccz + az * c1 * rad, et, v1 * 0.35F);
+                    PowerRenderer.vert(ccx + ax * c0 * rad, ccy + s0 * rad, ccz + az * c0 * rad, et, v0 * 0.35F);
+                }
+            }
+        }
+
+        /* 4) low dust cloud on the ground */
+        int puffs = 9;
+
+        for (int k = 0; k < puffs; k++)
+        {
+            float hk = PowerRenderer.hash(k * 2.9F + seed);
+            float pk = clamp01((p - 0.1F - 0.03F * k) / 0.6F);
+
+            if (pk <= 0F || pk >= 1F)
+            {
+                continue;
+            }
+
+            float d = D * (0.05F + 0.95F * k / puffs) * (0.5F + 0.5F * ease(pk));
+            float lat = (hk - 0.5F) * R * 0.5F;
+            float size = R * (0.2F + 0.2F * hk) * (0.6F + 0.8F * pk);
+
+            PowerRenderer.glow(cx + fx * d + rx * lat, cy + R * 0.06F * (0.3F + pk), cz + fz * d + rz * lat, size, 0.15F, 0.2F * fade * (float) Math.sin(PI * pk));
+        }
+
+        /* 5) sparks */
+        for (int k = 0; k < 12; k++)
+        {
+            float h1 = PowerRenderer.hash(k * 4.3F + seed), h2 = PowerRenderer.hash(k * 7.9F + seed), h3 = PowerRenderer.hash(k * 1.7F + seed);
+            float pk = clamp01((p - h3 * 0.2F) / 0.6F);
+
+            if (pk <= 0F || pk >= 1F)
+            {
+                continue;
+            }
+
+            float d = D * (0.1F + 0.9F * h1) * (0.4F + 0.6F * ease(pk));
+
+            PowerRenderer.glow(cx + fx * d + rx * (h2 - 0.5F) * R, cy + h3 * R * 0.9F, cz + fz * d + rz * (h2 - 0.5F) * R, R * 0.025F, 0F, 0.9F * fade * (1F - pk));
         }
     }
 

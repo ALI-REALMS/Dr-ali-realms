@@ -3,7 +3,7 @@ package com.alirealms.impactfx;
 public final class SlashPresets
 {
     public static final String[] NAMES = {
-        "Blue crescent slash", "Red X slash", "Triple claw", "Swing trail (white)", "Spin slash (green)", "Flurry (gold)", "Follow hand (blue)"
+        "Blue crescent slash", "Red X slash", "Triple claw", "Swing trail (white)", "Spin slash (green)", "Flurry (gold)", "Follow hand (blue)", "Wind slash (white)"
     };
 
     private SlashPresets() {}
@@ -39,6 +39,10 @@ public final class SlashPresets
             case 6:
                 c.type.set(6); c.core.set(0xFFFFFF); c.edge.set(0x2E9BFF); c.tail.set(0.7F); c.reach.set(1.2F);
                 c.axis.set(3); c.bone.set("");
+                break;
+            case 7:
+                c.type.set(7); c.core.set(0xFFFFFF); c.edge.set(0xC8CCD6); c.offY.set(0.1F); c.radius.set(1.6F);
+                c.thickness.set(0.3F); c.tail.set(0.6F); c.count.set(5); c.intensity.set(1F);
                 break;
             default:
                 break;

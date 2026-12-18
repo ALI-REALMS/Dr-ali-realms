@@ -61,7 +61,7 @@ public class UISlashClip extends UIClip<SlashClip>
             }));
         }
 
-        this.type = this.i(c.type, "Type 0 Crescent|1 X|2 Claw|3 Swing|4 Spin|5 Flurry|6 Follow hand", 0, 6);
+        this.type = this.i(c.type, "Type 0 Crescent|1 X|2 Claw|3 Swing|4 Spin|5 Flurry|6 Follow hand|7 Wind slash", 0, 7);
         this.source = ReplayPicker.create(this, this.editor, c.actor, null, 0, 0);
         this.actor = this.i(c.actor, "Replay number (follows it)", 1, 64);
         this.offX = this.f(c.offX, "Offset X", -50, 50);
