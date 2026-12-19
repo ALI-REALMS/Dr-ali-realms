@@ -557,7 +557,7 @@ public final class SlashRenderer
         for (int k = 0; k < 16; k++)
         {
             float h1 = PowerRenderer.hash(k * 3.7F + seed), h2 = PowerRenderer.hash(k * 6.1F + seed), h3 = PowerRenderer.hash(k * 8.3F + seed);
-            float pk = clamp01((p - h3 * 0.12F) / 0.55F);
+            float pk = clamp01((p - h3 * 0.1F) / 0.5F);
 
             if (pk <= 0F || pk >= 1F)
             {
@@ -565,8 +565,8 @@ public final class SlashRenderer
             }
 
             float front = D * (0.2F + 0.8F * h1) * ease(pk);
-            float back = Math.max(0F, front - D * (0.25F + 0.55F * h2));
-            float ro = (h2 - 0.5F) * R * 1.2F, yo = h3 * R * 0.7F, w = R * 0.007F;
+            float back = Math.max(0F, front - D * (0.3F + 0.4F * h2));
+            float ro = (h2 - 0.5F) * R * 0.3F, yo = h3 * R * 0.3F, w = R * 0.006F;
             float a = 0.8F * fade * (1F - pk * pk);
 
             PowerRenderer.vert(cx + fx * back + rx * ro - upx * w, cy + yo - upy * w, cz + fz * back + rz * ro - upz * w, 0F, 0F);
@@ -580,7 +580,7 @@ public final class SlashRenderer
 
         for (int k = 0; k < rings; k++)
         {
-            float birth = 0.03F + 0.08F * k;
+            float birth = 0.02F + 0.05F * k;
             float pk = clamp01((p - birth) / 0.55F);
 
             if (pk <= 0F)
@@ -588,10 +588,10 @@ public final class SlashRenderer
                 continue;
             }
 
-            float hk = PowerRenderer.hash(k * 5.1F + seed);
-            float rad = R * (0.5F + 0.7F * hk) * (0.55F + 0.45F * ease(pk));
+            float hk = 0.45F * k / rings + 0.55F * PowerRenderer.hash(k * 5.1F + seed);
+            float rad = R * (0.35F + 1.0F * hk) * (0.45F + 0.55F * ease(pk));
             float dist = D * (0.1F + 0.85F * k / rings) * (0.35F + 0.65F * ease(pk));
-            float yj = (PowerRenderer.hash(k * 9.3F + seed) - 0.5F) * 0.9F;
+            float yj = (PowerRenderer.hash(k * 9.3F + seed) - 0.5F) * 1.5F;
             float ca = (float) Math.cos(yj), sa = (float) Math.sin(yj);
             float ax = rx * ca + rz * sa, az = -rx * sa + rz * ca;
             float ccx = cx + fx * dist, ccy = cy + rad * 0.05F, ccz = cz + fz * dist;
@@ -600,10 +600,11 @@ public final class SlashRenderer
             float th0 = -0.12F * PI, th1 = 1.12F * PI;
             int segs = 30;
 
-            for (int pass = 0; pass < 2; pass++)
+            for (int pass = 0; pass < 3; pass++)
             {
-                float tk = (pass == 0 ? thick : thick * 0.3F) * 0.45F;
-                float a0 = pass == 0 ? 0.5F : 1F;
+                float rp = pass == 2 ? rad * 0.86F : rad;
+                float tk = (pass == 0 ? thick : thick * 0.3F) * (pass == 2 ? 0.25F : 0.45F);
+                float a0 = pass == 0 ? 0.5F : pass == 2 ? 0.7F : 1F;
                 float et = pass == 0 ? 1F : 0.2F;
 
                 for (int i = 0; i < segs; i++)
@@ -617,13 +618,13 @@ public final class SlashRenderer
                     }
 
                     float t0 = th0 + (th1 - th0) * u0, t1 = th0 + (th1 - th0) * u1;
-                    float r0 = rad * (1F - tk * (float) Math.sin(PI * u0)), r1 = rad * (1F - tk * (float) Math.sin(PI * u1));
+                    float r0 = rp * (1F - tk * (float) Math.sin(PI * u0)), r1 = rp * (1F - tk * (float) Math.sin(PI * u1));
                     float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
 
                     PowerRenderer.vert(ccx + ax * c0 * r0, ccy + s0 * r0, ccz + az * c0 * r0, 0F, v0);
                     PowerRenderer.vert(ccx + ax * c1 * r1, ccy + s1 * r1, ccz + az * c1 * r1, 0F, v1);
-                    PowerRenderer.vert(ccx + ax * c1 * rad, ccy + s1 * rad, ccz + az * c1 * rad, et, v1 * 0.35F);
-                    PowerRenderer.vert(ccx + ax * c0 * rad, ccy + s0 * rad, ccz + az * c0 * rad, et, v0 * 0.35F);
+                    PowerRenderer.vert(ccx + ax * c1 * rp, ccy + s1 * rp, ccz + az * c1 * rp, et, v1 * 0.35F);
+                    PowerRenderer.vert(ccx + ax * c0 * rp, ccy + s0 * rp, ccz + az * c0 * rp, et, v0 * 0.35F);
                 }
             }
         }
@@ -642,14 +643,14 @@ public final class SlashRenderer
             }
 
             float d = D * (0.05F + 0.95F * k / puffs) * (0.5F + 0.5F * ease(pk));
-            float lat = (hk - 0.5F) * R * 0.5F;
-            float size = R * (0.2F + 0.2F * hk) * (0.6F + 0.8F * pk);
+            float lat = (hk - 0.5F) * R * 0.3F;
+            float size = R * (0.09F + 0.1F * hk) * (0.6F + 0.8F * pk);
 
-            PowerRenderer.glow(cx + fx * d + rx * lat, cy + R * 0.06F * (0.3F + pk), cz + fz * d + rz * lat, size, 0.15F, 0.2F * fade * (float) Math.sin(PI * pk));
+            PowerRenderer.glow(cx + fx * d + rx * lat, cy + R * 0.06F * (0.3F + pk), cz + fz * d + rz * lat, size, 0.15F, 0.14F * fade * (float) Math.sin(PI * pk));
         }
 
         /* 5) sparks */
-        for (int k = 0; k < 12; k++)
+        for (int k = 0; k < 8; k++)
         {
             float h1 = PowerRenderer.hash(k * 4.3F + seed), h2 = PowerRenderer.hash(k * 7.9F + seed), h3 = PowerRenderer.hash(k * 1.7F + seed);
             float pk = clamp01((p - h3 * 0.2F) / 0.6F);
@@ -661,7 +662,7 @@ public final class SlashRenderer
 
             float d = D * (0.1F + 0.9F * h1) * (0.4F + 0.6F * ease(pk));
 
-            PowerRenderer.glow(cx + fx * d + rx * (h2 - 0.5F) * R, cy + h3 * R * 0.9F, cz + fz * d + rz * (h2 - 0.5F) * R, R * 0.025F, 0F, 0.9F * fade * (1F - pk));
+            PowerRenderer.glow(cx + fx * d + rx * (h2 - 0.5F) * R, cy + h3 * R * 0.5F, cz + fz * d + rz * (h2 - 0.5F) * R * 0.5F, R * 0.02F, 0F, 0.9F * fade * (1F - pk));
         }
     }
 

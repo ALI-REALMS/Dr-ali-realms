@@ -42,7 +42,7 @@ public final class SlashPresets
                 break;
             case 7:
                 c.type.set(7); c.core.set(0xFFFFFF); c.edge.set(0xC8CCD6); c.offY.set(0.1F); c.radius.set(1.6F);
-                c.thickness.set(0.3F); c.tail.set(0.6F); c.count.set(5); c.intensity.set(1F);
+                c.thickness.set(0.3F); c.tail.set(0.6F); c.count.set(7); c.intensity.set(1F);
                 break;
             default:
                 break;
