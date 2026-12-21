@@ -9,7 +9,6 @@ final class TentacleFx
     private static final float TAU = (float) (Math.PI * 2.0);
     private static final int SEGS = 20;
     private static boolean hideBody = true;
-    private static final float[] RIM = {0.32F, 0.012F, 0.008F};
 
     private TentacleFx() {}
 
@@ -124,13 +123,13 @@ final class TentacleFx
         float ds = L / SEGS;
         float dx0 = dx, dy0 = dy, dz0 = dz;
 
-        /* pass 0: a dark red rim so the black tentacles can be read against a black sky; pass 1: the black body */
-        for (int pass = 0; pass < 2; pass++)
+        /* only the black body is drawn (the red rim pass was removed) */
+        for (int pass = 1; pass < 2; pass++)
         {
         dx = dx0; dy = dy0; dz = dz0;
         float x = px, y = py, z = pz;
         float[] prev = null;
-        float[] col = pass == 0 ? RIM : c;
+        float[] col = c;
         float wm = pass == 0 ? 2.2F : 1F;
         float am = pass == 0 ? 0.55F : 1F;
 
