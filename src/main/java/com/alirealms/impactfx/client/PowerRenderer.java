@@ -180,7 +180,7 @@ public final class PowerRenderer
             {
                 /* black fire / fog hugging the real silhouette of the character (same screen pass as the body aura) */
                 ImpactRenderer.addAura(base, ox, oy, oz, clip.height.get(),
-                    0x050000, 0x1E0000, gain, time, clip.scale.get() * 1.7F, 0F, clip.radius.get() * 2.2F, clip.seed.get(), clip.bodyW.get());
+                    0x000000, 0x000000, gain, time, clip.scale.get() * 1.7F, 0F, clip.radius.get() * 2.2F, clip.seed.get(), clip.bodyW.get());
 
                 /* shadow tentacles: its own batches (dark normal-blend parts + red haze) */
                 TentacleFx.run(ox, oy, oz, time, clip.height.get(), clip.scale.get(), clip.count.get(), clip.seed.get(), clip.bodyW.get(), gain, yaw, clip.tentHide.get() == 1);

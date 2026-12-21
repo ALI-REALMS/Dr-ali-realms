@@ -9,7 +9,6 @@ final class TentacleFx
     private static final float TAU = (float) (Math.PI * 2.0);
     private static final int SEGS = 20;
     private static boolean hideBody = true;
-    private static final float[] RIM = {0.32F, 0.012F, 0.008F};
 
     private TentacleFx() {}
 
@@ -45,13 +44,13 @@ final class TentacleFx
         int n = Math.max(1, Math.min(60, count));
         /* everything is black: the aura colours of the clip are ignored on purpose */
         hideBody = hide;
-        float[] dark = {0.012F, 0F, 0F};
+        float[] dark = {0F, 0F, 0F};
         float alpha = Math.min(1F, 0.97F * gain);
         /* direction of the character's back (a third of the tentacles grow out of it) */
         float backAng = (float) Math.atan2(-Math.cos(Math.toRadians(yaw)), Math.sin(Math.toRadians(yaw)));
         float scr = PowerRenderer.cr, scg = PowerRenderer.cg, scb = PowerRenderer.cb, ser = PowerRenderer.er, seg = PowerRenderer.eg, seb = PowerRenderer.eb;
 
-        PowerRenderer.cr = 0.02F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
+        PowerRenderer.cr = 0F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
         PowerRenderer.er = 0F; PowerRenderer.eg = 0F; PowerRenderer.eb = 0F;
 
         Gfx.depth(true);
@@ -124,13 +123,13 @@ final class TentacleFx
         float ds = L / SEGS;
         float dx0 = dx, dy0 = dy, dz0 = dz;
 
-        /* pass 0: a dark red rim so the black tentacles can be read against a black sky; pass 1: the black body */
-        for (int pass = 0; pass < 2; pass++)
+        /* only the black body is drawn (the red rim pass was removed) */
+        for (int pass = 1; pass < 2; pass++)
         {
         dx = dx0; dy = dy0; dz = dz0;
         float x = px, y = py, z = pz;
         float[] prev = null;
-        float[] col = pass == 0 ? RIM : c;
+        float[] col = c;
         float wm = pass == 0 ? 2.2F : 1F;
         float am = pass == 0 ? 0.55F : 1F;
 
