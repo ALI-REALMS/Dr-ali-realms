@@ -44,13 +44,13 @@ final class TentacleFx
         int n = Math.max(1, Math.min(60, count));
         /* everything is black: the aura colours of the clip are ignored on purpose */
         hideBody = hide;
-        float[] dark = {0.012F, 0F, 0F};
+        float[] dark = {0F, 0F, 0F};
         float alpha = Math.min(1F, 0.97F * gain);
         /* direction of the character's back (a third of the tentacles grow out of it) */
         float backAng = (float) Math.atan2(-Math.cos(Math.toRadians(yaw)), Math.sin(Math.toRadians(yaw)));
         float scr = PowerRenderer.cr, scg = PowerRenderer.cg, scb = PowerRenderer.cb, ser = PowerRenderer.er, seg = PowerRenderer.eg, seb = PowerRenderer.eb;
 
-        PowerRenderer.cr = 0.02F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
+        PowerRenderer.cr = 0F; PowerRenderer.cg = 0F; PowerRenderer.cb = 0F;
         PowerRenderer.er = 0F; PowerRenderer.eg = 0F; PowerRenderer.eb = 0F;
 
         Gfx.depth(true);

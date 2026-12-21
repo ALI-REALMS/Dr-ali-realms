@@ -51,7 +51,7 @@ public final class PowerPresets
                 c.type.set(6); c.core.set(0xFFC0D8); c.edge.set(0xFF2060); c.count.set(10);
                 break;
             case 11:
-                c.type.set(11); c.core.set(0x050000); c.edge.set(0x120000); c.count.set(14); c.height.set(1.8F); c.bodyW.set(0.35F); c.intensity.set(1F);
+                c.type.set(11); c.core.set(0x000000); c.edge.set(0x000000); c.count.set(14); c.height.set(1.8F); c.bodyW.set(0.35F); c.intensity.set(1F);
                 break;
             default:
                 break;
