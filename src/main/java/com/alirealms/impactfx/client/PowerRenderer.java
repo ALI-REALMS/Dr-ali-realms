@@ -3,6 +3,7 @@ package com.alirealms.impactfx.client;
 import com.alirealms.impactfx.PowerClip;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.FilmMatrices;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -58,6 +59,54 @@ public final class PowerRenderer
         out[2] = (rgb & 255) / 255F;
     }
 
+    /**
+     * How far the actor's form is moved from the entity position by its own transform (keyframed in the replay: floating up, sliding, ...).
+     * The effect is anchored on the entity position, so without this the tentacles stay behind when the character moves with the form.
+     * The offset is given in the form's local space (after the body yaw), so it is turned into camera-relative world space here.
+     */
+    private static float[] formShift(IEntity entity, Vec3d cam, float partial)
+    {
+        float[] out = new float[3];
+
+        if (entity == null || entity.getForm() == null)
+        {
+            return out;
+        }
+
+        Transform t = entity.getForm().transform.get();
+        Transform o = entity.getForm().transformOverlay.get();
+        float tx = (t == null ? 0F : t.translate.x) + (o == null ? 0F : o.translate.x);
+        float ty = (t == null ? 0F : t.translate.y) + (o == null ? 0F : o.translate.y);
+        float tz = (t == null ? 0F : t.translate.z) + (o == null ? 0F : o.translate.z);
+
+        if (tx == 0F && ty == 0F && tz == 0F)
+        {
+            return out;
+        }
+
+        Matrix4f em = FilmMatrices.getMatrixForRenderWithRotation(entity, cam.x, cam.y, cam.z, partial);
+
+        if (em == null)
+        {
+            out[1] = ty;
+
+            return out;
+        }
+
+        Vector3f v = new Vector3f(tx, ty, tz);
+
+        em.transformDirection(v);
+
+        if (Float.isNaN(v.x) || Float.isNaN(v.y) || Float.isNaN(v.z))
+        {
+            return out;
+        }
+
+        out[0] = v.x; out[1] = v.y; out[2] = v.z;
+
+        return out;
+    }
+
     private static void render(BaseFilmController controller, WorldRenderContext context)
     {
         if (controller == null || controller.film == null || controller.film.camera == null || context.matrixStack() == null)
@@ -106,6 +155,7 @@ public final class PowerRenderer
             boolean free = clip.free.get() == 1;
             double x = 0, y = 0, z = 0;
             float yaw = 0F;
+            IEntity actor = null;
 
             if (!free)
             {
@@ -123,6 +173,7 @@ public final class PowerRenderer
                     continue;
                 }
 
+                actor = entity;
                 yaw = entity.getPrevBodyYaw() + (entity.getBodyYaw() - entity.getPrevBodyYaw()) * partial;
                 x = entity.getPrevX() + (entity.getX() - entity.getPrevX()) * partial;
                 y = entity.getPrevY() + (entity.getY() - entity.getPrevY()) * partial;
@@ -183,7 +234,9 @@ public final class PowerRenderer
                     0x000000, 0x000000, gain, time, clip.scale.get() * 1.7F, 0F, clip.radius.get() * 2.2F, clip.seed.get(), clip.bodyW.get());
 
                 /* shadow tentacles: its own batches (dark normal-blend parts + red haze) */
-                TentacleFx.run(ox, oy, oz, time, clip.height.get(), clip.scale.get(), clip.count.get(), clip.seed.get(), clip.bodyW.get(), gain, yaw, clip.tentHide.get() == 1);
+                float[] fs = formShift(actor, cam, partial);
+
+                TentacleFx.run(ox + fs[0], oy + fs[1], oz + fs[2], time, clip.height.get(), clip.scale.get(), clip.count.get(), clip.seed.get(), clip.bodyW.get(), gain, yaw, clip.tentHide.get() == 1);
 
                 continue;
             }
