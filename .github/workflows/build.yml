@@ -1,7 +1,10 @@
 name: build
 on:
   push:
+    branches: [ bbs-crowd-1.21.1 ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,3 +23,12 @@ jobs:
         with:
           name: BBS-Crowd-mc1.21.1
           path: build/libs/*.jar
+      - name: Publish jar to dist branch
+        run: |
+          mkdir /tmp/dist && cp build/libs/BBS-Crowd-1.0.0-1.21.1.jar /tmp/dist/
+          cd /tmp/dist
+          git init -q -b bbs-crowd-1.21.1-dist
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A && git commit -q -m "BBS-Crowd 1.21.1 jar [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:refs/heads/bbs-crowd-1.21.1-dist
