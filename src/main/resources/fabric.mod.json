@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "bbs_crowd",
+  "version": "${version}",
+  "name": "BBS-Crowd",
+  "description": "Crowd simulation addon for BBS 2.7.",
+  "authors": ["GlaxiumDev"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "Glaxium.Crowd.CrowdAddon"
+    ],
+    "client": [
+      "Glaxium.Crowd.client.CrowdAddonClient"
+    ],
+    "bbs-addon": [
+      "Glaxium.Crowd.CrowdAddon"
+    ],
+    "bbs-client-addon": [
+      "Glaxium.Crowd.client.CrowdAddonClient"
+    ]
+  },
+  "mixins": [
+    "bbs-crowd.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "bbs": ">=2.5.2"
+  }
+}
