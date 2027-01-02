@@ -97,7 +97,8 @@ public class CrowdFormRenderer extends FormRenderer<CrowdForm>
         }
         else
         {
-            this.agentEntities.keySet().removeIf((index) -> index >= agents.size());
+            final int agentCount = agents.size();
+            this.agentEntities.keySet().removeIf((index) -> index >= agentCount);
         }
 
         String[] lines = this.form.showLines.get() ? this.speechLines() : new String[0];
