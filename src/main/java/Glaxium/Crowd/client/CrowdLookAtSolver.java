@@ -355,7 +355,7 @@ public class CrowdLookAtSolver
         }
     }
 
-    private static IEntity findEntity(String replayId)
+    public static IEntity findEntity(String replayId)
     {
         if (editorEntities != null)
         {

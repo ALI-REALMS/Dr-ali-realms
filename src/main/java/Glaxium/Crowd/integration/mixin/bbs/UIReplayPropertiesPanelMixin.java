@@ -82,6 +82,7 @@ public abstract class UIReplayPropertiesPanelMixin
                     this.bbsCrowd$crowdPanel.sectionLookAt,
                     this.bbsCrowd$crowdPanel.sectionVariation
                 );
+                this.properties.add(this.bbsCrowd$crowdPanel.sim.sections.toArray(new UISection[0]));
             }
 
             this.bbsCrowd$setCrowdSectionsVisible(true);
@@ -110,7 +111,8 @@ public abstract class UIReplayPropertiesPanelMixin
             || section == this.bbsCrowd$crowdPanel.sectionCircle
             || section == this.bbsCrowd$crowdPanel.sectionStadium
             || section == this.bbsCrowd$crowdPanel.sectionLookAt
-            || section == this.bbsCrowd$crowdPanel.sectionVariation;
+            || section == this.bbsCrowd$crowdPanel.sectionVariation
+            || this.bbsCrowd$crowdPanel.sim.owns(section);
     }
 
     @Unique
@@ -121,6 +123,7 @@ public abstract class UIReplayPropertiesPanelMixin
             this.bbsCrowd$crowdPanel.sectionGeneral.setVisible(visible);
             this.bbsCrowd$crowdPanel.sectionVariation.setVisible(visible);
             this.bbsCrowd$crowdPanel.sectionLookAt.setVisible(visible);
+            this.bbsCrowd$crowdPanel.sim.setActive(visible);
             if (!visible)
             {
                 this.bbsCrowd$crowdPanel.sectionLine.setVisible(false);

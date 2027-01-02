@@ -68,6 +68,7 @@ public class UICrowdReplayPanel extends UIElement
     public UISection sectionLookAt;
 
     public UICrowdLookAt lookAt;
+    public UICrowdSim sim;
 
     public UICrowdReplayPanel(Supplier<Replay> replaySupplier, Consumer<Consumer<Replay>> editRunner, Runnable syncEntities, Supplier<Map<String, IEntity>> entities)
     {
@@ -282,6 +283,7 @@ public class UICrowdReplayPanel extends UIElement
 
         this.sectionLookAt = new UISection(IKey.constant("Look At"));
         this.lookAt = new UICrowdLookAt(this.sectionLookAt, this::getCrowdForm, this::edit, entities);
+        this.sim = new UICrowdSim((name) -> new UISection(IKey.constant(name)), this::getCrowdForm, this::edit, entities);
 
         this.updateGroundLimitsLock();
     }

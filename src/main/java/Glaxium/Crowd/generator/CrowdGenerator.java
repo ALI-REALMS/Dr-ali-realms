@@ -186,7 +186,7 @@ public class CrowdGenerator
      * Searches vertically around the actor's origin within [originY - downLimit, originY + upLimit]
      * to find the nearest solid block top surface and snaps the agent directly to it.
      */
-    private static double computeGroundY(World world, double worldX, double originY, double worldZ, boolean ground, float upLimit, float downLimit, boolean isPreview)
+    static double computeGroundY(World world, double worldX, double originY, double worldZ, boolean ground, float upLimit, float downLimit, boolean isPreview)
     {
         if (!ground || isPreview || world == null)
         {

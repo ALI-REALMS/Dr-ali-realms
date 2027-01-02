@@ -104,6 +104,7 @@ public class UICrowdForm extends UIForm<CrowdForm>
         public UISection sectionVariation;
         public UISection sectionLookAt;
         public UICrowdLookAt lookAt;
+        public UICrowdSim sim;
 
         public UICrowdPanel(UIForm editor)
         {
@@ -294,6 +295,19 @@ public class UICrowdForm extends UIForm<CrowdForm>
                 () -> Glaxium.Crowd.client.CrowdLookAtSolver.editorEntities == null ? null : Glaxium.Crowd.client.CrowdLookAtSolver.editorEntities.get()
             );
 
+            this.sim = new UICrowdSim(
+                (name) -> this.section(IKey.constant(name), "crowd.sim." + name, name.equals("Simulation")),
+                () -> this.form,
+                (consumer) ->
+                {
+                    if (this.form != null)
+                    {
+                        consumer.accept(this.form);
+                    }
+                },
+                () -> Glaxium.Crowd.client.CrowdLookAtSolver.editorEntities == null ? null : Glaxium.Crowd.client.CrowdLookAtSolver.editorEntities.get()
+            );
+
             this.options.add(
                 this.sectionGeneral,
                 this.sectionLine,
@@ -302,6 +316,7 @@ public class UICrowdForm extends UIForm<CrowdForm>
                 this.sectionLookAt,
                 this.sectionVariation
             );
+            this.options.add(this.sim.sections.toArray(new UISection[0]));
 
             this.updateGroundLimitsLock();
         }

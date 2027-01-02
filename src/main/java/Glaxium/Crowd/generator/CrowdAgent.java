@@ -11,6 +11,18 @@ public class CrowdAgent
     public final double worldX;
     public final double worldZ;
 
+    /* Filled in by the simulation; a static layout leaves them at their defaults. */
+    public float speed;
+    public int state;
+    public float fall;
+    public float lunge;
+    public int swingEvery;
+    public boolean gaze;
+    public double gazeX;
+    public double gazeZ;
+    public boolean speaking;
+    public int line;
+
     public CrowdAgent(double x, double y, double z, float yaw, int modelIndex, double worldX, double worldZ)
     {
         this.worldX = worldX;
